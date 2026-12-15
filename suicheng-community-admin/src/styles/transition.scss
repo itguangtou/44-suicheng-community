@@ -1,0 +1,10 @@
+.fade-transform-enter-active,
+.fade-transform-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.fade-transform-enter-from,
+.fade-transform-leave-to {
+  opacity: 0;
+  transform: translateY(4px);
+}
