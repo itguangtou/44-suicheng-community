@@ -1,0 +1,83 @@
+<app-navbar title="{{isEdit ? '编辑商品' : '新增商品'}}" back="{{true}}" theme="merchant" fallbackUrl="/subpackages/merchant_pkg/goods/goods" />
+
+<view class="ge-page bottom-safe">
+  <!-- 1. 实时效果预览 -->
+  <view class="card preview">
+    <view class="pv-thumb">
+      <t-icon name="{{icons[iconIndex]}}" size="56rpx" color="#b45309" />
+    </view>
+    <view class="pv-info flex1">
+      <view class="pv-name">{{form.name || '商品名称'}}</view>
+      <view class="pv-desc">{{form.desc || '一句话卖点描述，如：社区大厨现炒'}}</view>
+      <view class="price pv-price tabular"><text class="price-sym">¥</text>{{preview}}</view>
+    </view>
+  </view>
+
+  <!-- 2. 表单字段 -->
+  <view class="card">
+    <view class="field">
+      <view class="form-label">商品名称</view>
+      <input class="form-input" placeholder="如：青椒炒魔芋" placeholder-class="ph" value="{{form.name}}" data-key="name" bindinput="onField" />
+    </view>
+
+    <view class="field">
+      <view class="form-label">卖点描述</view>
+      <input class="form-input" placeholder="如：当日新鲜现做" placeholder-class="ph" value="{{form.desc}}" data-key="desc" bindinput="onField" />
+    </view>
+
+    <view class="field">
+      <view class="form-label">所属分类</view>
+      <view class="chips">
+        <view
+          class="chip {{catIndex === index ? 'on' : ''}}"
+          wx:for="{{cats}}"
+          wx:key="*this"
+          data-index="{{index}}"
+          bindtap="onCat"
+        >{{item}}</view>
+      </view>
+    </view>
+
+    <view class="field row2">
+      <view class="half">
+        <view class="form-label">售价（元）</view>
+        <input class="form-input" type="digit" placeholder="0.00" placeholder-class="ph" value="{{form.price}}" data-key="price" bindinput="onField" />
+      </view>
+      <view class="half">
+        <view class="form-label">库存数量</view>
+        <input class="form-input" type="number" placeholder="0" placeholder-class="ph" value="{{form.stock}}" data-key="stock" bindinput="onField" />
+      </view>
+    </view>
+
+    <view class="field row2">
+      <view class="half">
+        <view class="form-label">规格说明</view>
+        <input class="form-input" placeholder="如：约400g/份" placeholder-class="ph" value="{{form.spec}}" data-key="spec" bindinput="onField" />
+      </view>
+      <view class="half">
+        <view class="form-label">计量单位</view>
+        <input class="form-input" placeholder="份 / 盒 / 袋" placeholder-class="ph" value="{{form.unit}}" data-key="unit" bindinput="onField" />
+      </view>
+    </view>
+
+    <view class="field last">
+      <view class="form-label">商品图标</view>
+      <view class="icon-row">
+        <view
+          class="icon-item {{iconIndex === index ? 'on' : ''}}"
+          wx:for="{{icons}}"
+          wx:key="*this"
+          data-index="{{index}}"
+          bindtap="onIcon"
+        >
+          <t-icon name="{{item}}" size="38rpx" color="{{iconIndex === index ? '#b45309' : '#6b7280'}}" />
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="ge-actions">
+    <view class="btn-merchant ge-submit" bindtap="save">{{isEdit ? '保存修改' : '确认发布上架'}}</view>
+    <view class="ge-remove" wx:if="{{isEdit}}" bindtap="remove">删除该商品</view>
+  </view>
+</view>

@@ -1,0 +1,127 @@
+@import '../../../assets/styles/variables.scss';
+
+.a-page {
+  min-height: 100vh;
+}
+
+.n-head {
+  padding: 26rpx 28rpx 30rpx;
+  background: $admin;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.n-head-title {
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.n-head-sub {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.n-head-btn {
+  padding: 12rpx 24rpx;
+  border-radius: $radius-full;
+  background: #ffffff;
+  color: $admin;
+  font-size: 24rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.n-form {
+  margin-top: 20rpx;
+}
+
+.n-f-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.n-f-col {
+  margin-bottom: 20rpx;
+}
+
+.n-f-label {
+  width: 140rpx;
+  font-size: 25rpx;
+  color: $text-secondary;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.n-f-picker {
+  padding: 16rpx 20rpx;
+  border-radius: $radius-md;
+  background: $bg-page;
+  border: 1rpx solid $border;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 26rpx;
+  color: $text-primary;
+}
+
+.mt-10 {
+  margin-top: 10rpx;
+}
+
+.n-f-submit {
+  height: 82rpx;
+  line-height: 82rpx;
+  text-align: center;
+  border-radius: $radius-full;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.a-list {
+  padding-top: 20rpx;
+}
+
+.n-item-top {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.n-time {
+  margin-left: auto;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.n-title {
+  margin-top: 12rpx;
+  font-size: 29rpx;
+  font-weight: 600;
+  color: $text-primary;
+  line-height: 1.4;
+}
+
+.n-foot {
+  margin-top: 14rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx solid $divider;
+  display: flex;
+  justify-content: space-between;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.n-read-rate {
+  color: $admin;
+  font-weight: 500;
+}
+
+.n-note {
+  margin: 0 24rpx;
+}

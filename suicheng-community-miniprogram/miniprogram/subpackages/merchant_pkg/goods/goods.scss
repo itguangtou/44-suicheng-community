@@ -1,0 +1,88 @@
+@import '../../../assets/styles/variables.scss';
+
+.g-page {
+  padding-top: 20rpx;
+  min-height: 100vh;
+}
+
+.g-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.g-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.g-sub {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: $text-muted;
+}
+
+.g-add {
+  gap: 6rpx;
+}
+
+.g-tip {
+  margin: 0 24rpx 20rpx;
+}
+
+.g-card {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.g-thumb {
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: $radius-md;
+  background: $merchant-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  &.off {
+    background: $bg-page;
+  }
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.g-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.g-meta {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.g-price-row {
+  margin-top: 10rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.g-price {
+  font-size: 30rpx;
+}
+
+.g-ops {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  flex-shrink: 0;
+}

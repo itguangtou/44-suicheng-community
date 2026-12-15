@@ -1,0 +1,135 @@
+@import '../../../assets/styles/variables.scss';
+
+.a-page {
+  min-height: 100vh;
+}
+
+.a-tabs {
+  display: flex;
+  background: #ffffff;
+  border-bottom: 1rpx solid $border;
+}
+
+.a-tab {
+  flex: 1;
+  text-align: center;
+  padding: 22rpx 0;
+  font-size: 25rpx;
+  color: $text-secondary;
+  position: relative;
+
+  &.on {
+    color: $admin;
+    font-weight: 600;
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44rpx;
+      height: 5rpx;
+      border-radius: 3rpx;
+      background: $admin;
+    }
+  }
+}
+
+.a-tab-num {
+  margin-left: 6rpx;
+  font-size: 21rpx;
+  color: $danger;
+  font-weight: 600;
+}
+
+.a-list {
+  padding-top: 20rpx;
+}
+
+.a-rp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12rpx;
+  padding-bottom: 14rpx;
+  border-bottom: 1rpx solid $divider;
+}
+
+.a-rp-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.a-rp-type {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.a-rp-time {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.a-rp-desc {
+  margin-top: 14rpx;
+  font-size: 26rpx;
+  color: $text-primary;
+  line-height: 1.55;
+}
+
+.a-rp-info {
+  margin-top: 14rpx;
+  padding: 14rpx 18rpx;
+  border-radius: $radius-md;
+  background: $bg-page;
+}
+
+.a-rp-kv {
+  display: flex;
+  justify-content: space-between;
+  padding: 6rpx 0;
+  font-size: 23rpx;
+}
+
+.a-rp-k {
+  color: $text-muted;
+}
+
+.a-rp-v {
+  color: $text-primary;
+}
+
+.a-rp-last {
+  margin-top: 14rpx;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  font-size: 22rpx;
+  color: $admin;
+}
+
+.a-rp-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: $admin;
+  flex-shrink: 0;
+}
+
+.a-rp-last-time {
+  color: $text-muted;
+}
+
+.a-rp-ops {
+  margin-top: 16rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid $divider;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12rpx;
+}

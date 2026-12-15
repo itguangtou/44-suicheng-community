@@ -1,0 +1,86 @@
+<app-navbar
+  title="{{viewMode ? '业主评价详情' : '评价管理'}}"
+  back="{{true}}"
+  theme="{{viewMode ? 'light' : 'merchant'}}"
+  fallbackUrl="/subpackages/merchant_pkg/home/home"
+/>
+
+<view class="rv-page {{viewMode ? 'bottom-safe' : 'tab-safe'}}">
+  <!-- 1. 评分分布头 -->
+  <view class="card rv-head">
+    <view class="rv-score">
+      <view class="rv-score-num tabular">{{score}}</view>
+      <view class="rv-score-label">综合评分</view>
+    </view>
+    <view class="rv-bars flex1">
+      <view class="rv-bar" wx:for="{{dist}}" wx:key="star">
+        <text class="rv-star tabular">{{item.star}}星</text>
+        <view class="rv-track">
+          <view class="rv-fill" style="width: {{item.pct}}%"></view>
+        </view>
+        <text class="rv-num tabular">{{item.num}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 2. 核心指标 -->
+  <view class="card rv-meta">
+    <view class="rv-meta-item">
+      <text class="rv-meta-num tabular">{{totalCount}}</text>
+      <text class="rv-meta-label">累计评价</text>
+    </view>
+    <view class="rv-meta-item">
+      <text class="rv-meta-num tabular">{{goodRate}}</text>
+      <text class="rv-meta-label">好评率</text>
+    </view>
+    <view class="rv-meta-item">
+      <text class="rv-meta-num tabular">{{rateText}}</text>
+      <text class="rv-meta-label">平台服务费</text>
+    </view>
+  </view>
+
+  <!-- 3. 考评提示（商家态显示） -->
+  <view class="note-box rv-tip" wx:if="{{!viewMode}}">
+    业主评价会计入商户服务考核；若存在差评或食安投诉未及时响应，物业将下调社区推荐排序。
+  </view>
+
+  <!-- 4. 评价卡片列表 -->
+  <view class="card rv-card" wx:for="{{list}}" wx:key="id">
+    <view class="between">
+      <view class="rv-user">
+        <text>{{item.user}}</text>
+        <text class="tag tag-gray ml-8" wx:if="{{item.anonymous}}">匿名</text>
+      </view>
+      <text class="rv-time tabular">{{item.time}}</text>
+    </view>
+    <view class="rv-stars">
+      <t-icon
+        wx:for="{{[1,2,3,4,5]}}"
+        wx:for-item="n"
+        wx:key="*this"
+        name="{{n <= item.score ? 'star-filled' : 'star'}}"
+        size="26rpx"
+        color="{{n <= item.score ? '#d97706' : '#d1d5db'}}"
+      />
+    </view>
+    <view class="rv-content">{{item.content}}</view>
+    <view class="rv-tags" wx:if="{{item.tags.length}}">
+      <text class="tag tag-gray" wx:for="{{item.tags}}" wx:for-item="t" wx:key="*this">{{t}}</text>
+    </view>
+    <view class="note-box rv-reply" wx:if="{{item.reply}}">
+      <text class="rv-reply-label">商家回复：</text>{{item.reply}}
+    </view>
+    <view class="rv-action" wx:if="{{!viewMode && !item.reply}}" data-id="{{item.id}}" bindtap="reply">
+      回复业主
+    </view>
+  </view>
+
+  <empty-state
+    wx:if="{{list.length === 0}}"
+    icon="star"
+    text="暂无业主评价"
+    subText="完成订单后业主可发表评分与反馈"
+  />
+</view>
+
+<role-tabbar wx:if="{{!viewMode}}" role="merchant" active="reviews" />

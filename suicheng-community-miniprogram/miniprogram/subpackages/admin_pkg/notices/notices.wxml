@@ -1,0 +1,74 @@
+<app-navbar title="公告发布" back="{{true}}" theme="admin" fallbackUrl="/subpackages/admin_pkg/home/home" />
+
+<view class="a-page bottom-safe">
+  <!-- 1. 头部与发布开关 -->
+  <view class="n-head">
+    <view class="flex1">
+      <view class="n-head-title">物业公告管理</view>
+      <view class="n-head-sub tabular">已发布 {{list.length}} 条 · 业主端首页同步展示最新公告</view>
+    </view>
+    <view class="n-head-btn" bindtap="toggleForm">{{showForm ? '收起表单' : '＋ 发布公告'}}</view>
+  </view>
+
+  <!-- 2. 发布表单 -->
+  <view class="card n-form" wx:if="{{showForm}}">
+    <view class="n-f-row">
+      <text class="n-f-label">公告标题</text>
+      <input class="form-input flex1" placeholder="如：关于本周五停水检修的通知" placeholder-class="ph" value="{{form.title}}" bindinput="onTitle" maxlength="40" />
+    </view>
+
+    <view class="n-f-row">
+      <text class="n-f-label">公告分类</text>
+      <picker class="flex1" mode="selector" range="{{types}}" value="{{form.typeIndex}}" bindchange="onType">
+        <view class="n-f-picker">
+          <text>{{types[form.typeIndex]}}</text>
+          <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+        </view>
+      </picker>
+    </view>
+
+    <view class="n-f-col">
+      <text class="form-label">公告正文</text>
+      <textarea
+        class="form-textarea mt-10"
+        placeholder="请写明起止时间、受影响楼栋及物业联系电话"
+        placeholder-class="ph"
+        value="{{form.content}}"
+        bindinput="onContent"
+        maxlength="500"
+      />
+    </view>
+
+    <view class="n-f-row between">
+      <text class="n-f-label">首页置顶显示</text>
+      <switch checked="{{form.top}}" color="#1e4e79" bindchange="onTop" />
+    </view>
+
+    <view class="btn-admin n-f-submit" bindtap="submit">确认发布公告</view>
+  </view>
+
+  <!-- 3. 已发布列表 -->
+  <view class="a-list">
+    <view class="card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="preview">
+      <view class="n-item-top">
+        <text class="tag tag-danger" wx:if="{{item.top}}">置顶</text>
+        <text class="tag tag-admin">{{item.type}}</text>
+        <text class="n-time tabular">{{item.time}}</text>
+      </view>
+      <view class="n-title">{{item.title}}</view>
+      <view class="n-foot tabular">
+        <text class="n-read">已读 {{item.read}} / {{item.total}} 户</text>
+        <text class="n-read-rate">触达率 {{item.readText}}</text>
+      </view>
+    </view>
+
+    <empty-state
+      wx:if="{{list.length === 0}}"
+      icon="notification"
+      text="暂无已发布公告"
+      subText="点击右上角发布公告即可通知小区全体业主"
+    />
+
+    <view class="note-box n-note">公告发布后将实时同步至业主端通知栏，业主查看正文即自动计入已读。</view>
+  </view>
+</view>

@@ -1,0 +1,227 @@
+@import '../../../assets/styles/variables.scss';
+
+.a-page {
+  min-height: 100vh;
+}
+
+.b-sum {
+  padding: 26rpx 28rpx 30rpx;
+  background: $admin;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.b-sum-label {
+  font-size: 23rpx;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.b-sum-num {
+  margin-top: 8rpx;
+  font-size: 48rpx;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.b-sum-side {
+  text-align: right;
+}
+
+.b-sum-kv {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14rpx;
+  font-size: 23rpx;
+  color: rgba(255, 255, 255, 0.85);
+  margin-bottom: 6rpx;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.b-sum-v {
+  font-weight: 600;
+  color: #ffffff;
+
+  &.green {
+    color: #86efac;
+  }
+}
+
+.a-tabs {
+  display: flex;
+  background: #ffffff;
+  border-bottom: 1rpx solid $border;
+}
+
+.a-tab {
+  flex: 1;
+  text-align: center;
+  padding: 22rpx 0;
+  font-size: 25rpx;
+  color: $text-secondary;
+  position: relative;
+
+  &.on {
+    color: $admin;
+    font-weight: 600;
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44rpx;
+      height: 5rpx;
+      border-radius: 3rpx;
+      background: $admin;
+    }
+  }
+}
+
+.a-list {
+  padding-top: 20rpx;
+}
+
+.b-batch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.b-check {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  border: 2rpx solid #d1d5db;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  &.on {
+    background: $admin;
+    border-color: $admin;
+  }
+}
+
+.b-check-text {
+  margin-left: 12rpx;
+  font-size: 25rpx;
+  color: $text-primary;
+  font-weight: 500;
+}
+
+.b-batch-right {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.b-batch-sum {
+  font-size: 23rpx;
+  color: $admin;
+  font-weight: 600;
+}
+
+.b-item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.b-row1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.b-room {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.b-item-name {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: $text-secondary;
+}
+
+.b-row2 {
+  margin-top: 8rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.b-owner {
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.b-amount {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: $danger;
+
+  &.paid {
+    color: $text-muted;
+  }
+}
+
+.b-dn-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 14rpx;
+}
+
+.b-dn-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.b-dn {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 12rpx 0;
+  border-bottom: 1rpx solid $divider;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.b-dn-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: $admin;
+  flex-shrink: 0;
+}
+
+.b-dn-text {
+  font-size: 24rpx;
+  color: $text-primary;
+}
+
+.b-dn-sub {
+  margin-top: 4rpx;
+  font-size: 21rpx;
+  color: $text-muted;
+}
+
+.b-dn-time {
+  font-size: 21rpx;
+  color: $text-muted;
+}

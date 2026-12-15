@@ -1,0 +1,575 @@
+<app-navbar title="营销中心" back="{{true}}" theme="admin" fallbackUrl="/subpackages/admin_pkg/home/home" />
+
+<view class="a-page bottom-safe">
+  <!-- 1. 头部概要 -->
+  <view class="a-hero">
+    <view class="a-hero-top">
+      <view class="flex1">
+        <view class="a-hero-community">{{community}} · 营销中心</view>
+        <view class="a-hero-user tabular">在册 {{ownerCount}} 户 · 当前身份 {{perm.roleName}}</view>
+      </view>
+      <view class="a-hero-tag" bindtap="showRule">发放规范</view>
+    </view>
+    <view class="a-hero-data">
+      <view class="a-hd-item">
+        <view class="a-hd-num tabular">{{sum.issued}}</view>
+        <view class="a-hd-label">累计发券</view>
+      </view>
+      <view class="a-hd-line"></view>
+      <view class="a-hd-item">
+        <view class="a-hd-num tabular">{{sum.pending}}</view>
+        <view class="a-hd-label">待审核</view>
+      </view>
+      <view class="a-hd-line"></view>
+      <view class="a-hd-item">
+        <view class="a-hd-num tabular">¥{{perm.monthLeftText}}</view>
+        <view class="a-hd-label">本月剩余预算</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 2. 4个功能 Tab -->
+  <view class="a-tabs">
+    <view class="a-tab {{tab === 'coupon' ? 'on' : ''}}" data-tab="coupon" bindtap="switchTab">
+      <text>优惠券</text>
+      <text class="a-tab-num tabular" wx:if="{{sum.pending > 0}}">{{sum.pending}}</text>
+    </view>
+    <view class="a-tab {{tab === 'promo' ? 'on' : ''}}" data-tab="promo" bindtap="switchTab">促销活动</view>
+    <view class="a-tab {{tab === 'record' ? 'on' : ''}}" data-tab="record" bindtap="switchTab">发放记录</view>
+    <view class="a-tab {{tab === 'perm' ? 'on' : ''}}" data-tab="perm" bindtap="switchTab">权限规则</view>
+  </view>
+
+  <!-- ============ Tab 1: 优惠券 ============ -->
+  <block wx:if="{{tab === 'coupon'}}">
+    <view class="note-box mc-tip" wx:if="{{sum.pending > 0 && perm.canApprove}}">
+      当前有 {{sum.pending}} 张优惠券待您审批，通过后方可对外发放
+    </view>
+
+    <view class="card mc-card" wx:for="{{coupons}}" wx:key="id">
+      <view class="mc-top">
+        <view class="mc-amt tabular"><text class="mc-sym">¥</text>{{item.amountText}}</view>
+        <view class="flex1 min-w-0">
+          <view class="mc-name">{{item.name}}</view>
+          <view class="mc-cond tabular">满 {{item.thresholdText}} 元可用 · {{item.validDays}} 天有效</view>
+        </view>
+        <view class="tag {{item.status === 'on' ? 'tag-owner' : item.status === 'pending' ? 'tag-warn' : item.status === 'rejected' ? 'tag-danger' : 'tag-gray'}}">
+          {{item.statusText}}
+        </view>
+      </view>
+
+      <view class="mc-scope-row">
+        <text class="mc-scope-k">发放范围</text>
+        <text class="mc-scope-v">{{item.targetText}}</text>
+      </view>
+
+      <view class="mc-stats tabular">
+        <view class="mc-stat">
+          <text class="mc-num">{{item.issued}}</text>
+          <text class="mc-k">已发</text>
+        </view>
+        <view class="mc-stat">
+          <text class="mc-num">{{item.used}}</text>
+          <text class="mc-k">已用</text>
+        </view>
+        <view class="mc-stat">
+          <text class="mc-num">{{item.useRate}}%</text>
+          <text class="mc-k">核销率</text>
+        </view>
+        <view class="mc-stat">
+          <text class="mc-num">{{item.left}}</text>
+          <text class="mc-k">剩余</text>
+        </view>
+      </view>
+
+      <view class="mc-desc">{{item.desc}}</view>
+
+      <view class="mc-audit" wx:if="{{item.status === 'pending'}}">
+        <text class="mc-audit-k">待审提交：</text>
+        <text class="mc-audit-v">{{item.creator}} · {{item.createTime}}</text>
+      </view>
+      <view class="mc-audit reject" wx:if="{{item.status === 'rejected'}}">
+        <text class="mc-audit-k">驳回说明：</text>
+        <text class="mc-audit-v">{{item.reviewNote}}</text>
+      </view>
+      <view class="mc-audit pass" wx:if="{{item.reviewer && item.status !== 'rejected'}}">
+        <text class="mc-audit-k">审批记录：</text>
+        <text class="mc-audit-v">{{item.reviewer}} · {{item.reviewTime}}</text>
+      </view>
+
+      <view class="mc-foot">
+        <text class="mc-budget tabular">预算成本 ¥{{item.budgetText}}</text>
+        <view class="row mc-btns">
+          <block wx:if="{{item.canReview}}">
+            <view class="btn-mini btn-line" data-id="{{item.id}}" data-pass="0" bindtap="openReview">驳回</view>
+            <view class="btn-mini btn-admin" data-id="{{item.id}}" data-pass="1" bindtap="openReview">通过</view>
+          </block>
+          <block wx:elif="{{item.canSubmit}}">
+            <view class="btn-mini btn-line" data-id="{{item.id}}" bindtap="removeCoupon">删除</view>
+            <view class="btn-mini btn-admin" data-id="{{item.id}}" bindtap="submitCoupon">提交审核</view>
+          </block>
+          <block wx:else>
+            <view class="btn-mini btn-line" data-id="{{item.id}}" bindtap="toggleCoupon">{{item.status === 'on' ? '暂停' : '恢复'}}</view>
+            <view class="btn-mini {{item.canGrant ? 'btn-admin' : 'btn-disabled'}}" data-id="{{item.id}}" bindtap="openGrant">
+              {{item.canGrant ? '发放' : item.statusText}}
+            </view>
+          </block>
+        </view>
+      </view>
+    </view>
+
+    <view class="mc-add {{perm.canCreate ? '' : 'off'}}" bindtap="openCreate">
+      ＋ 新建优惠券{{perm.canCreate ? '' : '（需运营或经理身份）'}}
+    </view>
+
+    <empty-state wx:if="{{coupons.length === 0}}" icon="coupon" text="暂无优惠券" />
+  </block>
+
+  <!-- ============ Tab 2: 促销活动 ============ -->
+  <block wx:if="{{tab === 'promo'}}">
+    <view class="card pm-sum tabular">
+      <view class="pm-sum-item">
+        <view class="pm-sum-num">{{promoSum.on}}</view>
+        <view class="pm-sum-k">进行中</view>
+      </view>
+      <view class="pm-sum-item">
+        <view class="pm-sum-num">{{promoSum.orders}}</view>
+        <view class="pm-sum-k">活动订单</view>
+      </view>
+      <view class="pm-sum-item">
+        <view class="pm-sum-num">¥{{promoSum.gmvText}}</view>
+        <view class="pm-sum-k">活动成交</view>
+      </view>
+      <view class="pm-sum-item">
+        <view class="pm-sum-num">¥{{promoSum.budgetText}}</view>
+        <view class="pm-sum-k">活动预算</view>
+      </view>
+    </view>
+
+    <view class="card" wx:for="{{promos}}" wx:key="id">
+      <view class="between">
+        <view class="flex1">
+          <view class="pm-name">{{item.name}}</view>
+          <view class="pm-period tabular">{{item.period}}</view>
+        </view>
+        <view class="tag {{item.status === 'on' ? 'tag-owner' : item.status === 'pending' ? 'tag-warn' : 'tag-gray'}}">{{item.statusText}}</view>
+      </view>
+      <view class="pm-rule">
+        <text class="tag tag-admin">{{item.type}}</text>
+        <text class="pm-rule-text">{{item.rule}}</text>
+      </view>
+      <view class="pm-meta tabular">
+        <text>参与范围：{{item.scope}}</text>
+        <text>预算 ¥{{item.budgetText}}</text>
+      </view>
+      <view class="pm-data tabular">
+        <view class="pm-d"><text class="pm-d-n">{{item.orders}}</text><text class="pm-d-k">订单</text></view>
+        <view class="pm-d"><text class="pm-d-n">¥{{item.gmvText}}</text><text class="pm-d-k">成交</text></view>
+        <view class="pm-d"><text class="pm-d-n">{{item.couponUsed}}</text><text class="pm-d-k">用券</text></view>
+      </view>
+      <view class="mc-foot">
+        <text class="pm-creator">{{item.creator}}</text>
+        <view class="row mc-btns">
+          <view class="btn-mini btn-line" data-id="{{item.id}}" bindtap="openPromo">编辑</view>
+          <view class="btn-mini btn-line" data-id="{{item.id}}" bindtap="deletePromo">删除</view>
+          <view class="btn-mini btn-admin" data-id="{{item.id}}" bindtap="togglePromo">{{item.status === 'on' ? '结束' : '启动'}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="mc-add {{perm.canCreate ? '' : 'off'}}" bindtap="openPromo">＋ 新建促销活动</view>
+  </block>
+
+  <!-- ============ Tab 3: 发放记录 ============ -->
+  <block wx:if="{{tab === 'record'}}">
+    <view class="card mt-20" wx:for="{{records}}" wx:key="id">
+      <view class="between pb-12">
+        <view class="pm-name flex1">{{item.couponName}}</view>
+        <view class="rc-count tabular">{{item.count}} 张</view>
+      </view>
+      <view class="rc-body">
+        <view class="rc-row"><text class="rc-k">发放对象</text><text class="rc-v">{{item.target}}</text></view>
+        <view class="rc-row"><text class="rc-k">覆盖户数</text><text class="rc-v tabular">{{item.ownerCount}} 户 · 每人 {{item.perUser}} 张</text></view>
+        <view class="rc-row"><text class="rc-k">操作人员</text><text class="rc-v">{{item.by}}</text></view>
+        <view class="rc-row"><text class="rc-k">审核状况</text><text class="rc-v">{{item.approvedBy}}</text></view>
+        <view class="rc-row"><text class="rc-k">发放时间</text><text class="rc-v tabular">{{item.time}}</text></view>
+        <view class="rc-row" wx:if="{{item.note}}"><text class="rc-k">用途备注</text><text class="rc-v">{{item.note}}</text></view>
+      </view>
+    </view>
+
+    <empty-state wx:if="{{records.length === 0}}" icon="bill" text="暂无发放记录" />
+  </block>
+
+  <!-- ============ Tab 4: 权限规则 ============ -->
+  <block wx:if="{{tab === 'perm'}}">
+    <view class="card mt-20">
+      <view class="pm-name">当前操作身份</view>
+      <view class="pm-period">切换岗位可校验建券、审批与发券权限限制</view>
+      <view class="rl-list">
+        <view
+          class="rl-role {{item.on ? 'on' : ''}}"
+          wx:for="{{perm.roles}}"
+          wx:key="key"
+          data-key="{{item.key}}"
+          bindtap="chooseRole"
+        >
+          <view class="between">
+            <text class="rl-role-name">{{item.name}}</text>
+            <text class="tag tag-admin" wx:if="{{item.on}}">当前</text>
+          </view>
+          <view class="rl-role-desc">{{item.desc}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="pm-name">角色权限矩阵</view>
+      <view class="pm-period">各岗位可操作项对照</view>
+      <view class="mx-head">
+        <text class="mx-c1">功能项</text>
+        <text class="mx-c">经理</text>
+        <text class="mx-c">运营</text>
+        <text class="mx-c">客服</text>
+      </view>
+      <view class="mx-row" wx:for="{{matrix}}" wx:key="name">
+        <text class="mx-c1">{{item.name}}</text>
+        <text class="mx-c">{{item.m}}</text>
+        <text class="mx-c">{{item.o}}</text>
+        <text class="mx-c">{{item.s}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="pm-name">规则参数配置</view>
+      <view class="pm-period">仅物业经理可调整</view>
+
+      <view class="sw-row">
+        <view class="flex1 pr-12">
+          <view class="sw-name">新建优惠券须经理审批</view>
+          <view class="sw-desc">开启后所有新建券需审批通过才能发放</view>
+        </view>
+        <switch checked="{{perm.approveCreate}}" color="#1e4e79" data-key="approveCreate" bindchange="toggleSwitch" />
+      </view>
+
+      <view class="sw-row">
+        <view class="flex1 pr-12">
+          <view class="sw-name">允许定向到单个业主</view>
+          <view class="sw-desc">关闭后仅可面向全体、楼栋或人群标签发券</view>
+        </view>
+        <switch checked="{{perm.allowIndividual}}" color="#1e4e79" data-key="allowIndividual" bindchange="toggleSwitch" />
+      </view>
+
+      <view class="form-label mt-18">单张面额审批阈值</view>
+      <view class="chips">
+        <view
+          class="chip chip-admin tabular {{perm.approveAmount === item ? 'on' : ''}}"
+          wx:for="{{amountLimits}}"
+          wx:key="*this"
+          data-v="{{item}}"
+          bindtap="chooseAmountLimit"
+        >{{item / 100}} 元</view>
+      </view>
+
+      <view class="form-label mt-18">单次发券数量上限（运营）</view>
+      <view class="chips">
+        <view
+          class="chip chip-admin tabular {{perm.grantLimit === item ? 'on' : ''}}"
+          wx:for="{{grantLimits}}"
+          wx:key="*this"
+          data-v="{{item}}"
+          bindtap="chooseGrantLimit"
+        >{{item}} 张</view>
+      </view>
+
+      <view class="bd-line">
+        <view class="between">
+          <text class="bd-k">本月预算使用</text>
+          <text class="bd-v tabular">¥{{perm.monthUsedText}} / ¥{{perm.monthBudgetText}}</text>
+        </view>
+        <view class="bd-bar">
+          <view class="bd-fill" style="width: {{perm.budgetRate}}%"></view>
+        </view>
+        <view class="bd-tip tabular">本月剩余预算 ¥{{perm.monthLeftText}}</view>
+      </view>
+    </view>
+  </block>
+</view>
+
+<!-- ============ 弹层 1: 发券 ============ -->
+<view class="sheet-mask" wx:if="{{showGrant}}" bindtap="closeGrant"></view>
+<view class="sheet-panel" wx:if="{{showGrant}}">
+  <view class="sheet-head">
+    <view class="flex1">
+      <view class="sheet-title">发放优惠券</view>
+      <view class="sheet-sub tabular">{{grantCoupon.name}} · 剩余 {{grantCoupon.left}} 张</view>
+    </view>
+    <view class="sheet-close" bindtap="closeGrant">
+      <t-icon name="close" size="34rpx" color="#6b7280" />
+    </view>
+  </view>
+
+  <scroll-view scroll-y="{{true}}" class="sheet-body">
+    <view class="form-label">发放范围</view>
+    <view class="gt-grid">
+      <view class="gt-item {{grantMode === 'all' ? 'on' : ''}}" data-mode="all" bindtap="chooseGrantMode">
+        <view class="gt-name">全体业主</view>
+        <view class="gt-sub tabular">{{targets.total}} 户</view>
+      </view>
+      <view class="gt-item {{grantMode === 'building' ? 'on' : ''}}" data-mode="building" bindtap="chooseGrantMode">
+        <view class="gt-name">按楼栋</view>
+        <view class="gt-sub tabular">{{targets.buildings.length}} 栋</view>
+      </view>
+      <view class="gt-item {{grantMode === 'tag' ? 'on' : ''}}" data-mode="tag" bindtap="chooseGrantMode">
+        <view class="gt-name">按人群</view>
+        <view class="gt-sub tabular">{{targets.tags.length}} 类</view>
+      </view>
+      <view class="gt-item {{grantMode === 'custom' ? 'on' : ''}} {{perm.allowIndividual ? '' : 'off'}}" data-mode="custom" bindtap="chooseGrantMode">
+        <view class="gt-name">指定业主</view>
+        <view class="gt-sub">{{perm.allowIndividual ? '逐户勾选' : '已关闭'}}</view>
+      </view>
+    </view>
+
+    <block wx:if="{{grantMode === 'building'}}">
+      <view class="form-label mt-16">选择楼栋</view>
+      <view class="chips">
+        <view
+          class="chip chip-admin {{grantBuilding === item.key ? 'on' : ''}}"
+          wx:for="{{targets.buildings}}"
+          wx:key="key"
+          data-key="{{item.key}}"
+          bindtap="chooseBuilding"
+        >{{item.name}} {{item.count}}户</view>
+      </view>
+    </block>
+
+    <block wx:if="{{grantMode === 'tag'}}">
+      <view class="form-label mt-16">选择人群</view>
+      <view class="chips">
+        <view
+          class="chip chip-admin {{grantTag === item.key ? 'on' : ''}}"
+          wx:for="{{targets.tags}}"
+          wx:key="key"
+          data-key="{{item.key}}"
+          bindtap="chooseTag"
+        >{{item.name}} {{item.count}}户</view>
+      </view>
+    </block>
+
+    <block wx:if="{{grantMode === 'custom'}}">
+      <view class="form-label mt-16 tabular">筛选并勾选业主（已选 {{selectedCount}} 户）</view>
+      <input class="form-input" placeholder="姓名 / 房号 / 手机号" placeholder-class="ph" value="{{ownerKeyword}}" bindinput="onOwnerSearch" />
+      <scroll-view scroll-x="{{true}}" class="own-tabs" show-scrollbar="{{false}}">
+        <view class="own-tabs-row">
+          <view
+            class="own-tab {{ownerBuildingFilter === item.key ? 'on' : ''}}"
+            wx:for="{{buildingFilters}}"
+            wx:key="key"
+            data-key="{{item.key}}"
+            bindtap="chooseOwnerBuilding"
+          >{{item.name}}</view>
+        </view>
+      </scroll-view>
+      <view class="own-tools">
+        <text class="own-tool" bindtap="selectAllVisible">全选当前</text>
+        <text class="own-tool" bindtap="clearSelected">清空</text>
+      </view>
+      <scroll-view scroll-y="{{true}}" class="own-list">
+        <view class="own-row" wx:for="{{ownerRows}}" wx:key="id" data-id="{{item.id}}" bindtap="toggleOwner">
+          <view class="own-check {{item.checked ? 'on' : ''}}">
+            <t-icon wx:if="{{item.checked}}" name="check" size="20rpx" color="#ffffff" />
+          </view>
+          <view class="flex1">
+            <view class="own-name">{{item.name}}<text class="tag tag-admin ml-8" wx:if="{{item.mine}}">本人</text></view>
+            <view class="own-room tabular">{{item.label}} · {{item.phone}}</view>
+          </view>
+        </view>
+      </scroll-view>
+    </block>
+
+    <view class="form-label mt-16">每人限领</view>
+    <view class="chips">
+      <view
+        class="chip chip-admin tabular {{grantPer === item ? 'on' : ''}}"
+        wx:for="{{perOptions}}"
+        wx:key="*this"
+        data-per="{{item}}"
+        bindtap="chooseGrantPer"
+      >{{item}} 张</view>
+    </view>
+
+    <view class="form-label mt-16">发放用途（选填）</view>
+    <input class="form-input" placeholder="如：缴费激励 / 邻里活动福利" placeholder-class="ph" value="{{grantNote}}" bindinput="onGrantNote" />
+
+    <view class="note-box mt-16">
+      将面向「{{grantLabel}}」发放，每人 {{grantPer}} 张{{grantCapped ? '（超出剩余库存部分已按余量截断）' : ''}}。
+    </view>
+  </scroll-view>
+
+  <view class="sheet-foot">
+    <view class="flex1">
+      <view class="t-xs dim tabular">覆盖 {{grantPeople}} 户</view>
+      <view class="m-foot-v tabular">共 {{grantCount}} 张</view>
+    </view>
+    <view class="btn-mini btn-admin {{grantCount > 0 ? '' : 'btn-disabled'}}" bindtap="confirmGrant">确认发放</view>
+  </view>
+</view>
+
+<!-- ============ 弹层 2: 新建券 ============ -->
+<view class="sheet-mask" wx:if="{{showCreate}}" bindtap="closeCreate"></view>
+<view class="sheet-panel" wx:if="{{showCreate}}">
+  <view class="sheet-head">
+    <view class="flex1">
+      <view class="sheet-title">新建优惠券</view>
+      <view class="sheet-sub">提交后按规则生效或进入审批</view>
+    </view>
+    <view class="sheet-close" bindtap="closeCreate">
+      <t-icon name="close" size="34rpx" color="#6b7280" />
+    </view>
+  </view>
+
+  <scroll-view scroll-y="{{true}}" class="sheet-body">
+    <view class="form-label">优惠券名称</view>
+    <input class="form-input" placeholder="如：冬至市集满 60 减 10" placeholder-class="ph" value="{{form.name}}" data-key="name" bindinput="onCreateField" />
+
+    <view class="form-label mt-16">适用范围</view>
+    <view class="chips">
+      <view
+        class="chip chip-admin {{form.type === item.key ? 'on' : ''}}"
+        wx:for="{{createTypes}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="chooseCreateType"
+      >{{item.name}}</view>
+    </view>
+
+    <view class="m-two mt-16">
+      <view class="flex1">
+        <view class="form-label">面额（元）</view>
+        <input class="form-input" type="digit" placeholder="10" placeholder-class="ph" value="{{form.amountYuan}}" data-key="amountYuan" bindinput="onCreateField" />
+      </view>
+      <view class="flex1">
+        <view class="form-label">门槛（元）</view>
+        <input class="form-input" type="digit" placeholder="60" placeholder-class="ph" value="{{form.thresholdYuan}}" data-key="thresholdYuan" bindinput="onCreateField" />
+      </view>
+    </view>
+
+    <view class="m-two mt-16">
+      <view class="flex1">
+        <view class="form-label">发行总量（张）</view>
+        <input class="form-input" type="number" placeholder="100" placeholder-class="ph" value="{{form.total}}" data-key="total" bindinput="onCreateField" />
+      </view>
+      <view class="flex1">
+        <view class="form-label">有效天数</view>
+        <input class="form-input" type="number" placeholder="15" placeholder-class="ph" value="{{form.validDays}}" data-key="validDays" bindinput="onCreateField" />
+      </view>
+    </view>
+
+    <view class="form-label mt-16">每人限领</view>
+    <view class="chips">
+      <view
+        class="chip chip-admin tabular {{form.perUser === item ? 'on' : ''}}"
+        wx:for="{{perOptions}}"
+        wx:key="*this"
+        data-per="{{item}}"
+        bindtap="chooseFormPer"
+      >{{item}} 张</view>
+    </view>
+
+    <view class="form-label mt-16">使用说明</view>
+    <input class="form-input" placeholder="如：社区商城通用，不可叠加" placeholder-class="ph" value="{{form.desc}}" data-key="desc" bindinput="onCreateField" />
+  </scroll-view>
+
+  <view class="sheet-foot">
+    <view class="flex1">
+      <view class="t-xs dim">{{formNeedApprove ? '需经理审批' : '提交后立即生效'}}</view>
+      <view class="m-foot-v tabular">预算 ¥{{formCost}}</view>
+    </view>
+    <view class="btn-mini btn-admin" bindtap="saveCreate">确认提交</view>
+  </view>
+</view>
+
+<!-- ============ 弹层 3: 审核券 ============ -->
+<view class="sheet-mask" wx:if="{{showReview}}" bindtap="closeReview"></view>
+<view class="sheet-panel" wx:if="{{showReview}}">
+  <view class="sheet-head">
+    <view class="flex1">
+      <view class="sheet-title">{{reviewPass ? '审批通过' : '驳回优惠券'}}</view>
+      <view class="sheet-sub">{{reviewTarget.name}}</view>
+    </view>
+    <view class="sheet-close" bindtap="closeReview">
+      <t-icon name="close" size="34rpx" color="#6b7280" />
+    </view>
+  </view>
+
+  <view class="sheet-body">
+    <view class="m-kv">
+      <view class="m-kv-row"><text class="m-kv-k">面额 / 门槛</text><text class="tabular">¥{{reviewTarget.amountText}} / 满 ¥{{reviewTarget.thresholdText}}</text></view>
+      <view class="m-kv-row"><text class="m-kv-k">发行总量</text><text class="tabular">{{reviewTarget.total}} 张</text></view>
+      <view class="m-kv-row"><text class="m-kv-k">券预算成本</text><text class="tabular">¥{{reviewTarget.budgetText}}</text></view>
+      <view class="m-kv-row"><text class="m-kv-k">提交人</text><text>{{reviewTarget.creator}}</text></view>
+    </view>
+
+    <view class="form-label mt-16">审批意见</view>
+    <input class="form-input" placeholder="请填写审批说明" placeholder-class="ph" value="{{reviewNote}}" bindinput="onReviewNote" />
+  </view>
+
+  <view class="sheet-foot">
+    <view class="flex1 t-sm dim">审核后：{{reviewPass ? '发放中' : '已驳回'}}</view>
+    <view class="btn-mini btn-admin" bindtap="confirmReview">确认{{reviewPass ? '通过' : '驳回'}}</view>
+  </view>
+</view>
+
+<!-- ============ 弹层 4: 促销活动 ============ -->
+<view class="sheet-mask" wx:if="{{showPromo}}" bindtap="closePromo"></view>
+<view class="sheet-panel" wx:if="{{showPromo}}">
+  <view class="sheet-head">
+    <view class="flex1">
+      <view class="sheet-title">{{promoEditing ? '编辑促销活动' : '新建促销活动'}}</view>
+      <view class="sheet-sub">社区统一组织促销，商户自愿参与</view>
+    </view>
+    <view class="sheet-close" bindtap="closePromo">
+      <t-icon name="close" size="34rpx" color="#6b7280" />
+    </view>
+  </view>
+
+  <scroll-view scroll-y="{{true}}" class="sheet-body">
+    <view class="form-label">活动名称</view>
+    <input class="form-input" placeholder="如：社区邻里年货节" placeholder-class="ph" value="{{promoForm.name}}" data-key="name" bindinput="onPromoField" />
+
+    <view class="form-label mt-16">活动类型</view>
+    <view class="chips">
+      <view
+        class="chip chip-admin {{promoForm.type === item ? 'on' : ''}}"
+        wx:for="{{promoTypes}}"
+        wx:key="*this"
+        data-type="{{item}}"
+        bindtap="choosePromoType"
+      >{{item}}</view>
+    </view>
+
+    <view class="form-label mt-16">优惠规则</view>
+    <input class="form-input" placeholder="如：市集订单满 80 减 15" placeholder-class="ph" value="{{promoForm.rule}}" data-key="rule" bindinput="onPromoField" />
+
+    <view class="form-label mt-16">活动周期</view>
+    <view class="m-two">
+      <input class="form-input flex1" placeholder="2026-12-01" placeholder-class="ph" value="{{promoForm.start}}" data-key="start" bindinput="onPromoField" />
+      <text class="m-two-sep">至</text>
+      <input class="form-input flex1" placeholder="2026-12-12" placeholder-class="ph" value="{{promoForm.end}}" data-key="end" bindinput="onPromoField" />
+    </view>
+
+    <view class="m-two mt-16">
+      <view class="flex1">
+        <view class="form-label">参与范围</view>
+        <input class="form-input" placeholder="社区商城全部商家" placeholder-class="ph" value="{{promoForm.scope}}" data-key="scope" bindinput="onPromoField" />
+      </view>
+      <view class="flex1">
+        <view class="form-label">活动预算（元）</view>
+        <input class="form-input" type="digit" placeholder="2000" placeholder-class="ph" value="{{promoForm.budgetYuan}}" data-key="budgetYuan" bindinput="onPromoField" />
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="sheet-foot">
+    <view class="flex1 t-xs dim">{{promoEditing ? '保存后保持原状态' : '创建后为待启动状态'}}</view>
+    <view class="btn-mini btn-admin" bindtap="savePromo">保存活动</view>
+  </view>
+</view>

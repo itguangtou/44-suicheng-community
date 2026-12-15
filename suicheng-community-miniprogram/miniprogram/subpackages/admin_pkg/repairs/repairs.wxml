@@ -1,0 +1,64 @@
+<app-navbar title="报修工单" back="{{true}}" theme="admin" fallbackUrl="/subpackages/admin_pkg/home/home" />
+
+<view class="a-page tab-safe">
+  <!-- 1. 顶部状态 Tab -->
+  <view class="a-tabs">
+    <view
+      class="a-tab {{active === item.key ? 'on' : ''}}"
+      wx:for="{{tabs}}"
+      wx:key="key"
+      data-key="{{item.key}}"
+      bindtap="onTab"
+    >
+      <text>{{item.name}}</text>
+      <text class="a-tab-num tabular" wx:if="{{count[item.key] > 0}}">{{count[item.key]}}</text>
+    </view>
+  </view>
+
+  <!-- 2. 工单列表 -->
+  <view class="a-list">
+    <view class="card a-rp" wx:for="{{list}}" wx:key="id">
+      <view class="a-rp-head">
+        <view class="flex1">
+          <view class="a-rp-title-row">
+            <text class="a-rp-type">{{item.type}}</text>
+            <text class="tag tag-danger" wx:if="{{item.urgent}}">紧急</text>
+            <text class="tag tag-gray">{{item.areaText}}</text>
+          </view>
+          <view class="a-rp-time tabular">提交于 {{item.createTime}}</view>
+        </view>
+        <text class="tag {{item.status === 'pending' ? 'tag-warn' : item.status === 'completed' ? 'tag-gray' : 'tag-admin'}}">{{item.statusText}}</text>
+      </view>
+
+      <view class="a-rp-desc">{{item.desc}}</view>
+
+      <view class="a-rp-info">
+        <view class="a-rp-kv"><text class="a-rp-k">期望上门</text><text class="a-rp-v tabular">{{item.expect}}</text></view>
+        <view class="a-rp-kv"><text class="a-rp-k">指派师傅</text><text class="a-rp-v">{{item.worker || '暂未指派'}}</text></view>
+        <view class="a-rp-kv" wx:if="{{item.photos > 0}}"><text class="a-rp-k">现场照片</text><text class="a-rp-v tabular">{{item.photos}} 张</text></view>
+      </view>
+
+      <view class="a-rp-last" wx:if="{{item.lastText}}">
+        <text class="a-rp-dot"></text>
+        <text class="a-rp-last-text flex1">{{item.lastText}}</text>
+        <text class="a-rp-last-time tabular">{{item.lastTime}}</text>
+      </view>
+
+      <view class="a-rp-ops">
+        <view class="btn-mini btn-line" data-id="{{item.id}}" bindtap="showDetail">处理记录</view>
+        <view class="btn-mini btn-admin" wx:if="{{item.status === 'pending'}}" data-id="{{item.id}}" bindtap="onDispatch">派单</view>
+        <view class="btn-mini btn-line" wx:if="{{item.status !== 'pending' && item.status !== 'completed'}}" data-id="{{item.id}}" bindtap="onUrge">催办</view>
+        <view class="btn-mini btn-admin" wx:if="{{item.status !== 'pending' && item.status !== 'completed'}}" data-id="{{item.id}}" bindtap="onFinish">标记完工</view>
+      </view>
+    </view>
+
+    <empty-state
+      wx:if="{{list.length === 0}}"
+      icon="tools"
+      text="{{emptyText}}"
+      subText="当前筛选目录下暂无报修工单"
+    />
+  </view>
+</view>
+
+<role-tabbar role="admin" active="repairs" />

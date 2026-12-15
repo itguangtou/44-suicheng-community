@@ -1,0 +1,286 @@
+@import '../../../assets/styles/variables.scss';
+
+.a-page {
+  min-height: 100vh;
+}
+
+.a-hero {
+  padding: 24rpx 28rpx 28rpx;
+  background: $admin;
+  color: #ffffff;
+}
+
+.a-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.a-hero-community {
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.a-hero-user {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.a-hero-tag {
+  padding: 6rpx 18rpx;
+  border-radius: $radius-full;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 22rpx;
+}
+
+.a-hero-data {
+  margin-top: 22rpx;
+  display: flex;
+  align-items: center;
+  padding: 18rpx 0;
+  border-radius: $radius-md;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.a-hd-item {
+  flex: 1;
+  text-align: center;
+}
+
+.a-hd-num {
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.a-hd-label {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.a-hd-line {
+  width: 1rpx;
+  height: 50rpx;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.a-todo {
+  margin-top: 20rpx;
+}
+
+.a-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+}
+
+.a-card-title {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.a-card-sub {
+  font-size: 23rpx;
+  color: $text-muted;
+}
+
+.a-card-more {
+  font-size: 24rpx;
+  color: $admin;
+  font-weight: 500;
+}
+
+.a-todo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12rpx;
+}
+
+.a-todo-item {
+  padding: 16rpx 8rpx;
+  border-radius: $radius-md;
+  background: $bg-page;
+  text-align: center;
+}
+
+.a-todo-icon {
+  display: flex;
+  justify-content: center;
+}
+
+.a-todo-num {
+  margin-top: 8rpx;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: $text-primary;
+
+  &.on {
+    color: $danger;
+  }
+}
+
+.a-todo-name {
+  margin-top: 4rpx;
+  font-size: 21rpx;
+  color: $text-secondary;
+}
+
+.care-entry {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.care-ico {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: $radius-md;
+  background: $elder-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.care-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.care-sub {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.care-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6rpx;
+}
+
+.care-go {
+  font-size: 24rpx;
+  color: $admin;
+  font-weight: 600;
+}
+
+.a-fee-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.a-fee-label {
+  font-size: 23rpx;
+  color: $text-muted;
+}
+
+.a-fee-num {
+  margin-top: 6rpx;
+  font-size: 42rpx;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.a-fee-side {
+  text-align: right;
+  font-size: 23rpx;
+  color: $text-secondary;
+}
+
+.a-fee-kv {
+  margin-top: 6rpx;
+
+  .warn {
+    color: $danger;
+    font-weight: 600;
+  }
+
+  .green {
+    color: $owner;
+    font-weight: 600;
+  }
+}
+
+.a-bar-wrap {
+  margin-top: 18rpx;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.a-bar-bg {
+  flex: 1;
+  height: 14rpx;
+  border-radius: $radius-full;
+  background: $admin-soft;
+  overflow: hidden;
+}
+
+.a-bar-fill {
+  height: 100%;
+  background: $admin;
+  border-radius: $radius-full;
+}
+
+.a-bar-text {
+  font-size: 23rpx;
+  color: $admin;
+  font-weight: 600;
+}
+
+.a-settle-tip {
+  background: $admin-soft;
+  border-color: rgba(30, 78, 121, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.a-st-title {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: $admin;
+}
+
+.a-st-sub {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: $text-secondary;
+}
+
+.a-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18rpx 10rpx;
+}
+
+.a-grid-item {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.a-grid-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: $radius-md;
+  background: $admin-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.a-grid-name {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: $text-secondary;
+}

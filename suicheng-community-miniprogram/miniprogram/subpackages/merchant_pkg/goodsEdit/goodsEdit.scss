@@ -1,0 +1,104 @@
+@import '../../../assets/styles/variables.scss';
+
+.ge-page {
+  padding-top: 20rpx;
+  min-height: 100vh;
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.pv-thumb {
+  width: 116rpx;
+  height: 116rpx;
+  border-radius: $radius-md;
+  background: $merchant-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pv-name {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.pv-desc {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: $text-muted;
+}
+
+.pv-price {
+  margin-top: 10rpx;
+  font-size: 32rpx;
+}
+
+.field {
+  margin-bottom: 22rpx;
+
+  &.last {
+    margin-bottom: 0;
+  }
+}
+
+.row2 {
+  display: flex;
+  gap: 16rpx;
+}
+
+.half {
+  flex: 1;
+}
+
+.icon-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.icon-item {
+  width: 78rpx;
+  height: 78rpx;
+  border-radius: $radius-md;
+  background: $bg-page;
+  border: 1rpx solid $border;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &.on {
+    background: $merchant-soft;
+    border-color: $merchant;
+  }
+}
+
+.ge-actions {
+  margin: 24rpx;
+}
+
+.ge-submit {
+  height: 86rpx;
+  line-height: 86rpx;
+  text-align: center;
+  border-radius: $radius-full;
+  font-size: 29rpx;
+  font-weight: 600;
+}
+
+.ge-remove {
+  margin-top: 18rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  text-align: center;
+  border-radius: $radius-full;
+  border: 1rpx solid rgba(220, 38, 38, 0.35);
+  color: $danger;
+  font-size: 27rpx;
+  font-weight: 500;
+}

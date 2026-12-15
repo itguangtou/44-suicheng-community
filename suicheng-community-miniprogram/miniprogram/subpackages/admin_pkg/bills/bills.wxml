@@ -1,0 +1,95 @@
+<app-navbar title="收费催缴" back="{{true}}" theme="admin" fallbackUrl="/subpackages/admin_pkg/home/home" />
+
+<view class="a-page tab-safe">
+  <!-- 1. 汇总看板 -->
+  <view class="b-sum">
+    <view class="b-sum-main">
+      <view class="b-sum-label">本期未收金额</view>
+      <view class="b-sum-num tabular">¥{{sumText.unpaid}}</view>
+    </view>
+    <view class="b-sum-side tabular">
+      <view class="b-sum-kv"><text>应收</text><text class="b-sum-v">¥{{sumText.total}}</text></view>
+      <view class="b-sum-kv"><text>已收</text><text class="b-sum-v green">¥{{sumText.paid}}</text></view>
+      <view class="b-sum-kv"><text>收缴率</text><text class="b-sum-v">{{sum.rate}}%</text></view>
+    </view>
+  </view>
+
+  <!-- 2. 状态筛选 -->
+  <view class="a-tabs">
+    <view
+      class="a-tab {{active === item.key ? 'on' : ''}}"
+      wx:for="{{tabs}}"
+      wx:key="key"
+      data-key="{{item.key}}"
+      bindtap="onTab"
+    >{{item.name}}</view>
+  </view>
+
+  <view class="a-list">
+    <!-- 3. 批量操作栏 -->
+    <view class="card b-batch" wx:if="{{active !== 'paid'}}">
+      <view class="row" bindtap="toggleAll">
+        <view class="b-check {{allChecked ? 'on' : ''}}">
+          <t-icon wx:if="{{allChecked}}" name="check" size="22rpx" color="#ffffff" />
+        </view>
+        <text class="b-check-text">全选未缴</text>
+      </view>
+      <view class="b-batch-right">
+        <text class="b-batch-sum tabular" wx:if="{{checked.length > 0}}">已选 {{checked.length}} 笔 ¥{{totalCheckedText}}</text>
+        <view class="btn-mini btn-admin" bindtap="urgeBatch">一键催缴</view>
+      </view>
+    </view>
+
+    <!-- 4. 账单列表 -->
+    <view class="card b-item" wx:for="{{list}}" wx:key="id">
+      <view
+        class="b-check small {{item.isChecked ? 'on' : ''}}"
+        wx:if="{{item.status === 'unpaid'}}"
+        data-id="{{item.id}}"
+        bindtap="toggle"
+      >
+        <t-icon wx:if="{{item.isChecked}}" name="check" size="22rpx" color="#ffffff" />
+      </view>
+
+      <view class="flex1" data-id="{{item.id}}" bindtap="showBill">
+        <view class="b-row1">
+          <text class="b-room">{{item.room}}</text>
+          <text class="tag {{item.status === 'paid' ? 'tag-owner' : 'tag-warn'}}">{{item.statusText}}</text>
+          <text class="tag tag-admin" wx:if="{{item.urged}}">已催缴</text>
+        </view>
+        <view class="b-item-name">{{item.item}}</view>
+        <view class="b-row2">
+          <text class="b-owner">{{item.owner}} · {{item.cycleText}}</text>
+          <text class="b-amount tabular {{item.status === 'paid' ? 'paid' : ''}}">¥{{item.amountText}}</text>
+        </view>
+      </view>
+
+      <view class="btn-mini btn-admin" wx:if="{{item.status === 'unpaid'}}" data-id="{{item.id}}" catchtap="urgeOne">催缴</view>
+    </view>
+
+    <empty-state
+      wx:if="{{list.length === 0}}"
+      icon="bill"
+      text="当前筛选无账单"
+      subText="换个筛选条件查看其他房屋账单"
+    />
+
+    <!-- 5. 催缴记录台账 -->
+    <view class="card" wx:if="{{dunnings.length > 0}}">
+      <view class="b-dn-head">
+        <text class="b-dn-title">最近催缴记录</text>
+        <text class="t-xs dim">微信通知与短信</text>
+      </view>
+      <view class="b-dn" wx:for="{{dunnings}}" wx:key="id">
+        <view class="b-dn-dot"></view>
+        <view class="flex1">
+          <view class="b-dn-text">{{item.text}}</view>
+          <view class="b-dn-sub">{{item.channel}}</view>
+        </view>
+        <text class="b-dn-time tabular">{{item.time}}</text>
+      </view>
+    </view>
+  </view>
+</view>
+
+<role-tabbar role="admin" active="bills" />

@@ -1,0 +1,207 @@
+@import '../../../assets/styles/variables.scss';
+
+.s-page {
+  min-height: 100vh;
+}
+
+.s-hero {
+  padding: 28rpx 32rpx 34rpx;
+  background: $merchant;
+  color: #ffffff;
+}
+
+.s-label {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.s-balance {
+  margin-top: 10rpx;
+  font-size: 52rpx;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.s-actions {
+  margin-top: 22rpx;
+  display: flex;
+  gap: 16rpx;
+}
+
+.s-btn {
+  padding: 12rpx 34rpx;
+  border-radius: $radius-full;
+  font-size: 25rpx;
+  font-weight: 600;
+
+  &.ghost {
+    border: 1rpx solid rgba(255, 255, 255, 0.45);
+    color: #ffffff;
+  }
+
+  &.main {
+    background: #ffffff;
+    color: $merchant;
+  }
+}
+
+.s-bank {
+  margin-top: 18rpx;
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.rule-card {
+  margin-top: 20rpx;
+}
+
+.rule-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $text-primary;
+  margin-bottom: 14rpx;
+}
+
+.rule-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10rpx 0;
+  font-size: 24rpx;
+  color: $text-secondary;
+  border-bottom: 1rpx solid $divider;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  .strong {
+    color: $text-primary;
+    font-weight: 600;
+  }
+}
+
+.pend-row {
+  margin-top: 18rpx;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12rpx;
+  padding: 16rpx 10rpx;
+  border-radius: $radius-md;
+  background: $bg-page;
+}
+
+.pend-item {
+  text-align: center;
+}
+
+.pend-num {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: $text-primary;
+
+  &.warn {
+    color: $merchant;
+  }
+
+  &.green {
+    color: $owner;
+  }
+}
+
+.pend-label {
+  margin-top: 4rpx;
+  font-size: 21rpx;
+  color: $text-muted;
+}
+
+.po-list {
+  margin-top: 14rpx;
+}
+
+.po-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid $divider;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.po-no {
+  font-size: 25rpx;
+  font-weight: 500;
+  color: $text-primary;
+}
+
+.po-time {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.po-right {
+  text-align: right;
+}
+
+.po-amount {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.po-fee {
+  margin-top: 4rpx;
+  font-size: 21rpx;
+  color: $text-muted;
+}
+
+.gen-btn {
+  margin-top: 20rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  text-align: center;
+  border-radius: $radius-full;
+  font-size: 27rpx;
+  font-weight: 600;
+
+  &.off {
+    background: $bg-page;
+    color: $text-muted;
+    border: 1rpx solid $border;
+  }
+}
+
+.rec-period {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.rec-main {
+  margin-top: 12rpx;
+}
+
+.rec-net {
+  font-size: 38rpx;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.rec-detail {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: $text-secondary;
+}
+
+.rec-foot {
+  margin-top: 14rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx solid $divider;
+  display: flex;
+  justify-content: space-between;
+  font-size: 22rpx;
+  color: $text-muted;
+}

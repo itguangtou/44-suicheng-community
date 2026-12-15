@@ -1,0 +1,188 @@
+@import '../../../assets/styles/variables.scss';
+
+.lg-page {
+  min-height: 100vh;
+}
+
+.lg-hero {
+  padding: 36rpx 32rpx 40rpx;
+  background: $merchant;
+  color: #ffffff;
+  text-align: center;
+}
+
+.lg-icon {
+  width: 104rpx;
+  height: 104rpx;
+  margin: 0 auto;
+  border-radius: 28rpx;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lg-title {
+  margin-top: 18rpx;
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.lg-desc {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.lg-current {
+  margin-top: 20rpx;
+}
+
+.lc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.lc-label {
+  font-size: 23rpx;
+  color: $text-muted;
+}
+
+.lc-name {
+  margin-top: 10rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.lc-sub {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: $text-secondary;
+}
+
+.lc-btns {
+  margin-top: 20rpx;
+  display: flex;
+  gap: 14rpx;
+}
+
+.lc-btn {
+  flex: 1;
+  height: 76rpx;
+  line-height: 76rpx;
+  text-align: center;
+  border-radius: $radius-full;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.lg-item {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+
+  &.on {
+    border-color: $merchant;
+    background: #fffbeb;
+  }
+
+  &.off {
+    opacity: 0.72;
+  }
+}
+
+.li-badge {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: $radius-md;
+  background: $merchant-soft;
+  color: $merchant;
+  font-size: 26rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.li-row1 {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.li-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.li-sub,
+.li-license {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: $text-secondary;
+}
+
+.li-license {
+  color: $text-muted;
+}
+
+.li-radio {
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 50%;
+  border: 2rpx solid #d1d5db;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  &.on {
+    border-color: $merchant;
+  }
+}
+
+.li-radio-dot {
+  width: 18rpx;
+  height: 18rpx;
+  border-radius: 50%;
+  background: $merchant;
+}
+
+.lg-foot {
+  margin: 24rpx;
+  text-align: center;
+}
+
+.lg-agree {
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.lg-link {
+  color: $merchant;
+}
+
+.lg-btn-main {
+  margin-top: 18rpx;
+  height: 86rpx;
+  line-height: 86rpx;
+  border-radius: $radius-full;
+  font-size: 29rpx;
+  font-weight: 600;
+
+  &.disabled {
+    background: #d1d5db;
+    color: #9ca3af;
+  }
+}
+
+.lg-back {
+  margin-top: 24rpx;
+  font-size: 25rpx;
+  color: $text-secondary;
+}

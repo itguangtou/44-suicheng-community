@@ -1,0 +1,89 @@
+@import '../../../assets/styles/variables.scss';
+
+.a-page {
+  min-height: 100vh;
+}
+
+.v-head {
+  padding: 26rpx 28rpx 30rpx;
+  background: $admin;
+  color: #ffffff;
+}
+
+.v-head-title {
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.v-head-sub {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.a-list {
+  padding-top: 20rpx;
+}
+
+.pb-12 {
+  padding-bottom: 12rpx;
+  border-bottom: 1rpx solid $divider;
+}
+
+.v-room {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.v-info {
+  margin-top: 12rpx;
+}
+
+.v-kv {
+  display: flex;
+  justify-content: space-between;
+  padding: 6rpx 0;
+  font-size: 24rpx;
+}
+
+.v-k {
+  color: $text-muted;
+}
+
+.v-v {
+  color: $text-primary;
+}
+
+.v-ops {
+  margin-top: 16rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid $divider;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12rpx;
+}
+
+.v-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22rpx 28rpx;
+  border-bottom: 1rpx solid $divider;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.v-line-name {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.v-line-sub {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: $text-muted;
+}

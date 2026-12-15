@@ -1,0 +1,254 @@
+@import '../../../assets/styles/variables.scss';
+
+.m-page {
+  min-height: 100vh;
+}
+
+.m-hero {
+  padding: 24rpx 28rpx 28rpx;
+  background: $merchant;
+  color: #ffffff;
+}
+
+.m-shop {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.m-logo {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: $radius-md;
+  background: #ffffff;
+  color: $merchant;
+  font-size: 28rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.m-name-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.m-name {
+  font-size: 31rpx;
+  font-weight: 700;
+}
+
+.m-switch {
+  padding: 4rpx 14rpx;
+  border-radius: $radius-full;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 21rpx;
+}
+
+.m-sub {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.m-score {
+  text-align: center;
+  padding: 10rpx 16rpx;
+  border-radius: $radius-md;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.m-score-num {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.m-score-label {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.m-data {
+  margin-top: 22rpx;
+  display: flex;
+  align-items: center;
+  padding: 18rpx 0;
+  border-radius: $radius-md;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.m-data-item {
+  flex: 1;
+  text-align: center;
+}
+
+.m-data-num {
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.m-data-label {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.m-data-line {
+  width: 1rpx;
+  height: 52rpx;
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.m-tabs {
+  display: flex;
+  background: #ffffff;
+  border-bottom: 1rpx solid $border;
+}
+
+.m-tab {
+  flex: 1;
+  text-align: center;
+  padding: 22rpx 0;
+  font-size: 26rpx;
+  color: $text-secondary;
+  position: relative;
+
+  &.active {
+    color: $merchant;
+    font-weight: 600;
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44rpx;
+      height: 5rpx;
+      border-radius: 3rpx;
+      background: $merchant;
+    }
+  }
+}
+
+.m-tab-num {
+  margin-left: 6rpx;
+  font-size: 22rpx;
+  color: $danger;
+  font-weight: 600;
+
+  &.gray {
+    color: $text-muted;
+  }
+}
+
+.m-card {
+  margin-top: 20rpx;
+}
+
+.mc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 14rpx;
+  border-bottom: 1rpx solid $divider;
+}
+
+.mc-no {
+  font-size: 25rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.ml-10 {
+  margin-left: 10rpx;
+}
+
+.mc-status {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: $merchant;
+
+  &.completed,
+  &.refunded {
+    color: $text-muted;
+  }
+
+  &.refunding {
+    color: $danger;
+  }
+}
+
+.mc-items {
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid $divider;
+}
+
+.mc-item {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 6rpx 0;
+  font-size: 25rpx;
+}
+
+.mc-gname {
+  color: $text-primary;
+}
+
+.mc-qty {
+  color: $text-muted;
+}
+
+.mc-price {
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.mc-info {
+  padding: 12rpx 0;
+}
+
+.mc-info-row {
+  display: flex;
+  gap: 16rpx;
+  font-size: 23rpx;
+  color: $text-secondary;
+  padding: 4rpx 0;
+}
+
+.mc-label {
+  color: $text-muted;
+  flex-shrink: 0;
+}
+
+.mc-remark {
+  color: $merchant;
+}
+
+.mc-foot {
+  padding-top: 14rpx;
+  border-top: 1rpx solid $divider;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mc-total {
+  font-size: 24rpx;
+  color: $text-secondary;
+}
+
+.mc-actions {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.mc-wait {
+  font-size: 22rpx;
+  color: $text-muted;
+}

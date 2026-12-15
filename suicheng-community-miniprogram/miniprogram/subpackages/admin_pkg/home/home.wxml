@@ -1,0 +1,119 @@
+<app-navbar title="物业工作台" back="{{true}}" theme="admin" fallbackUrl="/pages/profile/profile" />
+
+<view class="a-page tab-safe">
+  <!-- 1. 头部概览 -->
+  <view class="a-hero">
+    <view class="a-hero-top">
+      <view class="flex1">
+        <view class="a-hero-community">{{ov.community}} · 物业管理</view>
+        <view class="a-hero-user">{{ov.operator}} · {{ov.role}}</view>
+      </view>
+      <view class="a-hero-tag" bindtap="showRule">工作规范</view>
+    </view>
+
+    <view class="a-hero-data">
+      <view class="a-hd-item">
+        <view class="a-hd-num tabular">{{ov.todayOrders}}</view>
+        <view class="a-hd-label">今日订单</view>
+      </view>
+      <view class="a-hd-line"></view>
+      <view class="a-hd-item">
+        <view class="a-hd-num tabular">¥{{gmvText}}</view>
+        <view class="a-hd-label">今日成交</view>
+      </view>
+      <view class="a-hd-line"></view>
+      <view class="a-hd-item">
+        <view class="a-hd-num tabular">{{ov.feeRate}}%</view>
+        <view class="a-hd-label">本月收缴率</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 2. 待办事项 4 宫格 -->
+  <view class="card a-todo">
+    <view class="a-card-head">
+      <text class="a-card-title">待办事项</text>
+      <text class="a-card-sub tabular">{{todoSummary}}</text>
+    </view>
+    <view class="a-todo-grid">
+      <view class="a-todo-item" wx:for="{{todos}}" wx:key="key" data-url="{{item.url}}" bindtap="goTodo">
+        <view class="a-todo-icon">
+          <t-icon name="{{item.icon}}" size="38rpx" color="#1e4e79" />
+        </view>
+        <view class="a-todo-num tabular {{item.num > 0 ? 'on' : ''}}">{{item.num}}</view>
+        <view class="a-todo-name">{{item.name}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 3. 居家养老调度入口 -->
+  <view class="card care-entry" bindtap="goElder">
+    <view class="care-ico">
+      <t-icon name="heart" size="40rpx" color="#1b6b56" />
+    </view>
+    <view class="flex1">
+      <view class="care-title">居家养老服务调度</view>
+      <view class="care-sub tabular">待派单 {{elder.pending}} · 服务中 {{elderServing}} · 待确认 {{elder.delivered}}</view>
+    </view>
+    <view class="care-right">
+      <text class="tag tag-danger" wx:if="{{elder.alertsTodo > 0}}">{{elder.alertsTodo}} 起待接警</text>
+      <view class="care-go row">
+        <text>调度</text>
+        <t-icon name="chevron-right" size="28rpx" color="#1e4e79" />
+      </view>
+    </view>
+  </view>
+
+  <!-- 4. 本月物业费收缴概览 -->
+  <view class="card">
+    <view class="a-card-head">
+      <text class="a-card-title">本月费用收缴</text>
+      <view class="a-card-more row" data-url="/subpackages/admin_pkg/bills/bills" bindtap="goTodo">
+        <text>去催缴</text>
+        <t-icon name="chevron-right" size="26rpx" color="#1e4e79" />
+      </view>
+    </view>
+    <view class="a-fee-row">
+      <view class="a-fee-main">
+        <view class="a-fee-label">待收金额</view>
+        <view class="a-fee-num tabular">¥{{unpaidText}}</view>
+      </view>
+      <view class="a-fee-side">
+        <view class="a-fee-kv tabular">未缴 <text class="warn">{{ov.unpaidCount}}</text> 笔</view>
+        <view class="a-fee-kv tabular">已缴 <text class="green">{{ov.feeRate}}%</text></view>
+      </view>
+    </view>
+    <view class="a-bar-wrap">
+      <view class="a-bar-bg">
+        <view class="a-bar-fill" style="width:{{ov.feeRate}}%"></view>
+      </view>
+      <text class="a-bar-text tabular">{{ov.feeRate}}%</text>
+    </view>
+  </view>
+
+  <!-- 5. 商户分账提醒 -->
+  <view class="card a-settle-tip">
+    <view class="flex1">
+      <view class="a-st-title tabular">待核对分账 ¥{{settleText}}</view>
+      <view class="a-st-sub tabular">涉及 {{ov.pendingSettleCount}} 家合作商户，核对无误后打款</view>
+    </view>
+    <view class="btn-mini btn-admin" data-url="/subpackages/admin_pkg/shop/shop?tab=settle" bindtap="goTodo">去处理</view>
+  </view>
+
+  <!-- 6. 常用管理功能 8 宫格 -->
+  <view class="card">
+    <view class="a-card-head">
+      <text class="a-card-title">常用管理功能</text>
+    </view>
+    <view class="a-grid">
+      <view class="a-grid-item" wx:for="{{quick}}" wx:key="name" data-url="{{item.url}}" bindtap="goTodo">
+        <view class="a-grid-icon">
+          <t-icon name="{{item.icon}}" size="38rpx" color="#1e4e79" />
+        </view>
+        <view class="a-grid-name">{{item.name}}</view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<role-tabbar role="admin" active="home" />

@@ -1,0 +1,50 @@
+<app-navbar title="商品管理" back="{{true}}" theme="merchant" fallbackUrl="/pages/profile/profile" />
+
+<view class="g-page tab-safe">
+  <!-- 1. 头部概要 -->
+  <view class="card g-head">
+    <view class="flex1">
+      <view class="g-title">商品与服务管理</view>
+      <view class="g-sub tabular">上架中 {{onCount}} 项 · 已下架 {{offCount}} 项</view>
+    </view>
+    <view class="btn-mini btn-merchant row g-add" bindtap="add">
+      <t-icon name="add" size="28rpx" color="#ffffff" />
+      <text>新增商品</text>
+    </view>
+  </view>
+
+  <!-- 2. 合规提示 -->
+  <view class="note-box g-tip">
+    商品定价、库存与说明由入驻商户自主维护，请确保与实际供货保持一致。
+  </view>
+
+  <!-- 3. 商品列表 -->
+  <view class="card g-card" wx:for="{{list}}" wx:key="id">
+    <view class="g-thumb {{item.status === 'off' ? 'off' : ''}}">
+      <t-icon name="{{item.icon || 'shop'}}" size="44rpx" color="{{item.status === 'off' ? '#9ca3af' : '#b45309'}}" />
+    </view>
+    <view class="flex1 min-w-0">
+      <view class="g-name ellipsis">{{item.name}}</view>
+      <view class="g-meta tabular">库存 {{item.stock}}{{item.unit}} · 已售 {{item.sales}}</view>
+      <view class="g-price-row">
+        <text class="price g-price tabular"><text class="price-sym">¥</text>{{item.price}}</text>
+        <text class="tag {{item.status === 'on' ? 'tag-owner' : 'tag-gray'}}">{{item.statusText}}</text>
+      </view>
+    </view>
+    <view class="g-ops">
+      <view class="btn-mini {{item.status === 'on' ? 'btn-line' : 'btn-merchant'}}" data-id="{{item.id}}" bindtap="toggle">
+        {{item.status === 'on' ? '下架' : '上架'}}
+      </view>
+      <view class="btn-mini btn-line" data-id="{{item.id}}" bindtap="edit">编辑</view>
+    </view>
+  </view>
+
+  <empty-state
+    wx:if="{{list.length === 0}}"
+    icon="shop"
+    text="暂无在售商品"
+    subText="点击右上角新增商品即可发布到社区市集"
+  />
+</view>
+
+<role-tabbar role="merchant" active="goods" />
