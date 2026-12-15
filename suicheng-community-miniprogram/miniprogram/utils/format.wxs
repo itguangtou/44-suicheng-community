@@ -1,0 +1,9 @@
+// 视图层高性能格式化工具（WXS）
+function fenToYuan(fen) {
+  var num = Number(fen || 0)
+  return (num / 100).toFixed(2)
+}
+
+module.exports = {
+  fenToYuan: fenToYuan
+}

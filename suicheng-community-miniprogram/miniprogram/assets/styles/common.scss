@@ -1,0 +1,334 @@
+@import './variables.scss';
+@import './mixins.scss';
+
+page {
+  min-height: 100%;
+  background: $bg-page;
+  color: $text-main;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+view,
+text,
+scroll-view,
+input,
+textarea {
+  box-sizing: border-box;
+}
+
+.flex1 {
+  flex: 1;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.between {
+  @include flex-between;
+}
+
+.ellipsis {
+  @include ellipsis(1);
+}
+
+.ellipsis2 {
+  @include ellipsis(2);
+}
+
+.tabular {
+  @include tabular-nums;
+}
+
+.card {
+  @include card-surface;
+  margin: 20rpx 24rpx;
+  padding: 24rpx;
+}
+
+.card-tight {
+  padding: 0 24rpx;
+}
+
+.section-head {
+  @include flex-between;
+  padding: 24rpx 24rpx 12rpx;
+}
+
+.section-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: $text-main;
+}
+
+.section-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4rpx;
+  font-size: 24rpx;
+  color: $text-secondary;
+}
+
+.price {
+  @include tabular-nums;
+  color: $status-danger;
+  font-weight: 600;
+}
+
+.price-sym {
+  font-size: 22rpx;
+  margin-right: 2rpx;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
+  font-size: 22rpx;
+  line-height: 1.3;
+  font-weight: 500;
+}
+
+.tag-owner {
+  background: $owner-primary-soft;
+  color: $owner-primary;
+}
+
+.tag-admin {
+  background: $admin-primary-soft;
+  color: $admin-primary;
+}
+
+.tag-merchant {
+  background: $merchant-primary-soft;
+  color: $merchant-primary;
+}
+
+.tag-warn {
+  background: #fef3e6;
+  color: $status-warning;
+}
+
+.tag-danger {
+  background: #fdecec;
+  color: $status-danger;
+}
+
+.tag-info {
+  background: #ecf4fb;
+  color: $status-info;
+}
+
+.tag-gray {
+  background: $bg-subtle;
+  color: $text-secondary;
+}
+
+.btn-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 56rpx;
+  padding: 0 22rpx;
+  border-radius: 10rpx;
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+.btn-primary {
+  background: $owner-primary;
+  color: #ffffff;
+}
+
+.btn-admin {
+  background: $admin-primary;
+  color: #ffffff;
+}
+
+.btn-merchant {
+  background: $merchant-primary;
+  color: #ffffff;
+}
+
+.btn-elder {
+  background: $elder-primary;
+  color: #ffffff;
+}
+
+.btn-line {
+  background: #ffffff;
+  color: $text-main;
+  border: 1rpx solid $border-color;
+}
+
+.btn-disabled {
+  background: #d5d9df;
+  color: #ffffff;
+}
+
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  background: #ffffff;
+  border-top: 1rpx solid $border-color;
+}
+
+.bottom-safe {
+  height: calc(136rpx + env(safe-area-inset-bottom));
+}
+
+.tab-safe {
+  height: calc(116rpx + env(safe-area-inset-bottom));
+}
+
+.ph {
+  color: $text-muted;
+}
+
+// 统一底部弹层样式
+.sheet-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 32, 0.45);
+  z-index: 200;
+}
+
+.sheet-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 86vh;
+  background: #ffffff;
+  border-radius: 24rpx 24rpx 0 0;
+  z-index: 210;
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet-head {
+  @include flex-between;
+  padding: 28rpx 28rpx 20rpx;
+  border-bottom: 1rpx solid $border-light;
+}
+
+.sheet-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: $text-main;
+}
+
+.sheet-sub {
+  font-size: 24rpx;
+  color: $text-muted;
+  margin-top: 4rpx;
+}
+
+.sheet-close {
+  width: 56rpx;
+  height: 56rpx;
+  @include flex-center;
+  color: $text-secondary;
+}
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24rpx 28rpx;
+}
+
+.sheet-foot {
+  @include flex-between;
+  gap: 20rpx;
+  padding: 18rpx 28rpx calc(18rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid $border-light;
+  background: #ffffff;
+}
+
+// 通用小块表单元素
+.form-label {
+  font-size: 26rpx;
+  font-weight: 500;
+  color: $text-main;
+  margin: 20rpx 0 12rpx;
+}
+
+.form-input {
+  width: 100%;
+  height: 80rpx;
+  padding: 0 22rpx;
+  background: $bg-page;
+  border: 1rpx solid $border-color;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: $text-main;
+}
+
+.form-textarea {
+  width: 100%;
+  min-height: 160rpx;
+  padding: 18rpx 22rpx;
+  background: $bg-page;
+  border: 1rpx solid $border-color;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: $text-main;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.chip {
+  padding: 12rpx 22rpx;
+  border-radius: 10rpx;
+  font-size: 24rpx;
+  background: $bg-page;
+  color: $text-secondary;
+  border: 1rpx solid $border-color;
+}
+
+.chip.on {
+  background: $owner-primary-soft;
+  color: $owner-primary;
+  border-color: $owner-primary;
+  font-weight: 500;
+}
+
+.chip-admin.on {
+  background: $admin-primary-soft;
+  color: $admin-primary;
+  border-color: $admin-primary;
+}
+
+.note-box {
+  margin-top: 20rpx;
+  padding: 18rpx 20rpx;
+  background: $bg-page;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  color: $text-secondary;
+  line-height: 1.55;
+}
+
+.divider-line {
+  height: 1rpx;
+  background: $border-light;
+  margin: 16rpx 0;
+}
