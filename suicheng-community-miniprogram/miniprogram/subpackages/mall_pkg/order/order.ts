@@ -38,7 +38,7 @@ Page({
     deliveryFeeText: '0.00',
     discountText: '0.00',
     payText: '0.00',
-    items: [] as Array<{ goodsId: string; name: string; icon: string; qty: number; price: string }>,
+    items: [] as Array<{ goodsId: string; name: string; icon: string; cover: string; qty: number; price: string }>,
     review: null as ReviewView | null,
   },
 
@@ -87,6 +87,7 @@ Page({
         goodsId: i.goodsId,
         name: i.name,
         icon: communityStore.goodsById(i.goodsId)?.icon || 'shop',
+        cover: i.cover || communityStore.coverOf(i.goodsId),
         qty: i.qty,
         price: yuan(i.price),
       })),

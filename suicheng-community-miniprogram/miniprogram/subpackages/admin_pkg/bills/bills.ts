@@ -1,4 +1,5 @@
-import { communityStore, yuan, type DunningLog } from '../../../store/communityStore'
+import { communityStore, yuan } from '../../../store/communityStore'
+import type { DunningLog } from '../../../store/communityStore'
 import type { BillItem } from '../../../types/entity'
 
 const TABS = [

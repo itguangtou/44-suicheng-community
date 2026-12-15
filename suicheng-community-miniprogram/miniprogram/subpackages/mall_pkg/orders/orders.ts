@@ -30,7 +30,7 @@ interface OrderListItem {
   merchantIcon: string
   status: OrderStatus
   statusText: string
-  items: Array<{ goodsId: string; name: string; qty: number; icon: string; price: string }>
+  items: Array<{ goodsId: string; name: string; qty: number; icon: string; cover: string; price: string }>
   payAmount: string
   createTime: string
   canReview: boolean
@@ -87,6 +87,7 @@ Page({
             name: g.name,
             qty: g.qty,
             icon: communityStore.goodsById(g.goodsId)?.icon || 'shop',
+            cover: g.cover || communityStore.coverOf(g.goodsId),
             price: yuan(g.price),
           })),
           payAmount: yuan(o.payAmount),

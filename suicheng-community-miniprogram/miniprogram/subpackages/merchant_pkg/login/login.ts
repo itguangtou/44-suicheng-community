@@ -1,4 +1,5 @@
-import { communityStore, type MerchantSession } from '../../../store/communityStore'
+import { communityStore } from '../../../store/communityStore'
+import type { MerchantSession } from '../../../store/communityStore'
 import { redirectTo, switchTab } from '../../../utils/router'
 import type { MerchantItem } from '../../../types/entity'
 

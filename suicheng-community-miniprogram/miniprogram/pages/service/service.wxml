@@ -20,9 +20,7 @@
 
     <view class="elder-entry" bindtap="goElder">
       <view class="ee-left">
-        <view class="ee-ico">
-          <t-icon name="heart" size="40rpx" color="#1b6b56" />
-        </view>
+        <image class="ee-img" src="/assets/images/elder_cover.jpg" mode="aspectFill" />
         <view class="flex1">
           <view class="ee-title">
             <text>居家养老服务</text>
@@ -51,19 +49,21 @@
     </view>
 
     <view class="svc-card" wx:for="{{services}}" wx:key="id">
-      <view class="svc-head">
-        <view class="svc-ico">
-          <t-icon name="{{item.icon}}" size="38rpx" color="#0e8a5f" />
+      <view class="svc-main" data-id="{{item.id}}" bindtap="book">
+        <view class="svc-thumb">
+          <image class="svc-img" src="{{item.cover}}" mode="aspectFill" />
         </view>
-        <view class="flex1">
-          <view class="svc-name">{{item.name}}</view>
-          <view class="svc-tagline">
-            <text class="tag tag-owner">{{item.tag}}</text>
-            <text class="svc-dur">{{item.dur}}</text>
+        <view class="svc-info">
+          <view>
+            <view class="svc-name ellipsis">{{item.name}}</view>
+            <view class="svc-tagline">
+              <text class="tag tag-owner">{{item.tag}}</text>
+              <text class="svc-dur">{{item.dur}}</text>
+            </view>
           </view>
+          <view class="svc-desc ellipsis2">{{item.desc}}</view>
         </view>
       </view>
-      <view class="svc-desc">{{item.desc}}</view>
       <view class="svc-foot">
         <view>
           <text class="price svc-price">{{item.priceText}}</text>
@@ -251,7 +251,7 @@
         <text class="sheet-total-lbl">应付</text>
         <text class="price sheet-amount">{{current.priceText}}</text>
       </view>
-      <view class="pay-btn" bindtap="confirmBook">{{paying ? '处理中…' : '确认预约并支付'}}</view>
+      <view class="pay-btn" bindtap="confirmBook">{{paying ? '处理中…' : (current.price === 0 ? '确认预约' : '确认预约并支付')}}</view>
     </view>
   </view>
 

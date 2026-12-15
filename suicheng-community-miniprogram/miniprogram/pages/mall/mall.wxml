@@ -33,7 +33,7 @@
   <view class="goods-grid" wx:if="{{list.length > 0}}">
     <view class="g-card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="openGoods">
       <view class="g-thumb">
-        <t-icon name="{{item.icon}}" size="60rpx" color="#0e8a5f" />
+        <image class="g-img" src="{{item.cover}}" mode="aspectFill" />
         <view class="g-cat-label">{{item.cat}}</view>
         <view class="g-merchant">{{item.merchant}}</view>
       </view>

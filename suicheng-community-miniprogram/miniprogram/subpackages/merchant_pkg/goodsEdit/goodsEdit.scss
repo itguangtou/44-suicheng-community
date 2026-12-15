@@ -12,14 +12,32 @@
 }
 
 .pv-thumb {
+  position: relative;
   width: 116rpx;
   height: 116rpx;
   border-radius: $radius-md;
   background: $merchant-soft;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
   flex-shrink: 0;
+}
+
+.pv-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.pv-edit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 32rpx;
+  line-height: 32rpx;
+  text-align: center;
+  font-size: 19rpx;
+  color: #ffffff;
+  background: rgba(17, 24, 39, 0.52);
 }
 
 .pv-name {
@@ -56,26 +74,59 @@
   flex: 1;
 }
 
-.icon-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14rpx;
+.cover-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12rpx;
 }
 
-.icon-item {
-  width: 78rpx;
-  height: 78rpx;
+.cover-item {
+  position: relative;
+  height: 108rpx;
   border-radius: $radius-md;
   background: $bg-page;
-  border: 1rpx solid $border;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border: 2rpx solid $border;
+  overflow: hidden;
 
   &.on {
-    background: $merchant-soft;
     border-color: $merchant;
   }
+
+  &.upload {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4rpx;
+    border-style: dashed;
+    border-color: $merchant;
+    background: $merchant-soft;
+
+    .cover-lbl {
+      position: static;
+      background: transparent;
+      color: $merchant;
+      font-weight: 500;
+    }
+  }
+}
+
+.cover-opt {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cover-lbl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2rpx 0;
+  text-align: center;
+  font-size: 18rpx;
+  color: #ffffff;
+  background: rgba(17, 24, 39, 0.56);
 }
 
 .ge-actions {

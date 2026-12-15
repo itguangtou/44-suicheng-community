@@ -195,6 +195,14 @@
   font-size: 25rpx;
 }
 
+.mc-gimg {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 8rpx;
+  background: $merchant-soft;
+  flex-shrink: 0;
+}
+
 .mc-gname {
   color: $text-primary;
 }

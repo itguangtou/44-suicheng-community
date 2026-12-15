@@ -5,6 +5,7 @@ interface MerchantGoodsView {
   id: string
   name: string
   icon: string
+  cover: string
   stock: number
   unit: string
   sales: number
@@ -35,6 +36,7 @@ Page({
       id: g.id,
       name: g.name,
       icon: g.icon,
+      cover: g.cover || communityStore.coverOf(g.id),
       stock: g.stock,
       unit: g.unit,
       sales: g.sales,

@@ -2,15 +2,23 @@ import { communityStore, yuan } from '../../../store/communityStore'
 import { navigateBack } from '../../../utils/router'
 
 const CATS = ['社区食堂', '生鲜果蔬', '日用百货']
-const ICONS = ['rice', 'watermelon', 'shop', 'tools', 'service', 'cart', 'bill', 'heart']
+const CAT_ICONS = ['rice', 'watermelon', 'shop']
+const COVERS = [
+  { label: '家常菜', url: '/assets/images/goods_ribs.jpg' },
+  { label: '时令蔬', url: '/assets/images/goods_lettuce.jpg' },
+  { label: '鲜水果', url: '/assets/images/goods_strawberry.jpg' },
+  { label: '水产河鲜', url: '/assets/images/goods_fish.jpg' },
+  { label: '粮油鸡蛋', url: '/assets/images/goods_eggs.jpg' },
+  { label: '日用饮水', url: '/assets/images/goods_water.jpg' },
+]
 
 Page({
   data: {
     isEdit: false,
     cats: CATS,
     catIndex: 0,
-    icons: ICONS,
-    iconIndex: 0,
+    covers: COVERS,
+    cover: COVERS[0].url,
     preview: '0.00',
     form: {
       name: '',
@@ -23,6 +31,7 @@ Page({
   },
 
   editId: '',
+  currentIcon: 'rice',
 
   onLoad(query: Record<string, string | undefined>) {
     if (query.id) {
@@ -30,11 +39,11 @@ Page({
       const g = communityStore.goodsById(this.editId)
       if (g) {
         const cIdx = Math.max(0, CATS.indexOf(g.cat))
-        const iIdx = Math.max(0, ICONS.indexOf(g.icon))
+        this.currentIcon = g.icon || CAT_ICONS[cIdx]
         this.setData({
           isEdit: true,
           catIndex: cIdx,
-          iconIndex: iIdx,
+          cover: g.cover || communityStore.coverOf(g.id),
           preview: yuan(g.price),
           form: {
             name: g.name,
@@ -61,11 +70,31 @@ Page({
   },
 
   onCat(e: WechatMiniprogram.BaseEvent) {
-    this.setData({ catIndex: Number(e.currentTarget.dataset.index) })
+    const idx = Number(e.currentTarget.dataset.index)
+    this.currentIcon = CAT_ICONS[idx] || 'shop'
+    const updates: Record<string, unknown> = { catIndex: idx }
+    if (!this.data.isEdit && COVERS.some((c) => c.url === this.data.cover)) {
+      updates.cover = idx === 1 ? COVERS[1].url : idx === 2 ? COVERS[5].url : COVERS[0].url
+    }
+    this.setData(updates)
   },
 
-  onIcon(e: WechatMiniprogram.BaseEvent) {
-    this.setData({ iconIndex: Number(e.currentTarget.dataset.index) })
+  onCover(e: WechatMiniprogram.BaseEvent) {
+    this.setData({ cover: String(e.currentTarget.dataset.url) })
+  },
+
+  chooseCover() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      success: (res) => {
+        const tempPath = res.tempFiles[0]?.tempFilePath
+        if (tempPath) {
+          this.setData({ cover: tempPath })
+        }
+      },
+    })
   },
 
   save() {
@@ -90,7 +119,8 @@ Page({
       unit: f.unit.trim() || '份',
       spec: f.spec.trim() || '标准份',
       stock,
-      icon: ICONS[this.data.iconIndex],
+      icon: this.currentIcon || CAT_ICONS[this.data.catIndex] || 'shop',
+      cover: this.data.cover,
     })
     wx.showToast({ title: this.data.isEdit ? '已保存修改' : '已发布上架', icon: 'success' })
     setTimeout(() => navigateBack(1), 600)

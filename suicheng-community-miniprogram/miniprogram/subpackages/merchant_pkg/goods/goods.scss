@@ -43,6 +43,7 @@
   height: 104rpx;
   border-radius: $radius-md;
   background: $merchant-soft;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -50,7 +51,14 @@
 
   &.off {
     background: $bg-page;
+    opacity: 0.45;
   }
+}
+
+.g-img {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .min-w-0 {

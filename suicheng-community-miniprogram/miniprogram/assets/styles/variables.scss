@@ -37,9 +37,27 @@ $status-danger: #c83232;
 $status-info: #1d6fa5;
 
 // 圆角与间距
+$radius-xs: 6rpx;
 $radius-sm: 8rpx;
 $radius-md: 12rpx;
 $radius-lg: 16rpx;
+$radius-full: 999rpx;
 $spacing-sm: 16rpx;
 $spacing-md: 24rpx;
 $spacing-lg: 32rpx;
+
+// 便捷别名（供页面与分包样式引用）
+$owner: $owner-primary;
+$owner-soft: $owner-primary-soft;
+$admin: $admin-primary;
+$admin-soft: $admin-primary-soft;
+$merchant: $merchant-primary;
+$merchant-soft: $merchant-primary-soft;
+$elder: $elder-primary;
+$elder-soft: $elder-primary-soft;
+$border: $border-color;
+$divider: $border-light;
+$text-primary: $text-main;
+$danger: $status-danger;
+$warn: $status-warning;
+$warn-soft: #fef3c7;

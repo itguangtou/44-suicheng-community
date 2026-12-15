@@ -61,7 +61,7 @@
 
     <view class="item" wx:for="{{items}}" wx:key="goodsId">
       <view class="item-thumb">
-        <t-icon name="{{item.icon || 'shop'}}" size="40rpx" color="#0e8a5f" />
+        <image class="item-img" src="{{item.cover}}" mode="aspectFill" />
       </view>
       <view class="flex1">
         <view class="item-name">{{item.name}}</view>

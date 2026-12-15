@@ -39,6 +39,7 @@ export interface GoodsItem {
   sales: number
   status: 'on' | 'off'
   icon: string
+  cover?: string
   spec: string
 }
 
@@ -52,6 +53,7 @@ export interface ServiceItem {
   sold: number
   tag: string
   icon: string
+  cover?: string
   dur: string
 }
 
@@ -111,6 +113,7 @@ export interface OrderGoodsLine {
   price: number
   qty: number
   cat?: string
+  cover?: string
 }
 
 export interface TimelineItem {

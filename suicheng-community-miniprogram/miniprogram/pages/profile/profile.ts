@@ -7,7 +7,7 @@ Page({
     house: { name: '' },
     houseCount: 0,
     couponCount: 0,
-    orderStats: [] as Array<{ key: string; name: string; icon: string; num: number }>,
+    orderStats: [] as Array<{ key: string; name: string; img: string; num: number }>,
     merchantLogged: false,
     merchantName: '',
   },
@@ -32,10 +32,10 @@ Page({
       merchantLogged: logged,
       merchantName: logged && s.merchantSession ? s.merchantSession.name : '',
       orderStats: [
-        { key: 'pending', name: '待接单', icon: 'time', num: orders.filter((o) => o.status === 'pending').length },
-        { key: 'serving', name: '进行中', icon: 'undertake-delivery', num: orders.filter((o) => o.status === 'accepted' || o.status === 'delivering' || o.status === 'delivered').length },
-        { key: 'review', name: '待评价', icon: 'star', num: orders.filter((o) => o.status === 'completed' && !o.reviewed).length },
-        { key: 'aftersale', name: '售后', icon: 'error-circle', num: orders.filter((o) => o.status === 'refunding' || o.status === 'refunded').length },
+        { key: 'pending', name: '待接单', img: '/assets/icons/order_pending.png', num: orders.filter((o) => o.status === 'pending').length },
+        { key: 'serving', name: '进行中', img: '/assets/icons/order_serving.png', num: orders.filter((o) => o.status === 'accepted' || o.status === 'delivering' || o.status === 'delivered').length },
+        { key: 'review', name: '待评价', img: '/assets/icons/order_review.png', num: orders.filter((o) => o.status === 'completed' && !o.reviewed).length },
+        { key: 'aftersale', name: '售后', img: '/assets/icons/order_aftersale.png', num: orders.filter((o) => o.status === 'refunding' || o.status === 'refunded').length },
       ],
     })
   },

@@ -40,7 +40,7 @@
     <view class="order-row">
       <view class="order-item" wx:for="{{orderStats}}" wx:key="key" data-key="{{item.key}}" bindtap="goOrders">
         <view class="oi-icon">
-          <t-icon name="{{item.icon}}" size="42rpx" color="#181c20" />
+          <image class="oi-png" src="{{item.img}}" mode="aspectFit" />
           <text class="oi-num" wx:if="{{item.num > 0}}">{{item.num}}</text>
         </view>
         <view class="oi-name">{{item.name}}</view>

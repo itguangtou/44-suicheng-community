@@ -114,14 +114,20 @@
   justify-content: center;
 }
 
+.oi-png {
+  width: 56rpx;
+  height: 56rpx;
+}
+
 .oi-num {
   position: absolute;
-  top: -10rpx;
-  right: -16rpx;
+  top: -8rpx;
+  right: -14rpx;
   min-width: 28rpx;
   height: 28rpx;
   padding: 0 6rpx;
   border-radius: 14rpx;
+  border: 2rpx solid #ffffff;
   background: $status-danger;
   color: #ffffff;
   font-size: 18rpx;

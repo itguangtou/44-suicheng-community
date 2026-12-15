@@ -3,8 +3,9 @@
 <view class="ge-page bottom-safe">
   <!-- 1. 实时效果预览 -->
   <view class="card preview">
-    <view class="pv-thumb">
-      <t-icon name="{{icons[iconIndex]}}" size="56rpx" color="#b45309" />
+    <view class="pv-thumb" bindtap="chooseCover">
+      <image class="pv-img" src="{{cover}}" mode="aspectFill" />
+      <text class="pv-edit">更换</text>
     </view>
     <view class="pv-info flex1">
       <view class="pv-name">{{form.name || '商品名称'}}</view>
@@ -61,16 +62,21 @@
     </view>
 
     <view class="field last">
-      <view class="form-label">商品图标</view>
-      <view class="icon-row">
+      <view class="form-label">商品主图（点击选取或相册上传）</view>
+      <view class="cover-row">
         <view
-          class="icon-item {{iconIndex === index ? 'on' : ''}}"
-          wx:for="{{icons}}"
-          wx:key="*this"
-          data-index="{{index}}"
-          bindtap="onIcon"
+          class="cover-item {{cover === item.url ? 'on' : ''}}"
+          wx:for="{{covers}}"
+          wx:key="url"
+          data-url="{{item.url}}"
+          bindtap="onCover"
         >
-          <t-icon name="{{item}}" size="38rpx" color="{{iconIndex === index ? '#b45309' : '#6b7280'}}" />
+          <image class="cover-opt" src="{{item.url}}" mode="aspectFill" />
+          <text class="cover-lbl">{{item.label}}</text>
+        </view>
+        <view class="cover-item upload" bindtap="chooseCover">
+          <t-icon name="add" size="34rpx" color="#b45309" />
+          <text class="cover-lbl">相册上传</text>
         </view>
       </view>
     </view>

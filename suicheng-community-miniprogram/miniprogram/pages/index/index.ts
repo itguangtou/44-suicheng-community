@@ -3,14 +3,14 @@ import { communityStore, yuan } from '../../store/communityStore'
 import { navigateTo, switchTab } from '../../utils/router'
 
 const QUICK_ENTRIES = [
-  { key: 'fee', icon: 'bill', name: '物业缴费' },
-  { key: 'repair', icon: 'tools', name: '故障报修' },
-  { key: 'service', icon: 'service', name: '上门服务' },
-  { key: 'mall', icon: 'shop', name: '食材商城' },
-  { key: 'elder', icon: 'heart', name: '居家养老' },
-  { key: 'manager', icon: 'call', name: '联系管家' },
-  { key: 'charging', icon: 'battery-charging', name: '充电桩' },
-  { key: 'orders', icon: 'root-list', name: '我的订单' },
+  { key: 'fee', img: '/assets/icons/quick_fee.png', name: '物业缴费' },
+  { key: 'repair', img: '/assets/icons/quick_repair.png', name: '故障报修' },
+  { key: 'service', img: '/assets/icons/quick_service.png', name: '上门服务' },
+  { key: 'mall', img: '/assets/icons/quick_mall.png', name: '食材商城' },
+  { key: 'elder', img: '/assets/icons/quick_elder.png', name: '居家养老' },
+  { key: 'manager', img: '/assets/icons/quick_manager.png', name: '联系管家' },
+  { key: 'charging', img: '/assets/icons/quick_charging.png', name: '充电桩' },
+  { key: 'orders', img: '/assets/icons/quick_orders.png', name: '我的订单' },
 ]
 
 Page({
@@ -20,8 +20,8 @@ Page({
     feeCount: 0,
     cartCount: 0,
     notice: { id: '', title: '' },
-    goods: [] as Array<{ id: string; name: string; desc: string; icon: string; cat: string; price: string; unit: string }>,
-    services: [] as Array<{ id: string; name: string; tag: string; icon: string; desc: string; price: string; sold: number }>,
+    goods: [] as Array<{ id: string; name: string; desc: string; icon: string; cover: string; cat: string; price: string; unit: string }>,
+    services: [] as Array<{ id: string; name: string; tag: string; icon: string; cover: string; desc: string; price: string; sold: number }>,
     quick: QUICK_ENTRIES,
   },
 
@@ -44,6 +44,7 @@ Page({
         name: g.name,
         desc: g.desc,
         icon: g.icon,
+        cover: g.cover || communityStore.coverOf(g.id),
         cat: g.cat,
         price: yuan(g.price),
         unit: g.unit,
@@ -53,6 +54,7 @@ Page({
       name: s.name,
       tag: s.tag,
       icon: s.icon,
+      cover: s.cover || communityStore.coverOf(s.id),
       desc: s.desc,
       price: s.price === 0 ? '免费' : `¥${yuan(s.price)}`,
       sold: s.sold,

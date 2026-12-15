@@ -60,7 +60,8 @@ import {
   SETTLEMENTS,
 } from '../utils/seed'
 import { storage } from '../utils/storage'
-import { cartStore, type CartItem } from './cartStore'
+import { cartStore } from './cartStore'
+import type { CartItem } from './cartStore'
 
 const STATE_KEY = 'sc_community_state_v1'
 
@@ -184,6 +185,24 @@ const REPAIR_WORKERS = [
 function loadSnapshot(): CommunitySnapshot {
   const saved = storage.get<CommunitySnapshot>(STATE_KEY)
   if (saved && Array.isArray(saved.orders) && saved.elderProfile) {
+    const goodsCoverMap: Record<string, string> = {}
+    GOODS.forEach((g) => {
+      if (g.cover) goodsCoverMap[g.id] = g.cover
+    })
+    const svcCoverMap: Record<string, string> = {}
+    SERVICES.forEach((s) => {
+      if (s.cover) svcCoverMap[s.id] = s.cover
+    })
+    if (Array.isArray(saved.goods)) {
+      saved.goods.forEach((g) => {
+        if (!g.cover && goodsCoverMap[g.id]) g.cover = goodsCoverMap[g.id]
+      })
+    }
+    if (Array.isArray(saved.services)) {
+      saved.services.forEach((s) => {
+        if (svcCoverMap[s.id]) s.cover = svcCoverMap[s.id]
+      })
+    }
     return saved
   }
   const init = createInitialSnapshot()
@@ -242,6 +261,14 @@ export const communityStore = observable({
     return this.data.services.find((s) => s.id === id) || null
   },
 
+  coverOf(id: string): string {
+    const g = this.goodsById(id)
+    if (g && g.cover) return g.cover
+    const s = this.serviceById(id)
+    if (s && s.cover) return s.cover
+    return '/assets/images/banner_market.jpg'
+  },
+
   merchantScore(merchantId: string): { score: number; count: number } {
     const list = this.data.reviews.filter((r) => r.merchantId === merchantId)
     const m = this.merchantById(merchantId)
@@ -254,7 +281,7 @@ export const communityStore = observable({
   },
 
   /* -------- 购物车 -------- */
-  cartDetailed(): Array<CartItem & { name: string; cat: string; price: number; unit: string; spec: string; merchantId: string; amount: number }> {
+  cartDetailed(): Array<CartItem & { name: string; cat: string; price: number; unit: string; spec: string; merchantId: string; cover: string; amount: number }> {
     return cartStore.items.map((item) => {
       const g = this.goodsById(item.goodsId)
       const s = g ? null : this.serviceById(item.goodsId)
@@ -268,6 +295,7 @@ export const communityStore = observable({
         unit: target ? target.unit : '份',
         spec: g ? g.spec : (s ? s.dur : ''),
         merchantId: g ? g.merchantId : (s ? s.providerId : ''),
+        cover: (target && target.cover) || '/assets/images/banner_market.jpg',
         amount: price * item.qty,
       }
     })
@@ -531,6 +559,7 @@ export const communityStore = observable({
     spec: string
     stock: number
     icon: string
+    cover?: string
   }) {
     if (payload.id) {
       const g = this.goodsById(payload.id)
@@ -551,6 +580,7 @@ export const communityStore = observable({
         sales: 0,
         status: 'on',
         icon: payload.icon || 'shop',
+        cover: payload.cover || '/assets/images/banner_market.jpg',
       })
     }
     this.persist()

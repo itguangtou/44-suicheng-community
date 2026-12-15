@@ -20,7 +20,7 @@
         <t-icon wx:if="{{item.checked}}" name="check" size="24rpx" color="#ffffff" />
       </view>
       <view class="c-thumb">
-        <t-icon name="{{item.icon || 'shop'}}" size="44rpx" color="#0e8a5f" />
+        <image class="c-img" src="{{item.cover}}" mode="aspectFill" />
       </view>
       <view class="c-body">
         <view class="c-name ellipsis">{{item.name}}</view>

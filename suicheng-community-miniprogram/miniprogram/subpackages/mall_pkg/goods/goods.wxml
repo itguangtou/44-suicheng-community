@@ -3,9 +3,7 @@
 <view class="detail bottom-safe" wx:if="{{goods}}">
   <!-- 1. 商品主图区 -->
   <view class="hero">
-    <view class="hero-visual">
-      <t-icon name="{{goods.icon || 'shop'}}" size="112rpx" color="#0e8a5f" />
-    </view>
+    <image class="hero-img" src="{{goods.cover || '/assets/images/banner_market.jpg'}}" mode="aspectFill" />
     <view class="hero-cat">{{goods.cat}}</view>
   </view>
 

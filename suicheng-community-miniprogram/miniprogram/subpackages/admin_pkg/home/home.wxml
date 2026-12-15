@@ -38,7 +38,7 @@
     <view class="a-todo-grid">
       <view class="a-todo-item" wx:for="{{todos}}" wx:key="key" data-url="{{item.url}}" bindtap="goTodo">
         <view class="a-todo-icon">
-          <t-icon name="{{item.icon}}" size="38rpx" color="#1e4e79" />
+          <image class="a-todo-img" src="{{item.icon}}" mode="aspectFit" />
         </view>
         <view class="a-todo-num tabular {{item.num > 0 ? 'on' : ''}}">{{item.num}}</view>
         <view class="a-todo-name">{{item.name}}</view>

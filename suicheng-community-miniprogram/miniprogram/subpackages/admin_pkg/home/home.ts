@@ -42,10 +42,10 @@ Page({
       settleText: yuan(ov.pendingSettle),
       todoSummary: totalTodos > 0 ? `共 ${totalTodos} 项待处理` : '全部已处理',
       todos: [
-        { key: 'repair', name: '待派工单', icon: 'tools', num: ov.pendingRepairs, url: '/subpackages/admin_pkg/repairs/repairs' },
-        { key: 'verify', name: '房屋审核', icon: 'verify', num: ov.pendingVerify, url: '/subpackages/admin_pkg/verify/verify' },
-        { key: 'arb', name: '售后仲裁', icon: 'error-circle', num: ov.arbitrating, url: '/subpackages/admin_pkg/shop/shop?tab=orders' },
-        { key: 'settle', name: '待分账', icon: 'wallet', num: ov.pendingSettleCount, url: '/subpackages/admin_pkg/shop/shop?tab=settle' },
+        { key: 'repair', name: '待派工单', icon: '/assets/icons/admin_repair.png', num: ov.pendingRepairs, url: '/subpackages/admin_pkg/repairs/repairs' },
+        { key: 'verify', name: '房屋审核', icon: '/assets/icons/admin_verify.png', num: ov.pendingVerify, url: '/subpackages/admin_pkg/verify/verify' },
+        { key: 'arb', name: '售后仲裁', icon: '/assets/icons/admin_arb.png', num: ov.arbitrating, url: '/subpackages/admin_pkg/shop/shop?tab=orders' },
+        { key: 'settle', name: '待分账', icon: '/assets/icons/admin_settle.png', num: ov.pendingSettleCount, url: '/subpackages/admin_pkg/shop/shop?tab=settle' },
       ],
     })
   },

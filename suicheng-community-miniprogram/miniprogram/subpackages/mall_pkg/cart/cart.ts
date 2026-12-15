@@ -5,6 +5,7 @@ interface CartViewItem {
   goodsId: string
   name: string
   icon: string
+  cover: string
   price: string
   priceNum: number
   qty: number
@@ -54,6 +55,7 @@ Page({
       goodsId: i.goodsId,
       name: i.name,
       icon: communityStore.goodsById(i.goodsId)?.icon || 'shop',
+      cover: i.cover || communityStore.coverOf(i.goodsId),
       price: yuan(i.price),
       priceNum: i.price,
       qty: i.qty,
@@ -175,6 +177,7 @@ Page({
           price: i.price,
           qty: i.qty,
           cat: i.cat,
+          cover: i.cover,
         })),
         deliveryFee: fee,
         discount,

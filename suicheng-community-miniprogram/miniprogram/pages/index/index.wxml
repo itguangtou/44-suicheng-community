@@ -47,9 +47,7 @@
   <!-- 4×2 宫格金刚区 -->
   <view class="quick">
     <view class="quick-item" wx:for="{{quick}}" wx:key="key" data-key="{{item.key}}" bindtap="onQuick">
-      <view class="quick-icon">
-        <t-icon name="{{item.icon}}" size="42rpx" color="#0e8a5f" />
-      </view>
+      <image class="quick-png" src="{{item.img}}" mode="aspectFit" />
       <view class="quick-name">{{item.name}}</view>
     </view>
   </view>
@@ -71,9 +69,7 @@
       <view class="banner-sub">生鲜直供 · 厨房熟食 · 30分钟送达</view>
       <view class="banner-btn">进入商城</view>
     </view>
-    <view class="banner-ico">
-      <t-icon name="shop" size="56rpx" color="#0e8a5f" />
-    </view>
+    <image class="banner-img" src="/assets/images/banner_market.jpg" mode="aspectFill" />
   </view>
 
   <!-- 推荐商品 -->
@@ -88,7 +84,7 @@
     <view class="goods-row">
       <view class="goods-item" wx:for="{{goods}}" wx:key="id" data-id="{{item.id}}" bindtap="openGoods">
         <view class="goods-thumb">
-          <t-icon name="{{item.icon}}" size="52rpx" color="#0e8a5f" />
+          <image class="goods-img" src="{{item.cover}}" mode="aspectFill" />
           <text class="goods-cat">{{item.cat}}</text>
         </view>
         <view class="goods-name ellipsis">{{item.name}}</view>
@@ -111,11 +107,9 @@
   </view>
   <view class="service-grid">
     <view class="service-card" wx:for="{{services}}" wx:key="id" data-id="{{item.id}}" bindtap="goService">
-      <view class="service-head">
-        <view class="service-ico">
-          <t-icon name="{{item.icon}}" size="34rpx" color="#0e8a5f" />
-        </view>
-        <view class="tag tag-owner">{{item.tag}}</view>
+      <view class="service-thumb">
+        <image class="service-cover" src="{{item.cover}}" mode="aspectFill" />
+        <view class="service-tag">{{item.tag}}</view>
       </view>
       <view class="service-name ellipsis">{{item.name}}</view>
       <view class="service-desc ellipsis2">{{item.desc}}</view>

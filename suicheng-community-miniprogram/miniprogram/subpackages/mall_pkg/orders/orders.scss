@@ -121,10 +121,17 @@
   height: 84rpx;
   border-radius: $radius-sm;
   background: $owner-soft;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.o-img {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .o-name {

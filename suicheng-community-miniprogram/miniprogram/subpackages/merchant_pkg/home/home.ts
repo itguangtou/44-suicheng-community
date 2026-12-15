@@ -98,6 +98,7 @@ Page({
             goodsId: g.goodsId,
             name: g.name,
             icon: communityStore.goodsById(g.goodsId)?.icon || 'shop',
+            cover: g.cover || communityStore.coverOf(g.goodsId),
             qty: g.qty,
             price: yuan(g.price),
           })),

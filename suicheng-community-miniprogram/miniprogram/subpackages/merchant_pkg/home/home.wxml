@@ -58,7 +58,7 @@
 
     <view class="mc-items">
       <view class="mc-item" wx:for="{{item.items}}" wx:for-item="g" wx:key="goodsId">
-        <t-icon name="{{g.icon || 'shop'}}" size="30rpx" color="#b45309" />
+        <image class="mc-gimg" src="{{g.cover}}" mode="aspectFill" />
         <text class="mc-gname flex1 ellipsis">{{g.name}}</text>
         <text class="mc-qty tabular">×{{g.qty}}</text>
         <text class="mc-price tabular">¥{{g.price}}</text>

@@ -13,6 +13,7 @@ interface ServiceCardItem {
   desc: string
   tag: string
   icon: string
+  cover: string
   dur: string
   sold: number
   priceText: string
@@ -61,13 +62,21 @@ Page({
     paying: false,
   },
 
-  onShow() {
+  syncTabBar(hidden: boolean) {
     const tabBar = typeof this.getTabBar === 'function' ? this.getTabBar() : null
     if (tabBar) {
-      tabBar.setData({ selected: 2 })
+      tabBar.setData({ selected: 2, hidden })
     }
+  },
+
+  onShow() {
+    this.syncTabBar(this.data.showBooking || this.data.showPay)
     this.setData({ tab: communityStore.serviceTab || 'homeService' })
     this.refresh()
+  },
+
+  onHide() {
+    this.syncTabBar(false)
   },
 
   refresh() {
@@ -78,6 +87,7 @@ Page({
       desc: it.desc,
       tag: it.tag,
       icon: it.icon,
+      cover: it.cover || communityStore.coverOf(it.id),
       dur: it.dur,
       sold: it.sold,
       priceText: it.price === 0 ? '业主免费' : `¥${yuan(it.price)}`,
@@ -135,10 +145,12 @@ Page({
     const svc = this.data.services.find((s) => s.id === id)
     if (!svc) return
     this.setData({ showBooking: true, current: svc, slotIndex: 0, bookRemark: '' })
+    this.syncTabBar(true)
   },
 
   closeBooking() {
     this.setData({ showBooking: false })
+    this.syncTabBar(false)
   },
 
   chooseSlot(e: WechatMiniprogram.TouchEvent) {
@@ -159,7 +171,7 @@ Page({
       const order = orderApi.createOrder({
         type: 'service',
         merchantId: 'm3',
-        items: [{ goodsId: svc.id, name: svc.name, price: svc.price, qty: 1, cat: '上门服务' }],
+        items: [{ goodsId: svc.id, name: svc.name, price: svc.price, qty: 1, cat: '上门服务', cover: svc.cover }],
         deliveryFee: 0,
         discount: 0,
         delivery: `上门服务 · ${this.data.slots[this.data.slotIndex]}`,
@@ -167,7 +179,8 @@ Page({
         remark: this.data.bookRemark,
       })
       this.setData({ paying: false, showBooking: false })
-      wx.redirectTo({ url: `/subpackages/mall_pkg/order/order?id=${order.id}&paid=1` })
+      this.syncTabBar(false)
+      navigateTo(`/subpackages/mall_pkg/order/order?id=${order.id}&paid=1`)
     }, 500)
   },
 
@@ -217,10 +230,14 @@ Page({
       .filter((b) => ids.includes(b.id))
       .map((b) => ({ id: b.id, item: b.item, note: b.note, amount: b.amount }))
     this.setData({ showPay: true, payList })
+    this.syncTabBar(true)
   },
 
   closePay() {
-    if (!this.data.paying) this.setData({ showPay: false })
+    if (!this.data.paying) {
+      this.setData({ showPay: false })
+      this.syncTabBar(false)
+    }
   },
 
   confirmPay() {
@@ -231,6 +248,7 @@ Page({
       wx.hideLoading()
       const record = communityApi.payBills(this.data.checked)
       this.setData({ paying: false, showPay: false })
+      this.syncTabBar(false)
       this.refresh()
       if (!record) return
       wx.showModal({

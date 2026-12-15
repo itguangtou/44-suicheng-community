@@ -170,14 +170,9 @@
   gap: 10rpx;
 }
 
-.quick-icon {
-  width: 84rpx;
-  height: 84rpx;
-  border-radius: 18rpx;
-  background: $owner-primary-soft;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.quick-png {
+  width: 88rpx;
+  height: 88rpx;
 }
 
 .quick-name {
@@ -253,16 +248,12 @@
   font-weight: 500;
 }
 
-.banner-ico {
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 18rpx;
-  background: #ffffff;
-  border: 1rpx solid #d7ebe2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.banner-img {
+  width: 196rpx;
+  height: 132rpx;
+  border-radius: 12rpx;
   flex-shrink: 0;
+  border: 1rpx solid #cde6db;
 }
 
 .goods-scroll {
@@ -286,20 +277,29 @@
 }
 
 .goods-thumb {
-  height: 150rpx;
+  position: relative;
+  height: 168rpx;
   border-radius: 10rpx;
+  overflow: hidden;
   background: $bg-page;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8rpx;
   margin-bottom: 12rpx;
 }
 
+.goods-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .goods-cat {
-  font-size: 20rpx;
-  color: $text-muted;
+  position: absolute;
+  left: 8rpx;
+  bottom: 8rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  background: rgba(24, 28, 32, 0.72);
+  font-size: 19rpx;
+  color: #ffffff;
 }
 
 .goods-name {
@@ -335,24 +335,35 @@
   background: #ffffff;
   border: 1rpx solid $border-color;
   border-radius: 14rpx;
-  padding: 20rpx;
+  padding: 16rpx;
 }
 
-.service-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.service-thumb {
+  position: relative;
+  height: 176rpx;
+  border-radius: 10rpx;
+  overflow: hidden;
+  background: $bg-page;
+  border: 1rpx solid rgba(15, 23, 42, 0.05);
   margin-bottom: 12rpx;
 }
 
-.service-ico {
-  width: 60rpx;
-  height: 60rpx;
-  border-radius: 12rpx;
-  background: $owner-primary-soft;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.service-cover {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.service-tag {
+  position: absolute;
+  left: 8rpx;
+  bottom: 8rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  background: rgba(14, 138, 95, 0.88);
+  font-size: 19rpx;
+  color: #ffffff;
+  font-weight: 500;
 }
 
 .service-name {
