@@ -1,0 +1,10 @@
+# Dependencies & WeChat DevTools build outputs
+node_modules/
+miniprogram/miniprogram_npm/
+
+# Local private DevTools config
+project.private.config.json
+
+# Logs & OS
+*.log
+.DS_Store
