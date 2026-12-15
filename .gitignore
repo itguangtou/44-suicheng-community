@@ -9,7 +9,7 @@
 
 # Logs
 *.log
-logs/
+/logs/
 
 # Dependencies & Build outputs
 node_modules/
