@@ -1,0 +1,111 @@
+@import '../../../assets/styles/variables.scss';
+
+.house-page {
+  padding-top: 20rpx;
+  min-height: 100vh;
+}
+
+.h-tip {
+  margin: 0 24rpx 20rpx;
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+
+  t-icon {
+    margin-top: 4rpx;
+    flex-shrink: 0;
+  }
+}
+
+.h-head {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.h-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: $radius-md;
+  background: $owner-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.h-name-row {
+  gap: 10rpx;
+}
+
+.h-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.h-meta {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: $text-muted;
+}
+
+.h-foot {
+  margin-top: 18rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid $divider;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.h-foot-tip {
+  font-size: 23rpx;
+  color: $text-secondary;
+}
+
+.h-set {
+  font-size: 24rpx;
+  color: $owner;
+  font-weight: 600;
+}
+
+.add-btn {
+  margin: 0 24rpx 20rpx;
+  height: 88rpx;
+  justify-content: center;
+  gap: 10rpx;
+  border-radius: $radius-lg;
+  border: 2rpx dashed rgba(14, 138, 95, 0.45);
+  background: #ffffff;
+  color: $owner;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.h-note-title {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: $text-primary;
+  margin-bottom: 12rpx;
+}
+
+.h-note-item {
+  font-size: 24rpx;
+  color: $text-secondary;
+  line-height: 1.7;
+}
+
+.mt-20 {
+  margin-top: 20rpx;
+}
+
+.submit-btn {
+  width: 100%;
+  height: 84rpx;
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: $radius-full;
+  font-size: 28rpx;
+  font-weight: 600;
+}

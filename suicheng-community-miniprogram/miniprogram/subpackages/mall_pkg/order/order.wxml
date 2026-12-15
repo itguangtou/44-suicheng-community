@@ -1,0 +1,140 @@
+<app-navbar
+  title="{{mode === 'merchant' ? '商家订单处理' : '订单详情'}}"
+  back="{{true}}"
+  theme="{{mode === 'merchant' ? 'merchant' : 'owner'}}"
+  fallbackUrl="/subpackages/mall_pkg/orders/orders"
+/>
+
+<view class="order-page bottom-safe" wx:if="{{order}}">
+  <!-- 1. 状态头 -->
+  <view class="status-hero {{mode === 'merchant' ? 'merchant' : 'owner'}}">
+    <view class="status-text">{{statusText}}</view>
+    <view class="status-sub" wx:if="{{!waitConfirm && order.status === 'pending'}}">已通知商家，请耐心等待接单</view>
+    <view class="status-sub" wx:elif="{{!waitConfirm && order.status === 'accepted'}}">商家已接单，正在准备中</view>
+    <view class="status-sub" wx:elif="{{!waitConfirm && order.status === 'delivering'}}">
+      {{pickup ? '商品已备齐，请前往门店自提' : '正在配送途中，请保持电话畅通'}}
+    </view>
+    <view class="status-sub" wx:elif="{{!waitConfirm && order.status === 'completed'}}">交易已完成，欢迎发表评价</view>
+    <view class="status-sub" wx:elif="{{!waitConfirm && order.status === 'refunding'}}">售后退款申请处理中</view>
+    <view class="status-sub" wx:elif="{{!waitConfirm}}">订单已结束</view>
+
+    <!-- 待确认提醒 -->
+    <view class="hero-tip" wx:if="{{waitConfirm}}">
+      <view class="ht-title">{{isService ? '服务已完成，请您确认' : '商品已送达，请确认收货'}}</view>
+      <view class="ht-sub">订单需经您核验确认后完成；超 7 天未操作将自动完成。</view>
+    </view>
+  </view>
+
+  <!-- 2. 进度时间轴 -->
+  <view class="card timeline-card">
+    <view class="tl-title">订单进度</view>
+    <view class="tl-item" wx:for="{{order.timeline}}" wx:key="time">
+      <view class="tl-dot {{index === 0 ? 'active' : ''}}"></view>
+      <view class="tl-line" wx:if="{{index < order.timeline.length - 1}}"></view>
+      <view class="tl-body">
+        <view class="tl-text">{{item.text}}</view>
+        <view class="tl-time tabular">{{item.time}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 3. 收货地址 -->
+  <view class="card addr">
+    <view class="addr-icon">
+      <t-icon name="location" size="34rpx" color="#0e8a5f" />
+    </view>
+    <view class="flex1">
+      <view class="addr-main">{{order.delivery}}</view>
+      <view class="addr-sub">{{order.address}}</view>
+    </view>
+  </view>
+
+  <!-- 4. 商品清单与费用 -->
+  <view class="card card-tight">
+    <view class="shop-head">
+      <view class="shop-icon">
+        <t-icon name="{{merchant.icon || 'store'}}" size="30rpx" color="#b45309" />
+      </view>
+      <text class="shop-name">{{merchant.name}}</text>
+      <text class="tag tag-owner">已核验商户</text>
+    </view>
+
+    <view class="item" wx:for="{{items}}" wx:key="goodsId">
+      <view class="item-thumb">
+        <t-icon name="{{item.icon || 'shop'}}" size="40rpx" color="#0e8a5f" />
+      </view>
+      <view class="flex1">
+        <view class="item-name">{{item.name}}</view>
+        <view class="item-meta tabular">×{{item.qty}}</view>
+      </view>
+      <view class="item-price tabular">¥{{item.price}}</view>
+    </view>
+
+    <view class="amount-box">
+      <view class="a-row tabular"><text>商品金额</text><text>¥{{itemsTotal}}</text></view>
+      <view class="a-row tabular" wx:if="{{order.deliveryFee > 0}}"><text>配送费</text><text>¥{{deliveryFeeText}}</text></view>
+      <view class="a-row tabular" wx:if="{{order.discount > 0}}"><text>优惠减免</text><text class="warn">-¥{{discountText}}</text></view>
+      <view class="a-row total tabular"><text>实付金额</text><text class="price">¥{{payText}}</text></view>
+    </view>
+  </view>
+
+  <!-- 5. 我的评价 -->
+  <view class="card" wx:if="{{review}}">
+    <view class="between">
+      <view class="t-md strong">订单评价</view>
+      <view class="r-stars">
+        <t-icon
+          wx:for="{{[1,2,3,4,5]}}"
+          wx:for-item="n"
+          wx:key="*this"
+          name="{{n <= review.score ? 'star-filled' : 'star'}}"
+          size="26rpx"
+          color="{{n <= review.score ? '#d97706' : '#d1d5db'}}"
+        />
+      </view>
+    </view>
+    <view class="r-content">{{review.content}}</view>
+    <view class="r-tags" wx:if="{{review.tags.length}}">
+      <text class="tag tag-gray" wx:for="{{review.tags}}" wx:key="*this">{{item}}</text>
+    </view>
+    <view class="note-box r-reply" wx:if="{{review.reply}}">商家回复：{{review.reply}}</view>
+  </view>
+
+  <!-- 6. 订单基础信息 -->
+  <view class="card info">
+    <view class="i-row"><text class="i-label">订单编号</text><text class="tabular">{{order.no}}</text></view>
+    <view class="i-row"><text class="i-label">下单时间</text><text class="tabular">{{order.createTime}}</text></view>
+    <view class="i-row"><text class="i-label">订单类型</text><text>{{order.type === 'service' ? '上门服务' : '食材配送'}}</text></view>
+    <view class="i-row" wx:if="{{order.remark}}"><text class="i-label">订单备注</text><text>{{order.remark}}</text></view>
+    <view class="i-row"><text class="i-label">收款商家</text><text>{{merchant.name}}</text></view>
+  </view>
+
+  <!-- 7. 业主操作栏 -->
+  <view class="bottom-bar" wx:if="{{mode === 'owner'}}">
+    <view class="bar-ghost row" bindtap="callMerchant">
+      <t-icon name="call" size="30rpx" color="#4b5563" />
+      <text>联系商家</text>
+    </view>
+    <view class="bar-actions">
+      <view class="btn-mini btn-line" wx:if="{{canRefund}}" bindtap="applyRefund">申请售后</view>
+      <view class="btn-mini btn-primary" wx:if="{{waitConfirm}}" bindtap="confirmDone">{{confirmLabel}}</view>
+      <view class="btn-mini btn-primary" wx:if="{{order.status === 'completed' && !order.reviewed}}" bindtap="goReview">评价商家</view>
+      <view class="btn-mini btn-line" wx:if="{{order.status === 'completed' && order.reviewed}}" bindtap="goReview">查看评价</view>
+    </view>
+  </view>
+
+  <!-- 8. 商家操作栏 -->
+  <view class="bottom-bar" wx:if="{{mode === 'merchant'}}">
+    <view class="bar-ghost row" bindtap="callMerchant">
+      <t-icon name="call" size="30rpx" color="#4b5563" />
+      <text>联系业主</text>
+    </view>
+    <view class="bar-note" wx:if="{{order.status === 'delivered'}}">已提交 · 待业主确认</view>
+    <view class="bar-actions">
+      <view class="btn-mini btn-line" wx:if="{{order.status === 'refunding'}}" bindtap="agreeRefund">同意退款</view>
+      <view class="btn-mini btn-merchant" wx:if="{{order.status === 'pending'}}" bindtap="accept">立即接单</view>
+      <view class="btn-mini btn-merchant" wx:if="{{order.status === 'accepted'}}" bindtap="startDelivery">{{startLabel}}</view>
+      <view class="btn-mini btn-merchant" wx:if="{{order.status === 'delivering'}}" bindtap="finish">{{deliverLabel}}</view>
+    </view>
+  </view>
+</view>

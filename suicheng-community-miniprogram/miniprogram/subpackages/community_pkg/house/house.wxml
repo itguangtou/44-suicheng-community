@@ -1,0 +1,80 @@
+<app-navbar title="我的房屋" back="{{true}}" theme="light" fallbackUrl="/pages/profile/profile" />
+
+<view class="house-page bottom-safe">
+  <!-- 1. 隐私与核验说明 -->
+  <view class="note-box h-tip">
+    <t-icon name="lock-on" size="30rpx" color="#0e8a5f" />
+    <text class="flex1">房屋绑定需经物业核对台账后生效，您的房号及账单数据仅用于本小区物业服务。</text>
+  </view>
+
+  <!-- 2. 房屋卡片列表 -->
+  <view class="card h-card" wx:for="{{houses}}" wx:key="id">
+    <view class="h-head">
+      <view class="h-icon">
+        <t-icon name="home" size="38rpx" color="#0e8a5f" />
+      </view>
+      <view class="flex1">
+        <view class="row h-name-row">
+          <text class="h-name">{{item.name}}</text>
+          <text class="tag tag-owner" wx:if="{{item.main}}">默认</text>
+        </view>
+        <view class="h-meta tabular">{{item.area}}㎡ · {{item.type}}</view>
+      </view>
+      <view class="tag {{item.status === 'approved' ? 'tag-owner' : 'tag-warn'}}">{{item.statusText}}</view>
+    </view>
+
+    <view class="h-foot">
+      <text class="h-foot-tip" wx:if="{{item.status === 'approved'}}">已开通缴费、报修与便民市集服务</text>
+      <text class="h-foot-tip" wx:else>物业核对中，预计 1 个工作日内完成</text>
+      <text class="h-set" wx:if="{{item.status === 'approved' && !item.main}}" data-id="{{item.id}}" bindtap="setMain">
+        设为默认
+      </text>
+    </view>
+  </view>
+
+  <!-- 3. 绑定入口按钮 -->
+  <view class="add-btn row" bindtap="openForm">
+    <t-icon name="add" size="34rpx" color="#0e8a5f" />
+    <text>申请绑定新房屋</text>
+  </view>
+
+  <!-- 4. 绑定须知 -->
+  <view class="card h-note">
+    <view class="h-note-title">绑定须知</view>
+    <view class="h-note-item">1. 请填写与不动产权证或购房合同一致的楼栋、单元与房号；</view>
+    <view class="h-note-item">2. 家属、租户绑定需由业主本人确认，租户退租后绑定权限自动收回；</view>
+    <view class="h-note-item">3. 提交后由物业管理人员核对房屋台账。</view>
+  </view>
+
+  <!-- 5. 绑定新房屋弹层 -->
+  <view class="sheet-mask" wx:if="{{showForm}}" bindtap="closeForm"></view>
+  <view class="sheet-panel" wx:if="{{showForm}}">
+    <view class="sheet-head">
+      <view class="sheet-title">绑定新房屋</view>
+      <view class="sheet-close" bindtap="closeForm">
+        <t-icon name="close" size="34rpx" color="#6b7280" />
+      </view>
+    </view>
+    <view class="sheet-body">
+      <view class="form-label">房号</view>
+      <input class="form-input" placeholder="如：5栋1单元702室" placeholder-class="ph" value="{{houseName}}" bindinput="onName" />
+
+      <view class="form-label mt-20">建筑面积（㎡）</view>
+      <input class="form-input" type="digit" placeholder="如：89" placeholder-class="ph" value="{{area}}" bindinput="onArea" />
+
+      <view class="form-label mt-20">身份类型</view>
+      <view class="chips">
+        <view
+          class="chip {{typeIndex === index ? 'on' : ''}}"
+          wx:for="{{types}}"
+          wx:key="*this"
+          data-index="{{index}}"
+          bindtap="onType"
+        >{{item}}</view>
+      </view>
+    </view>
+    <view class="sheet-foot">
+      <view class="btn-primary submit-btn" bindtap="submit">提交物业审核</view>
+    </view>
+  </view>
+</view>

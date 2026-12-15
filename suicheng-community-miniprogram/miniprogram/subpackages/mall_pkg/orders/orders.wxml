@@ -1,0 +1,65 @@
+<app-navbar title="我的订单" back="{{true}}" theme="light" fallbackUrl="/pages/profile/profile" />
+
+<view class="orders">
+  <!-- 1. 状态筛选条 -->
+  <view class="filter">
+    <view
+      class="filter-item {{active === item.key ? 'active' : ''}}"
+      wx:for="{{filters}}"
+      wx:key="key"
+      data-key="{{item.key}}"
+      bindtap="onFilter"
+    >{{item.name}}</view>
+  </view>
+
+  <!-- 2. 订单卡片列表 -->
+  <view class="card o-card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="openOrder">
+    <view class="o-head">
+      <view class="o-merchant">
+        <view class="o-merchant-icon">
+          <t-icon name="{{item.merchantIcon || 'store'}}" size="30rpx" color="#b45309" />
+        </view>
+        <text class="o-merchant-name">{{item.merchant}}</text>
+        <text class="o-type">{{item.typeText}}</text>
+      </view>
+      <view class="o-status {{item.status}}">{{item.statusText}}</view>
+    </view>
+
+    <view class="o-items">
+      <view class="o-item" wx:for="{{item.items}}" wx:for-item="g" wx:key="goodsId">
+        <view class="o-thumb">
+          <t-icon name="{{g.icon || 'shop'}}" size="40rpx" color="#0e8a5f" />
+        </view>
+        <view class="flex1">
+          <view class="o-name ellipsis">{{g.name}}</view>
+          <view class="o-spec tabular">数量 ×{{g.qty}}</view>
+        </view>
+        <view class="o-price tabular">¥{{g.price}}</view>
+      </view>
+    </view>
+
+    <view class="o-foot">
+      <view class="o-total">实付 <text class="price tabular"><text class="price-sym">¥</text>{{item.payAmount}}</text></view>
+      <view class="o-actions">
+        <view class="btn-mini btn-line" data-id="{{item.id}}" catchtap="openOrder">订单详情</view>
+        <view class="btn-mini btn-primary" wx:if="{{item.canConfirm}}" data-id="{{item.id}}" catchtap="confirmReceive">
+          {{item.confirmLabel}}
+        </view>
+        <view class="btn-mini btn-primary" wx:if="{{item.canReview}}" data-id="{{item.id}}" catchtap="goReview">去评价</view>
+      </view>
+    </view>
+
+    <view class="note-box o-tip" wx:if="{{item.canConfirm}}">
+      商家已完成{{item.type === 'service' ? '服务' : '配送'}}，请您核对后确认完成
+    </view>
+  </view>
+
+  <empty-state
+    wx:if="{{list.length === 0}}"
+    icon="bill"
+    text="当前暂无相关订单"
+    subText="去小区市集看看每日鲜蔬或上门家政"
+    btnText="去市集逛逛"
+    bind:action="goMall"
+  />
+</view>

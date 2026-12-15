@@ -1,0 +1,241 @@
+<app-navbar title="健康档案与监测" back="{{true}}" theme="elder" fallbackUrl="/subpackages/elder_pkg/elder/elder" />
+
+<view class="hh-page bottom-safe">
+  <!-- 1. 头部档案卡 -->
+  <view class="hh-hero">
+    <view class="hh-hero-top">
+      <view class="flex1">
+        <view class="hh-hero-title">健康档案与体征监测</view>
+        <view class="hh-hero-sub tabular">{{elder.name}} · {{elder.age}} 岁 · {{elder.levelText}}</view>
+      </view>
+      <view class="hh-hero-btn row" bindtap="openAdd">
+        <t-icon name="add" size="28rpx" color="#1b6b56" />
+        <text>录入</text>
+      </view>
+    </view>
+    <view class="hh-hero-meta tabular">
+      <text>最近更新 {{measuredAt}}</text>
+      <text>来源：上门护理采集</text>
+    </view>
+    <view class="hh-auth">
+      <text class="hh-auth-dot"></text>
+      <text>已获本人授权查看 · 可在本页随时管理或撤回授权</text>
+    </view>
+  </view>
+
+  <!-- 2. 异常提醒列表 -->
+  <view class="card hh-alert" wx:for="{{openAlerts}}" wx:key="id" data-id="{{item.id}}" bindtap="openAlert">
+    <view class="hh-alert-ico {{item.urgent ? 'urgent' : ''}}">
+      <t-icon name="{{item.urgent ? 'error-circle-filled' : 'info-circle'}}" size="34rpx" color="#ffffff" />
+    </view>
+    <view class="flex1">
+      <view class="hh-alert-title">
+        <text>{{item.title}}</text>
+        <text class="hh-alert-time tabular">{{item.time}}</text>
+      </view>
+      <view class="hh-alert-desc">{{item.desc}}</view>
+    </view>
+    <view class="btn-mini btn-primary">处理</view>
+  </view>
+
+  <!-- 3. 五项体征网格 -->
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">最近一次体征</text>
+      <text class="card-sub">参考目标值对照</text>
+    </view>
+    <view class="hh-grid">
+      <view class="hh-item" wx:for="{{indicators}}" wx:key="key">
+        <view class="hh-item-name">{{item.name}}</view>
+        <view class="hh-item-val tabular {{item.warn ? 'warn' : ''}}">
+          {{item.latest}}<text class="hh-item-unit">{{item.unit}}</text>
+        </view>
+        <view class="hh-item-target tabular">目标 {{item.target}}</view>
+        <view class="hh-item-status {{item.warn ? 'warn' : ''}}">{{item.statusText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 4. 近 7 次血压柱状图 -->
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">近 7 次血压趋势</text>
+      <text class="card-sub">mmHg</text>
+    </view>
+    <view class="hh-chart">
+      <view class="hh-col" wx:for="{{bp}}" wx:key="d">
+        <view class="hh-bars">
+          <view class="hh-bar sys {{item.warn ? 'warn' : ''}}" style="height:{{item.sysH}}%"></view>
+          <view class="hh-bar dia" style="height:{{item.diaH}}%"></view>
+        </view>
+        <view class="hh-col-val tabular {{item.warn ? 'warn' : ''}}">{{item.sys}}</view>
+        <view class="hh-col-d tabular">{{item.d}}</view>
+      </view>
+    </view>
+    <view class="hh-legend">
+      <view class="hh-lg"><text class="hh-dot sys"></text>收缩压</view>
+      <view class="hh-lg"><text class="hh-dot dia"></text>舒张压</view>
+      <view class="hh-lg"><text class="hh-dot warn"></text>超出 140/90</view>
+    </view>
+  </view>
+
+  <!-- 5. 监测计划 -->
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">监测计划</text>
+      <text class="card-sub">按能力评估制定</text>
+    </view>
+    <view class="hh-plan" wx:for="{{plans}}" wx:key="name">
+      <view class="hh-plan-name">{{item.name}}</view>
+      <view class="flex1">
+        <view class="hh-plan-main">{{item.plan}}</view>
+        <view class="hh-plan-by">{{item.by}}</view>
+      </view>
+    </view>
+    <view class="note-box mt-14">体征异常时将生成随访提醒，由社区服务人员或家庭医生对接复查。</view>
+  </view>
+
+  <!-- 6. 今日用药打卡 -->
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">今日用药提醒</text>
+      <text class="card-sub tabular">{{medDone}}/{{meds.length}} 已服</text>
+    </view>
+    <view
+      class="hh-med {{item.done ? 'done' : ''}}"
+      wx:for="{{meds}}"
+      wx:key="name"
+      data-index="{{index}}"
+      bindtap="toggleMed"
+    >
+      <view class="hh-med-check">
+        <t-icon wx:if="{{item.done}}" name="check" size="24rpx" color="#ffffff" />
+      </view>
+      <view class="flex1">
+        <view class="hh-med-name">{{item.name}}</view>
+        <view class="hh-med-dose">{{item.dose}}</view>
+      </view>
+      <view class="hh-med-time tabular">{{item.time}}</view>
+    </view>
+    <view class="note-box mt-14">用药方案由家庭医生制定，此处仅用于日常服药提醒打卡。</view>
+  </view>
+
+  <!-- 7. 本周健康简报 -->
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">本周健康简报</text>
+      <text class="card-sub tabular">{{weekly.period}}</text>
+    </view>
+    <view class="hh-week">
+      <view class="hh-wk">
+        <view class="hh-wk-n tabular">{{weekly.measured}}</view>
+        <view class="hh-wk-k">测量次数</view>
+      </view>
+      <view class="hh-wk">
+        <view class="hh-wk-n warn tabular">{{weekly.abnormal}}</view>
+        <view class="hh-wk-k">异常次数</view>
+      </view>
+      <view class="hh-wk">
+        <view class="hh-wk-n tabular">{{weekly.visits}}</view>
+        <view class="hh-wk-k">上门服务</view>
+      </view>
+    </view>
+    <view class="hh-week-text">{{weekly.text}}</view>
+    <view class="btn-line hh-week-btn" bindtap="exportWeekly">导出本周健康简报</view>
+  </view>
+
+  <!-- 8. 健康数据授权控制 -->
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">健康数据授权</text>
+      <text class="card-sub">分项管理 · 随时撤回</text>
+    </view>
+    <view class="hh-auth-row">
+      <view class="flex1">
+        <view class="hh-auth-name">授权家属查看</view>
+        <view class="hh-auth-sub">紧急联系人查看体征及异常提醒</view>
+      </view>
+      <switch checked="{{authorize.family}}" data-key="family" bindchange="toggleAuth" color="#1b6b56" />
+    </view>
+    <view class="hh-auth-row">
+      <view class="flex1">
+        <view class="hh-auth-name">授权物业护理人员查看</view>
+        <view class="hh-auth-sub">仅用于上门照护与健康随访</view>
+      </view>
+      <switch checked="{{authorize.property}}" data-key="property" bindchange="toggleAuth" color="#1b6b56" />
+    </view>
+    <view class="hh-auth-row">
+      <view class="flex1">
+        <view class="hh-auth-name">授权家庭医生查看</view>
+        <view class="hh-auth-sub">建宁县居家养老服务中心对接医生</view>
+      </view>
+      <switch checked="{{authorize.doctor}}" data-key="doctor" bindchange="toggleAuth" color="#1b6b56" />
+    </view>
+    <view class="note-box mt-14">撤回授权后，对应角色将立即停止访问历史和新增健康数据。</view>
+    <view class="hh-revoke" bindtap="revokeAll">一键撤回全部授权</view>
+  </view>
+
+  <!-- 9. 录入体征弹层 -->
+  <view class="sheet-mask" wx:if="{{showAdd}}" bindtap="closeAdd"></view>
+  <view class="sheet-panel" wx:if="{{showAdd}}">
+    <view class="sheet-head">
+      <text class="sheet-title">录入体征数据</text>
+      <view class="sheet-close" bindtap="closeAdd">
+        <t-icon name="close" size="34rpx" color="#6b7280" />
+      </view>
+    </view>
+    <view class="sheet-body">
+      <view class="chips">
+        <view
+          class="chip {{addKey === item.key ? 'on' : ''}}"
+          wx:for="{{indicators}}"
+          wx:key="key"
+          data-key="{{item.key}}"
+          bindtap="chooseKey"
+        >{{item.name}}</view>
+      </view>
+      <view class="hh-add-row">
+        <text class="hh-add-label">{{addKeyName}}</text>
+        <input class="form-input flex1" placeholder="{{addPlaceholder}}" placeholder-class="ph" value="{{addValue}}" bindinput="onValue" />
+        <text class="hh-add-unit">{{addUnit}}</text>
+      </view>
+      <view class="hh-add-hint">{{addHint}}</view>
+      <view class="hh-add-meta tabular">记录人：授权家属 · {{nowText}}</view>
+    </view>
+    <view class="sheet-foot">
+      <view class="btn-elder sheet-full-btn" bindtap="saveHealth">保存体征记录</view>
+    </view>
+  </view>
+
+  <!-- 10. 异常处理弹层 -->
+  <view class="sheet-mask" wx:if="{{showAlert}}" bindtap="closeAlert"></view>
+  <view class="sheet-panel" wx:if="{{showAlert}}">
+    <view class="sheet-head">
+      <text class="sheet-title">{{curAlert.title}}</text>
+      <view class="sheet-close" bindtap="closeAlert">
+        <t-icon name="close" size="34rpx" color="#6b7280" />
+      </view>
+    </view>
+    <view class="sheet-body">
+      <view class="hh-alert-detail">
+        <view class="hh-ad-row"><text class="hh-ad-k">体征详情</text><text class="warn">{{curAlert.desc}}</text></view>
+        <view class="hh-ad-row"><text class="hh-ad-k">采集时间</text><text class="tabular">{{curAlert.time}}</text></view>
+        <view class="hh-ad-row"><text class="hh-ad-k">采集方式</text><text>护理员上门采集</text></view>
+      </view>
+      <view class="form-label mt-16">选择跟进处理方式</view>
+      <view class="chips">
+        <view
+          class="chip {{alertOpt === index ? 'on' : ''}}"
+          wx:for="{{alertOpts}}"
+          wx:key="*this"
+          data-index="{{index}}"
+          bindtap="chooseOpt"
+        >{{item}}</view>
+      </view>
+      <view class="note-box mt-16">处理记录将同步至家属及物业值班室。</view>
+    </view>
+    <view class="sheet-foot">
+      <view class="btn-elder sheet-full-btn" bindtap="handleAlert">确认已处理</view>
+    </view>
+  </view>
+</view>

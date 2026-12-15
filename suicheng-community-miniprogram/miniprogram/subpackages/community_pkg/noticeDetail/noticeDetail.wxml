@@ -1,0 +1,22 @@
+<app-navbar title="公告详情" back="{{true}}" theme="light" fallbackUrl="/subpackages/community_pkg/notice/notice" />
+
+<view class="nd-page bottom-safe" wx:if="{{notice}}">
+  <view class="card nd-card">
+    <view class="nd-title">{{notice.title}}</view>
+    <view class="nd-meta">
+      <text class="tag tag-admin">{{notice.type}}</text>
+      <text class="nd-time tabular">{{notice.time}}</text>
+      <text class="nd-read tabular">已读 {{notice.read}} / {{notice.total}}</text>
+    </view>
+    <view class="divider-line"></view>
+    <view class="nd-content">{{notice.content}}</view>
+  </view>
+
+  <view class="card nd-foot">
+    <view class="nd-sign">荷香东苑物业服务中心</view>
+    <view class="btn-mini btn-primary row nd-btn" bindtap="call">
+      <t-icon name="call" size="28rpx" color="#ffffff" />
+      <text>电话咨询物业</text>
+    </view>
+  </view>
+</view>

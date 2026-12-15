@@ -1,0 +1,130 @@
+<app-navbar title="购物车" back="{{true}}" theme="light" fallbackUrl="/pages/mall/mall" />
+
+<view class="cart-page bottom-safe">
+  <!-- 1. 收货地址卡片 -->
+  <view class="card addr-card" bindtap="goHouses">
+    <view class="addr-icon">
+      <t-icon name="location" size="36rpx" color="#0e8a5f" />
+    </view>
+    <view class="flex1">
+      <view class="addr-title">{{address}}</view>
+      <view class="addr-sub">{{userName}} {{userPhone}} · 已认证业主</view>
+    </view>
+    <view class="tag tag-owner">物业配送</view>
+  </view>
+
+  <!-- 2. 购物车列表 -->
+  <view class="card card-tight" wx:if="{{items.length > 0}}">
+    <view class="c-item" wx:for="{{items}}" wx:key="goodsId">
+      <view class="c-check {{item.checked ? 'on' : ''}}" data-id="{{item.goodsId}}" bindtap="toggle">
+        <t-icon wx:if="{{item.checked}}" name="check" size="24rpx" color="#ffffff" />
+      </view>
+      <view class="c-thumb">
+        <t-icon name="{{item.icon || 'shop'}}" size="44rpx" color="#0e8a5f" />
+      </view>
+      <view class="c-body">
+        <view class="c-name ellipsis">{{item.name}}</view>
+        <view class="c-spec">{{item.spec}}</view>
+        <view class="c-bottom">
+          <view class="price c-price tabular"><text class="price-sym">¥</text>{{item.price}}</view>
+          <view class="stepper">
+            <view class="stepper-btn" data-id="{{item.goodsId}}" bindtap="minus">
+              <t-icon name="minus" size="26rpx" color="#4b5563" />
+            </view>
+            <view class="stepper-num tabular">{{item.qty}}</view>
+            <view class="stepper-btn stepper-plus" data-id="{{item.goodsId}}" bindtap="plus">
+              <t-icon name="add" size="26rpx" color="#0e8a5f" />
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <empty-state
+    wx:if="{{items.length === 0}}"
+    icon="cart"
+    text="购物车还是空的"
+    subText="去小区市集挑些时令鲜食吧"
+    btnText="去市集逛逛"
+    bind:action="goMall"
+  />
+
+  <!-- 3. 配送及退款提示 -->
+  <view class="note-box tip-card" wx:if="{{items.length > 0}}">
+    <view class="tip-line">· 生鲜熟食签收后 2 小时内出现品质问题可申请全额退款</view>
+    <view class="tip-line">· 满 50 元自动减 10 元，支持物业送上门或到店自提</view>
+  </view>
+
+  <!-- 4. 底部结算栏 -->
+  <view class="bottom-bar">
+    <view class="total-wrap">
+      <view class="t-xs dim">已选 {{checkedCount}} 件 · 合计</view>
+      <view class="price total-amount tabular"><text class="price-sym">¥</text>{{payAmount}}</view>
+    </view>
+    <view class="go-btn {{checkedCount === 0 ? 'disabled' : ''}}" bindtap="openCheckout">去结算</view>
+  </view>
+
+  <!-- 5. 确认订单弹层 -->
+  <view class="sheet-mask" wx:if="{{showCheckout}}" bindtap="closeCheckout"></view>
+  <view class="sheet-panel" wx:if="{{showCheckout}}">
+    <view class="sheet-head">
+      <view class="sheet-title">确认订单</view>
+      <view class="sheet-close" bindtap="closeCheckout">
+        <t-icon name="close" size="34rpx" color="#6b7280" />
+      </view>
+    </view>
+
+    <scroll-view scroll-y="{{true}}" class="sheet-body">
+      <view class="sheet-row">
+        <view class="form-label">配送方式</view>
+        <view class="seg">
+          <view class="seg-item {{deliveryType === 'delivery' ? 'active' : ''}}" data-type="delivery" bindtap="chooseDelivery">
+            物业配送 ¥2.00
+          </view>
+          <view class="seg-item {{deliveryType === 'pickup' ? 'active' : ''}}" data-type="pickup" bindtap="chooseDelivery">
+            到店自提 免运费
+          </view>
+        </view>
+      </view>
+
+      <view class="sheet-row">
+        <view class="form-label">收货地址</view>
+        <view class="sheet-value">{{address}}</view>
+      </view>
+
+      <view class="sheet-row">
+        <view class="form-label">订单备注</view>
+        <input class="form-input" placeholder="口味、送达时间等（选填）" placeholder-class="ph" value="{{remark}}" bindinput="onRemark" />
+      </view>
+
+      <view class="sheet-row between">
+        <view class="form-label">满减优惠</view>
+        <view class="sheet-discount {{hasDiscount ? 'on' : ''}}">
+          {{hasDiscount ? '满50减10 · -¥10.00' : '满50元可减10元'}}
+        </view>
+      </view>
+
+      <view class="divider-line"></view>
+
+      <view class="sum-row tabular"><text>商品金额</text><text>¥{{goodsAmount}}</text></view>
+      <view class="sum-row tabular"><text>配送费</text><text>¥{{deliveryFee}}</text></view>
+      <view class="sum-row tabular"><text>优惠减免</text><text class="warn">-¥{{discount}}</text></view>
+      <view class="sum-row total tabular"><text>实付金额</text><text class="price">¥{{payAmount}}</text></view>
+
+      <view class="note-box mt-20">
+        支付方式：微信支付（货款直付入驻商户）。
+      </view>
+    </scroll-view>
+
+    <view class="sheet-foot">
+      <view class="sheet-total">
+        <text class="t-xs dim">实付</text>
+        <text class="price sheet-amount tabular"><text class="price-sym">¥</text>{{payAmount}}</text>
+      </view>
+      <view class="pay-btn {{paying ? 'disabled' : ''}}" bindtap="pay">
+        {{paying ? '支付中…' : '微信支付'}}
+      </view>
+    </view>
+  </view>
+</view>

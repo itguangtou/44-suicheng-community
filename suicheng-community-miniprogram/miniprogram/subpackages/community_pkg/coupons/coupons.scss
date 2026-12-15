@@ -1,0 +1,151 @@
+@import '../../../assets/styles/variables.scss';
+
+.cp-page {
+  min-height: 100vh;
+}
+
+.cp-hero {
+  padding: 28rpx 32rpx 34rpx;
+  background: $owner;
+  color: #ffffff;
+  text-align: center;
+}
+
+.cp-hero-num {
+  font-size: 60rpx;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.cp-hero-label {
+  margin-top: 8rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+}
+
+.cp-hero-sub {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.cp-tabs {
+  display: flex;
+  background: #ffffff;
+  border-bottom: 1rpx solid $border;
+}
+
+.cp-tab {
+  flex: 1;
+  text-align: center;
+  padding: 22rpx 0;
+  font-size: 26rpx;
+  color: $text-secondary;
+  position: relative;
+
+  &.on {
+    color: $owner;
+    font-weight: 600;
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 48rpx;
+      height: 5rpx;
+      border-radius: 3rpx;
+      background: $owner;
+    }
+  }
+}
+
+.cp-card {
+  margin: 20rpx 24rpx 0;
+  display: flex;
+  border-radius: $radius-lg;
+  background: #ffffff;
+  border: 1rpx solid $border;
+  overflow: hidden;
+
+  &.used,
+  &.expired {
+    opacity: 0.65;
+
+    .cp-left {
+      background: #9ca3af;
+    }
+  }
+}
+
+.cp-left {
+  width: 196rpx;
+  padding: 28rpx 16rpx;
+  background: $owner;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cp-amt {
+  font-size: 46rpx;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.cp-sym {
+  font-size: 24rpx;
+  margin-right: 4rpx;
+}
+
+.cp-cond {
+  margin-top: 8rpx;
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.cp-right {
+  flex: 1;
+  padding: 22rpx 24rpx;
+  min-width: 0;
+}
+
+.cp-name {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.cp-type {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: $owner;
+}
+
+.cp-note {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.cp-foot {
+  margin-top: 14rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx dashed $border;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cp-expire {
+  font-size: 21rpx;
+  color: $text-muted;
+}
+
+.cp-tip {
+  margin: 24rpx 24rpx 0;
+}

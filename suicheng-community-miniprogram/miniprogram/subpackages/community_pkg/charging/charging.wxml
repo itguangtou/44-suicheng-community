@@ -1,0 +1,173 @@
+<app-navbar title="县域充电桩" back="{{true}}" theme="owner" fallbackUrl="/pages/service/service" />
+
+<view class="chg-page bottom-safe">
+  <!-- 1. 县域充电桩总览 -->
+  <view class="chg-hero">
+    <view class="chg-hero-top">
+      <view class="flex1">
+        <view class="chg-hero-title">建宁县域公共充电网络</view>
+        <view class="chg-hero-sub">覆盖城区及乡镇主要站点 · 实时查询空闲桩位</view>
+      </view>
+      <view class="chg-hero-badge tabular">已接入 {{list.length}} 座</view>
+    </view>
+
+    <view class="chg-hero-stats">
+      <view class="chs">
+        <text class="chs-n tabular">{{totalGuns}}</text>
+        <text class="chs-k">充电枪总数</text>
+      </view>
+      <view class="chs">
+        <text class="chs-n tabular">{{totalIdle}}</text>
+        <text class="chs-k">当前空闲</text>
+      </view>
+      <view class="chs">
+        <text class="chs-n tabular">24h</text>
+        <text class="chs-k">全天候运营</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 2. 最近站点 -->
+  <view class="card chg-near" bindtap="openNearest">
+    <view class="chg-near-ico">
+      <t-icon name="location" size="36rpx" color="#0e8a5f" />
+    </view>
+    <view class="flex1">
+      <view class="chg-near-name">距小区最近：{{nearest.name}}</view>
+      <view class="chg-near-sub tabular">{{nearest.distance}} · {{nearest.price}} 元/度 · 空闲 {{nearest.idle}} 枪</view>
+    </view>
+    <view class="chg-near-go row">
+      <text>详情</text>
+      <t-icon name="chevron-right" size="28rpx" color="#0e8a5f" />
+    </view>
+  </view>
+
+  <!-- 3. 第三方平台直达 -->
+  <view class="card chg-plat">
+    <view class="cp-head">
+      <text class="cp-title">充电运营商入口</text>
+      <text class="cp-sub">点击选择对应平台</text>
+    </view>
+    <scroll-view scroll-x="{{true}}" class="cp-scroll" show-scrollbar="{{false}}">
+      <view class="cp-row">
+        <view class="cp-item" wx:for="{{platforms}}" wx:key="key" data-key="{{item.key}}" bindtap="openPlatform">
+          <view class="cp-logo" style="background: {{item.color}}">{{item.short}}</view>
+          <view class="cp-name">{{item.name}}</view>
+          <view class="cp-org ellipsis">{{item.org}}</view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 4. 附近充电站列表 -->
+  <view class="section-head">
+    <view class="section-title">附近充电站</view>
+    <view class="section-more tabular">{{list.length}} 座</view>
+  </view>
+
+  <view class="card chg-card" wx:for="{{list}}" wx:key="id">
+    <view class="chg-head">
+      <view class="flex1">
+        <view class="chg-name">{{item.name}}</view>
+        <view class="chg-addr">{{item.addr}}</view>
+      </view>
+      <view class="tag {{item.tagClass}}">{{item.tag}}</view>
+    </view>
+
+    <view class="chg-meta tabular">
+      <view class="chg-pill" wx:if="{{item.fast > 0}}">快充 {{item.fast}}</view>
+      <view class="chg-pill" wx:if="{{item.slow > 0}}">慢充 {{item.slow}}</view>
+      <view class="chg-pill free">空闲 {{item.idle}}</view>
+      <view class="chg-price">¥{{item.price}}<text class="chg-price-u">/度</text></view>
+    </view>
+
+    <view class="chg-line">
+      <text class="chg-line-k">{{item.operator}}</text>
+      <text class="chg-line-v tabular">{{item.distance}} · {{item.open}}</text>
+    </view>
+
+    <view class="chg-plat-row">
+      <view class="chg-plat-dot" style="background: {{item.platformColor}}"></view>
+      <text class="chg-plat-name">{{item.platformName}}</text>
+      <text class="chg-plat-hint">由该运营商提供充电计费服务</text>
+    </view>
+
+    <view class="chg-note">{{item.note}}</view>
+
+    <view class="chg-btns">
+      <view class="btn-mini btn-line chg-btn" data-id="{{item.id}}" bindtap="callStation">电话</view>
+      <view class="btn-mini btn-line chg-btn" data-id="{{item.id}}" bindtap="navStation">复制地址</view>
+      <view class="btn-mini btn-primary chg-btn flex1" data-id="{{item.id}}" bindtap="openJump">去{{item.platformName}}充电</view>
+    </view>
+  </view>
+
+  <!-- 5. 县域建桩进度卡 -->
+  <view class="card chg-prog">
+    <view class="chg-prog-title">{{progress.title}}</view>
+    <view class="chg-prog-desc">{{progress.desc}}</view>
+    <view class="chg-prog-stats">
+      <view class="cps" wx:for="{{progress.stats}}" wx:key="k">
+        <view class="cps-v tabular">{{item.v}}<text class="cps-u">{{item.u}}</text></view>
+        <view class="cps-k">{{item.k}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="note-box chg-tip">
+    说明：以上站点信息整理自建宁县域充电设施公示数据，实际电价与实时空闲枪位以运营商现场及小程序展示为准。
+  </view>
+</view>
+
+<!-- 6. 平台跳转弹窗 -->
+<view class="sheet-mask" wx:if="{{showJump}}" bindtap="closeJump"></view>
+<view class="sheet-panel" wx:if="{{showJump}}">
+  <view class="sheet-head">
+    <view class="flex1">
+      <view class="sheet-title">前往「{{jumpPlat.name}}」</view>
+      <view class="sheet-sub">{{jumpPlat.org}}</view>
+    </view>
+    <view class="sheet-close" bindtap="closeJump">
+      <t-icon name="close" size="34rpx" color="#6b7280" />
+    </view>
+  </view>
+
+  <view class="sheet-body">
+    <view class="js-plat">
+      <view class="js-logo" style="background: {{jumpPlat.color}}">{{jumpPlat.short}}</view>
+      <view class="flex1">
+        <view class="js-plat-name">{{jumpPlat.name}}</view>
+        <view class="js-plat-tip">{{jumpPlat.tip}}</view>
+      </view>
+    </view>
+
+    <view class="js-station" wx:if="{{jumpStation.name}}">
+      <view class="js-st-k">目标站点</view>
+      <view class="js-st-name">{{jumpStation.name}}</view>
+      <view class="js-st-addr">{{jumpStation.addr}}</view>
+      <view class="js-st-meta tabular">空闲 {{jumpStation.idle}} 枪 · {{jumpStation.price}} 元/度 · {{jumpStation.open}}</view>
+    </view>
+
+    <view class="js-way" bindtap="openMini">
+      <t-icon name="battery-charging" size="38rpx" color="#0e8a5f" />
+      <view class="flex1">
+        <view class="js-way-t">打开「{{jumpPlat.name}}」小程序</view>
+        <view class="js-way-s">跳转到对应平台查看实时桩位并扫码启动充电</view>
+      </view>
+      <t-icon name="chevron-right" size="30rpx" color="#9ca3af" />
+    </view>
+
+    <view class="js-way" bindtap="copyStation">
+      <t-icon name="search" size="36rpx" color="#0e8a5f" />
+      <view class="flex1">
+        <view class="js-way-t">复制站点名称去平台搜索</view>
+        <view class="js-way-s">可直接复制站点名称在充电小程序内检索</view>
+      </view>
+      <t-icon name="chevron-right" size="30rpx" color="#9ca3af" />
+    </view>
+  </view>
+
+  <view class="sheet-foot">
+    <view class="btn-mini btn-line" bindtap="closeJump">关闭</view>
+    <view class="btn-mini btn-primary flex1 text-center" bindtap="copyStation">复制站名</view>
+  </view>
+</view>

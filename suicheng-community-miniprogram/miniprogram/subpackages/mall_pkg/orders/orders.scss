@@ -1,0 +1,168 @@
+@import '../../../assets/styles/variables.scss';
+
+.orders {
+  padding-bottom: 40rpx;
+  min-height: 100vh;
+}
+
+.filter {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  background: #ffffff;
+  border-bottom: 1rpx solid $border;
+}
+
+.filter-item {
+  flex: 1;
+  text-align: center;
+  padding: 24rpx 0;
+  font-size: 26rpx;
+  color: $text-secondary;
+  position: relative;
+
+  &.active {
+    color: $owner;
+    font-weight: 600;
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44rpx;
+      height: 5rpx;
+      border-radius: 3rpx;
+      background: $owner;
+    }
+  }
+}
+
+.o-card {
+  margin-top: 20rpx;
+}
+
+.o-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 18rpx;
+  border-bottom: 1rpx solid $divider;
+}
+
+.o-merchant {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.o-merchant-icon {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 10rpx;
+  background: $merchant-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.o-merchant-name {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.o-type {
+  font-size: 20rpx;
+  padding: 2rpx 10rpx;
+  border-radius: $radius-xs;
+  background: $bg-page;
+  color: $text-secondary;
+}
+
+.o-status {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: $owner;
+
+  &.pending {
+    color: $merchant;
+  }
+
+  &.refunding,
+  &.refunded {
+    color: $danger;
+  }
+
+  &.completed,
+  &.closed {
+    color: $text-muted;
+  }
+}
+
+.o-items {
+  padding: 16rpx 0;
+}
+
+.o-item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+
+  & + & {
+    margin-top: 14rpx;
+  }
+}
+
+.o-thumb {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: $radius-sm;
+  background: $owner-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.o-name {
+  font-size: 27rpx;
+  color: $text-primary;
+  font-weight: 500;
+}
+
+.o-spec {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.o-price {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.o-foot {
+  padding-top: 16rpx;
+  border-top: 1rpx solid $divider;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.o-total {
+  font-size: 24rpx;
+  color: $text-secondary;
+}
+
+.o-actions {
+  display: flex;
+  gap: 12rpx;
+}
+
+.o-tip {
+  margin-top: 16rpx;
+}

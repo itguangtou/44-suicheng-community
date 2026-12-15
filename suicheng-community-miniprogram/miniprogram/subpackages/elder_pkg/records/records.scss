@@ -1,0 +1,435 @@
+@import '../../../assets/styles/variables.scss';
+
+.rec-page {
+  min-height: 100vh;
+}
+
+.rec-hero {
+  padding: 26rpx 28rpx 28rpx;
+  background: $elder;
+  color: #ffffff;
+}
+
+.rec-hero-title {
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.rec-hero-sub {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.rec-stats {
+  margin-top: 22rpx;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12rpx;
+  padding: 16rpx 12rpx;
+  border-radius: $radius-md;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.rec-stat {
+  text-align: center;
+}
+
+.rec-stat-n {
+  font-size: 36rpx;
+  font-weight: 700;
+
+  &.warn {
+    color: #fde68a;
+  }
+}
+
+.rec-stat-k {
+  margin-top: 4rpx;
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.rec-tabs {
+  display: flex;
+  background: #ffffff;
+  border-bottom: 1rpx solid $border;
+}
+
+.rec-tab {
+  flex: 1;
+  text-align: center;
+  padding: 22rpx 0;
+  font-size: 25rpx;
+  color: $text-secondary;
+  position: relative;
+
+  &.on {
+    color: $elder;
+    font-weight: 600;
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40rpx;
+      height: 5rpx;
+      border-radius: 3rpx;
+      background: $elder;
+    }
+  }
+}
+
+.rec-tab-num {
+  margin-left: 6rpx;
+  font-size: 21rpx;
+  color: $warn;
+  font-weight: 600;
+}
+
+.rec-card {
+  margin-top: 20rpx;
+}
+
+.rec-head {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx solid $divider;
+}
+
+.rec-ico {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: $radius-md;
+  background: $elder-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rec-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.rec-item {
+  margin-top: 4rpx;
+  font-size: 23rpx;
+  color: $text-muted;
+}
+
+.rec-info {
+  padding: 14rpx 0;
+}
+
+.rec-info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 6rpx 0;
+  font-size: 24rpx;
+}
+
+.rec-k {
+  color: $text-muted;
+  flex-shrink: 0;
+}
+
+.rec-v {
+  color: $text-primary;
+  text-align: right;
+}
+
+.rec-sub {
+  color: $elder;
+}
+
+.rec-risk {
+  color: $danger;
+  font-weight: 600;
+}
+
+.rec-confirm-tip {
+  padding: 14rpx 16rpx;
+  border-radius: $radius-md;
+  background: $warn-soft;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  font-size: 23rpx;
+  color: #92400e;
+  margin-bottom: 14rpx;
+}
+
+.rec-review {
+  padding: 14rpx 16rpx;
+  border-radius: $radius-md;
+  background: $bg-page;
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-bottom: 14rpx;
+}
+
+.rec-stars {
+  display: flex;
+  gap: 4rpx;
+}
+
+.rec-review-text {
+  font-size: 23rpx;
+  color: $text-secondary;
+}
+
+.rec-foot {
+  padding-top: 14rpx;
+  border-top: 1rpx solid $divider;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rec-acts-left,
+.rec-acts-right {
+  display: flex;
+  gap: 10rpx;
+}
+
+.rec-foot-note {
+  margin: 20rpx 24rpx 0;
+}
+
+.cf-order {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx solid $divider;
+}
+
+.cf-name {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.cf-sub {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.cf-trace {
+  margin: 14rpx 0 18rpx;
+  display: flex;
+  justify-content: space-between;
+  font-size: 23rpx;
+  color: $text-secondary;
+}
+
+.cf-warn {
+  padding: 16rpx;
+  border-radius: $radius-md;
+  background: #fef2f2;
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  margin-bottom: 16rpx;
+}
+
+.cf-warn-title {
+  font-size: 25rpx;
+  font-weight: 600;
+  color: #991b1b;
+}
+
+.cf-warn-sub {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #b91c1c;
+  line-height: 1.5;
+}
+
+.cf-step {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 16rpx;
+  border-radius: $radius-md;
+  border: 1rpx solid $border;
+  margin-bottom: 12rpx;
+
+  &.done {
+    background: $elder-soft;
+    border-color: $elder;
+
+    .cf-step-check {
+      background: $elder;
+      color: #ffffff;
+    }
+  }
+}
+
+.cf-step-check {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  background: $bg-page;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: $text-secondary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cf-step-name {
+  font-size: 25rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.cf-step-sub {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.sheet-full-btn {
+  width: 100%;
+  height: 82rpx;
+  line-height: 82rpx;
+  text-align: center;
+  border-radius: $radius-full;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.mt-20 {
+  margin-top: 20rpx;
+}
+
+.mt-16 {
+  margin-top: 16rpx;
+}
+
+.mt-14 {
+  margin-top: 14rpx;
+}
+
+.mt-12 {
+  margin-top: 12rpx;
+}
+
+.rv-target {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.rv-stars {
+  margin-top: 16rpx;
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.rv-star-text {
+  margin-left: 8rpx;
+  font-size: 24rpx;
+  color: $merchant;
+  font-weight: 600;
+}
+
+.rv-readonly {
+  margin-top: 16rpx;
+}
+
+.rv-content {
+  margin-top: 12rpx;
+  font-size: 25rpx;
+  color: $text-primary;
+  line-height: 1.6;
+}
+
+.tr-meta {
+  margin-top: 16rpx;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12rpx;
+}
+
+.tr-meta-item {
+  background: $bg-page;
+  border-radius: $radius-md;
+  padding: 14rpx;
+  text-align: center;
+}
+
+.tr-meta-n {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: $elder;
+}
+
+.tr-meta-k {
+  margin-top: 4rpx;
+  font-size: 21rpx;
+  color: $text-muted;
+}
+
+.tr-photos {
+  margin-top: 16rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.tr-photo {
+  padding: 12rpx 18rpx;
+  border-radius: $radius-md;
+  background: $elder-soft;
+  color: $elder;
+  font-size: 23rpx;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.tr-steps {
+  margin-top: 18rpx;
+}
+
+.tr-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
+  padding: 10rpx 0;
+}
+
+.tr-dot {
+  width: 14rpx;
+  height: 14rpx;
+  margin-top: 10rpx;
+  border-radius: 50%;
+  background: $elder;
+  flex-shrink: 0;
+}
+
+.tr-step-text {
+  font-size: 25rpx;
+  color: $text-primary;
+}
+
+.tr-step-time {
+  margin-top: 4rpx;
+  font-size: 21rpx;
+  color: $text-muted;
+}

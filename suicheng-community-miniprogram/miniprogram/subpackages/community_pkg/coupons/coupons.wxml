@@ -1,0 +1,48 @@
+<app-navbar title="我的优惠券" back="{{true}}" theme="owner" fallbackUrl="/pages/profile/profile" />
+
+<view class="cp-page bottom-safe">
+  <!-- 1. 头部统计 -->
+  <view class="cp-hero">
+    <view class="cp-hero-num tabular">{{usableCount}}</view>
+    <view class="cp-hero-label">张优惠券可用</view>
+    <view class="cp-hero-sub">物业发放 · 物业缴费与小区市集通用</view>
+  </view>
+
+  <!-- 2. Tab 切换 -->
+  <view class="cp-tabs">
+    <view class="cp-tab {{tab === 'usable' ? 'on' : ''}}" data-tab="usable" bindtap="switchTab">
+      待使用（{{usableCount}}）
+    </view>
+    <view class="cp-tab {{tab === 'done' ? 'on' : ''}}" data-tab="done" bindtap="switchTab">
+      已使用 / 已过期
+    </view>
+  </view>
+
+  <!-- 3. 优惠券卡片 -->
+  <view class="cp-card {{item.status}}" wx:for="{{list}}" wx:key="id">
+    <view class="cp-left tabular">
+      <view class="cp-amt"><text class="cp-sym">¥</text>{{item.amountText}}</view>
+      <view class="cp-cond">满 {{item.thresholdText}} 可用</view>
+    </view>
+    <view class="cp-right">
+      <view class="cp-name">{{item.name}}</view>
+      <view class="cp-type">{{item.typeText}}</view>
+      <view class="cp-note">{{item.note}}</view>
+      <view class="cp-foot">
+        <text class="cp-expire tabular">{{item.expire}} 前有效</text>
+        <text class="tag {{item.status === 'usable' ? 'tag-owner' : 'tag-gray'}}">{{item.statusText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <empty-state
+    wx:if="{{list.length === 0}}"
+    icon="coupon"
+    text="暂无优惠券"
+    subText="物业发放的邻里消费券会显示在这里"
+  />
+
+  <view class="note-box cp-tip">
+    优惠券由社区物业活动发放，消费或缴费结账时自动抵扣，是否可叠加请以券面使用范围为准。
+  </view>
+</view>

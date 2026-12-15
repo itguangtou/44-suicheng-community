@@ -1,0 +1,47 @@
+<app-navbar title="缴费记录" back="{{true}}" theme="owner" fallbackUrl="/pages/service/service" />
+
+<view class="fr-page bottom-safe">
+  <!-- 1. 累计缴纳头部 -->
+  <view class="fr-hero">
+    <view class="fr-label">累计缴纳（元）</view>
+    <view class="fr-amount tabular">¥ {{total}}</view>
+    <view class="fr-sub tabular">共 {{list.length}} 笔 · 物业费在线电子账单</view>
+  </view>
+
+  <!-- 2. 缴费明细列表 -->
+  <view class="card card-tight fr-card">
+    <view class="fr-item" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="openReceipt">
+      <view class="flex1">
+        <view class="fr-cycle">{{item.cycleText}} 物业费</view>
+        <view class="fr-items">{{item.items}}</view>
+        <view class="fr-time tabular">{{item.payTime}} · {{item.method}}</view>
+      </view>
+      <view class="fr-right">
+        <view class="fr-money tabular">¥{{item.amount}}</view>
+        <view class="fr-receipt row">
+          <text>电子收据</text>
+          <t-icon name="chevron-right" size="24rpx" color="#0e8a5f" />
+        </view>
+      </view>
+    </view>
+
+    <empty-state
+      wx:if="{{list.length === 0}}"
+      icon="bill"
+      text="暂无缴费记录"
+      subText="已缴物业账单将按账期记录于此"
+    />
+  </view>
+
+  <!-- 3. 电子发票申请 -->
+  <view class="card invoice" bindtap="applyInvoice">
+    <view class="invoice-icon">
+      <t-icon name="bill" size="40rpx" color="#0e8a5f" />
+    </view>
+    <view class="flex1">
+      <view class="invoice-title">需要报销？可申请电子发票</view>
+      <view class="invoice-sub">物业费、车位费均可开具，3 个工作日内开出</view>
+    </view>
+    <t-icon name="chevron-right" size="32rpx" color="#9ca3af" />
+  </view>
+</view>

@@ -1,0 +1,111 @@
+@import '../../../assets/styles/variables.scss';
+
+.fr-page {
+  min-height: 100vh;
+}
+
+.fr-hero {
+  padding: 28rpx 32rpx 36rpx;
+  background: $owner;
+  color: #ffffff;
+}
+
+.fr-label {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.fr-amount {
+  margin-top: 10rpx;
+  font-size: 52rpx;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.fr-sub {
+  margin-top: 10rpx;
+  font-size: 23rpx;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.fr-card {
+  margin-top: 20rpx;
+}
+
+.fr-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 24rpx 28rpx;
+  border-bottom: 1rpx solid $divider;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.fr-cycle {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.fr-items {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: $text-secondary;
+}
+
+.fr-time {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.fr-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.fr-money {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.fr-receipt {
+  margin-top: 8rpx;
+  justify-content: flex-end;
+  font-size: 22rpx;
+  color: $owner;
+}
+
+.invoice {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.invoice-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: $radius-md;
+  background: $owner-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.invoice-title {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.invoice-sub {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: $text-muted;
+}

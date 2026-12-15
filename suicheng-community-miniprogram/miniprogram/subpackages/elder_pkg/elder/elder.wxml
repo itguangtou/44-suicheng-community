@@ -1,0 +1,280 @@
+<app-navbar title="居家养老服务" back="{{true}}" theme="elder" fallbackUrl="/pages/service/service" />
+
+<view class="el-page bottom-safe">
+  <!-- 1. 头部档案与身份切换 -->
+  <view class="el-hero">
+    <view class="el-hero-top">
+      <view class="flex1">
+        <view class="el-hero-title">社区居家养老服务</view>
+        <view class="el-hero-sub tabular">{{elder.house}} · 服务号 {{elder.careNo}}</view>
+      </view>
+      <view class="el-hero-badge">补贴生效中</view>
+    </view>
+
+    <view class="el-person">
+      <view class="el-avatar">{{avatarChar}}</view>
+      <view class="flex1">
+        <view class="el-name">
+          {{elder.name}}
+          <text class="el-meta tabular">{{elder.age}} 岁 · {{elder.gender}}</text>
+        </view>
+        <view class="el-level">{{elder.levelText}}</view>
+        <view class="el-tags">
+          <text class="el-tag" wx:for="{{elder.tags}}" wx:key="*this">{{item}}</text>
+        </view>
+      </view>
+      <view class="el-call" bindtap="callElder">
+        <t-icon name="call" size="34rpx" color="#1b6b56" />
+        <text class="el-call-txt">联系</text>
+      </view>
+    </view>
+
+    <view class="el-act">
+      <view class="el-act-item {{actAs === 'self' ? 'on' : ''}}" data-act="self" bindtap="switchAct">本人操作</view>
+      <view class="el-act-item {{actAs === 'family' ? 'on' : ''}}" data-act="family" bindtap="switchAct">家属代办（张先生）</view>
+    </view>
+    <view class="el-act-note" wx:if="{{actAs === 'family'}}">已获授权范围：{{authScopeText}}</view>
+  </view>
+
+  <!-- 2. 养老服务补贴卡 -->
+  <view class="card el-sub">
+    <view class="el-sub-head">
+      <view class="flex1">
+        <view class="el-sub-name">{{subsidy.name}}</view>
+        <view class="el-sub-org tabular">{{subsidy.org}} · 有效期至 {{subsidy.validTo}}</view>
+      </view>
+      <view class="el-sub-left">
+        <text class="el-sub-num tabular">¥{{subsidy.leftText}}</text>
+        <text class="el-sub-unit">本月可用</text>
+      </view>
+    </view>
+    <view class="el-bar">
+      <view class="el-bar-fill" style="width:{{subsidy.percent}}%"></view>
+    </view>
+    <view class="el-sub-foot tabular">
+      <text>总额度 ¥{{subsidy.monthlyText}} · 已用 ¥{{subsidy.usedText}}</text>
+      <view class="el-sub-rule row" bindtap="showSubsidyRule">
+        <text>抵扣规则</text>
+        <t-icon name="chevron-right" size="26rpx" color="#1b6b56" />
+      </view>
+    </view>
+  </view>
+
+  <!-- 3. 待确认服务提醒 -->
+  <view class="card el-tip" wx:if="{{pending > 0}}" bindtap="goRecords">
+    <view class="el-tip-ico">
+      <t-icon name="notification" size="34rpx" color="#d97706" />
+    </view>
+    <view class="flex1">
+      <view class="el-tip-title">{{pending}} 单服务已完成，等待确认</view>
+      <view class="el-tip-sub">高风险照护项目需老人本人与紧急联系人双重确认</view>
+    </view>
+    <t-icon name="chevron-right" size="32rpx" color="#b45309" />
+  </view>
+
+  <!-- 4. 7类服务项目 + 健康档案网格 -->
+  <view class="section-head">
+    <view class="section-title">养老服务项目</view>
+    <view class="section-more">按能力评估等级开放</view>
+  </view>
+
+  <view class="el-grid">
+    <view class="el-svc" wx:for="{{services}}" wx:key="id" data-id="{{item.id}}" bindtap="goBooking">
+      <view class="el-svc-top">
+        <view class="el-svc-ico" style="background:{{item.softBg}}">
+          <t-icon name="{{item.icon}}" size="38rpx" color="{{item.color}}" />
+        </view>
+        <view class="tag {{item.tagClass}}" wx:if="{{item.tag}}">{{item.tag}}</view>
+      </view>
+      <view class="el-svc-name">{{item.name}}</view>
+      <view class="el-svc-desc ellipsis2">{{item.desc}}</view>
+      <view class="el-svc-foot">
+        <text class="el-svc-price tabular">{{item.fromText}}</text>
+        <view class="el-svc-more row">
+          <text>预约</text>
+          <t-icon name="chevron-right" size="24rpx" color="#1b6b56" />
+        </view>
+      </view>
+    </view>
+
+    <view class="el-svc el-svc-extra" bindtap="goHealth">
+      <view class="el-svc-top">
+        <view class="el-svc-ico" style="background:#e8f1f8">
+          <t-icon name="heart" size="38rpx" color="#1e4e79" />
+        </view>
+        <view class="tag tag-admin">免费</view>
+      </view>
+      <view class="el-svc-name">健康档案与监测</view>
+      <view class="el-svc-desc ellipsis2">五项体征趋势、用药提醒、异常随访与健康周报</view>
+      <view class="el-svc-foot">
+        <text class="el-svc-price">查看档案</text>
+        <view class="el-svc-more row">
+          <text>进入</text>
+          <t-icon name="chevron-right" size="24rpx" color="#1b6b56" />
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 5. 进行中订单 -->
+  <view class="section-head" wx:if="{{activeOrders.length > 0}}">
+    <view class="section-title">进行中的服务</view>
+    <view class="section-more row" bindtap="goRecords">
+      <text>全部记录</text>
+      <t-icon name="chevron-right" size="28rpx" color="#6b7280" />
+    </view>
+  </view>
+
+  <view class="card el-order" wx:for="{{activeOrders}}" wx:key="id">
+    <view class="el-order-head">
+      <view class="el-order-ico">
+        <t-icon name="{{item.icon || 'heart'}}" size="34rpx" color="#1b6b56" />
+      </view>
+      <view class="flex1">
+        <view class="el-order-name">{{item.serviceName}} · {{item.itemName}}</view>
+        <view class="el-order-time tabular">{{item.slot}}</view>
+      </view>
+      <view class="tag {{item.status === 'delivered' ? 'tag-warn' : 'tag-elder'}}">{{item.statusText}}</view>
+    </view>
+    <view class="el-order-meta">
+      <text>{{item.staffName}}</text>
+      <text wx:if="{{item.checkin}}" class="tabular">签到 {{item.checkin}}</text>
+      <text wx:if="{{item.riskText}}" class="el-risk">{{item.riskText}}</text>
+    </view>
+    <view class="el-order-foot">
+      <view class="el-order-pay tabular">
+        <text wx:if="{{item.hasSubsidy}}" class="el-order-sub">补贴 -¥{{item.subsidyText}} · </text>
+        <text class="price">实付 ¥{{item.payText}}</text>
+      </view>
+      <view class="el-order-acts">
+        <view class="btn-mini btn-line" data-id="{{item.id}}" catchtap="openTrace">进度</view>
+        <view class="btn-mini btn-elder" wx:if="{{item.status === 'delivered'}}" data-id="{{item.id}}" catchtap="goConfirm">确认完成</view>
+        <view class="btn-mini btn-line" wx:elif="{{item.status === 'pending'}}" data-id="{{item.id}}" catchtap="urgeDispatch">催派单</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 6. 健康简报卡 -->
+  <view class="section-head">
+    <view class="section-title">健康简报</view>
+    <view class="section-more row" bindtap="goHealth">
+      <text>健康档案</text>
+      <t-icon name="chevron-right" size="28rpx" color="#6b7280" />
+    </view>
+  </view>
+
+  <view class="card el-health" bindtap="goHealth">
+    <view class="el-health-head">
+      <view class="flex1">
+        <view class="el-health-title tabular">最近采集 {{health.measuredAt}}</view>
+        <view class="el-health-sub">社区上门护理采集</view>
+      </view>
+      <view class="tag tag-danger" wx:if="{{health.alertTodo > 0}}">{{health.alertTodo}} 项异常</view>
+      <view class="tag tag-elder" wx:else>指标平稳</view>
+    </view>
+    <view class="el-hgrid">
+      <view class="el-hitem" wx:for="{{health.items}}" wx:key="key">
+        <view class="el-hname">{{item.name}}</view>
+        <view class="el-hval tabular {{item.warn ? 'warn' : ''}}">{{item.latest}}<text class="el-hunit">{{item.unit}}</text></view>
+        <view class="el-hstatus">{{item.statusText}}</view>
+      </view>
+    </view>
+    <view class="el-health-foot tabular">
+      <text>周报 {{health.weekPeriod}} · 测量 {{health.weekMeasured}} 次 · 上门 {{health.weekVisits}} 次</text>
+      <t-icon name="chevron-right" size="26rpx" color="#6b7280" />
+    </view>
+  </view>
+
+  <!-- 7. 一键应急呼叫 -->
+  <view class="card el-sos" bindtap="sos">
+    <view class="el-sos-left">
+      <view class="el-sos-ico">
+        <t-icon name="call" size="38rpx" color="#ffffff" />
+      </view>
+      <view class="flex1">
+        <view class="el-sos-title">一键呼叫物业值班室</view>
+        <view class="el-sos-sub">{{sos.note}}</view>
+      </view>
+    </view>
+    <view class="el-sos-btn">立即呼叫</view>
+  </view>
+
+  <!-- 8. 底部快捷入口与声明 -->
+  <view class="card el-foot">
+    <view class="el-foot-links">
+      <view class="el-foot-item" bindtap="goRecords">
+        <t-icon name="bill" size="34rpx" color="#1b6b56" />
+        <text>服务记录</text>
+      </view>
+      <view class="el-foot-item" bindtap="goHealth">
+        <t-icon name="heart" size="34rpx" color="#1b6b56" />
+        <text>健康档案</text>
+      </view>
+      <view class="el-foot-item" bindtap="showAuth">
+        <t-icon name="lock-on" size="34rpx" color="#1b6b56" />
+        <text>授权管理</text>
+      </view>
+    </view>
+    <view class="el-foot-note">社区居家生活照护与陪同代办，不含医院诊疗与给药行为</view>
+  </view>
+
+  <!-- 补贴规则弹层 -->
+  <view class="sheet-mask" wx:if="{{showRule}}" bindtap="closeRule"></view>
+  <view class="sheet-panel" wx:if="{{showRule}}">
+    <view class="sheet-head">
+      <text class="sheet-title">补贴抵扣规则</text>
+      <view class="sheet-close" bindtap="closeRule">
+        <t-icon name="close" size="34rpx" color="#6b7280" />
+      </view>
+    </view>
+    <view class="sheet-body">
+      <view class="el-rule-row"><text class="el-rule-k">补贴项目</text><text>{{subsidy.name}}</text></view>
+      <view class="el-rule-row"><text class="el-rule-k">发放机构</text><text>{{subsidy.org}}</text></view>
+      <view class="el-rule-row"><text class="el-rule-k">月度额度</text><text class="tabular">¥{{subsidy.monthlyText}} / 人 / 月</text></view>
+      <view class="el-rule-row"><text class="el-rule-k">单笔上限</text><text class="tabular">每单最高抵 ¥{{subsidy.perOrderText}}</text></view>
+      <view class="el-rule-row"><text class="el-rule-k">有效期至</text><text class="tabular">{{subsidy.validTo}}</text></view>
+      <view class="note-box mt-16">{{subsidy.rule}}</view>
+    </view>
+    <view class="sheet-foot">
+      <view class="btn-elder sheet-full-btn" bindtap="closeRule">知道了</view>
+    </view>
+  </view>
+
+  <!-- 服务进度弹层 -->
+  <view class="sheet-mask" wx:if="{{showTrace}}" bindtap="closeTrace"></view>
+  <view class="sheet-panel" wx:if="{{showTrace}}">
+    <view class="sheet-head">
+      <text class="sheet-title">{{trace.serviceName}} · 服务进度</text>
+      <view class="sheet-close" bindtap="closeTrace">
+        <t-icon name="close" size="34rpx" color="#6b7280" />
+      </view>
+    </view>
+    <view class="sheet-body">
+      <view class="el-trace-top">
+        <view class="el-order-ico">
+          <t-icon name="{{trace.icon || 'heart'}}" size="34rpx" color="#1b6b56" />
+        </view>
+        <view class="flex1">
+          <view class="el-trace-name">{{trace.itemName}}</view>
+          <view class="el-trace-sub">{{trace.slot}} · {{trace.staffName}}</view>
+        </view>
+        <view class="tag tag-elder">{{trace.statusText}}</view>
+      </view>
+
+      <view class="el-steps">
+        <view class="el-step" wx:for="{{trace.timeline}}" wx:key="index">
+          <view class="el-step-dot"></view>
+          <view class="flex1">
+            <view class="el-step-text">{{item.text}}</view>
+            <view class="el-step-time tabular">{{item.time}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="note-box mt-16">服务人员签到与现场留痕记录在案，方便家属随时查阅。</view>
+    </view>
+    <view class="sheet-foot">
+      <view class="btn-elder sheet-full-btn" bindtap="closeTrace">关闭</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,70 @@
+<app-navbar title="报修详情" back="{{true}}" theme="owner" fallbackUrl="/pages/service/service" />
+
+<view class="rp-page bottom-safe" wx:if="{{repair}}">
+  <!-- 1. 状态头部 -->
+  <view class="rp-hero">
+    <view class="rp-status">{{repair.statusText}}</view>
+    <view class="rp-type">{{repair.areaText}} · {{repair.type}}</view>
+  </view>
+
+  <!-- 2. 故障描述与现场图片 -->
+  <view class="card rp-desc">
+    <view class="rp-label">故障描述</view>
+    <view class="rp-text">{{repair.desc}}</view>
+
+    <view class="rp-photos" wx:if="{{repair.photoUrls && repair.photoUrls.length}}">
+      <image
+        class="rp-photo"
+        wx:for="{{repair.photoUrls}}"
+        wx:key="*this"
+        src="{{item}}"
+        mode="aspectFill"
+        data-src="{{item}}"
+        bindtap="previewPhoto"
+      />
+    </view>
+
+    <view class="rp-meta tabular">
+      <text>提交时间：{{repair.createTime}}</text>
+      <text>期望上门：{{repair.expect}}</text>
+    </view>
+  </view>
+
+  <!-- 3. 接单维修师傅 -->
+  <view class="card" wx:if="{{repair.worker}}">
+    <view class="between">
+      <view class="row rp-worker-wrap">
+        <view class="rp-worker-icon">
+          <t-icon name="tools" size="36rpx" color="#0e8a5f" />
+        </view>
+        <view>
+          <view class="rp-worker">{{repair.worker}}</view>
+          <view class="rp-worker-sub">物业工程部维修师傅</view>
+        </view>
+      </view>
+      <view class="btn-mini btn-primary row" bindtap="callWorker">
+        <t-icon name="call" size="26rpx" color="#ffffff" />
+        <text>拨打电话</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 4. 处理时间轴 -->
+  <view class="card">
+    <view class="tl-head">处理进度</view>
+    <view class="tl-item" wx:for="{{repair.timeline}}" wx:key="time">
+      <view class="tl-dot {{index === repair.timeline.length - 1 ? 'active' : ''}}"></view>
+      <view class="tl-line" wx:if="{{index < repair.timeline.length - 1}}"></view>
+      <view class="tl-body">
+        <view class="tl-text">{{item.text}}</view>
+        <view class="tl-time tabular">{{item.time}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 5. 底部操作栏 -->
+  <view class="bottom-bar">
+    <view class="btn-mini btn-line rp-btn" bindtap="urge">催办工单</view>
+    <view class="btn-mini btn-primary rp-btn" bindtap="rate">服务评价</view>
+  </view>
+</view>

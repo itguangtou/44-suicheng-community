@@ -1,0 +1,41 @@
+<app-navbar title="物业公告" back="{{true}}" theme="light" fallbackUrl="/pages/index/index" />
+
+<view class="notice-page">
+  <!-- 1. 分类横滑筛选 -->
+  <scroll-view class="type-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}">
+    <view class="type-row">
+      <view
+        class="type-item {{active === item ? 'active' : ''}}"
+        wx:for="{{types}}"
+        wx:key="*this"
+        data-type="{{item}}"
+        bindtap="onType"
+      >{{item}}</view>
+    </view>
+  </scroll-view>
+
+  <!-- 2. 公告列表 -->
+  <view class="card n-card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="open">
+    <view class="n-head">
+      <text class="tag tag-danger" wx:if="{{item.top}}">置顶</text>
+      <text class="tag tag-admin">{{item.type}}</text>
+      <text class="n-time tabular">{{item.time}}</text>
+    </view>
+    <view class="n-title">{{item.title}}</view>
+    <view class="n-summary">{{item.summary}}</view>
+    <view class="n-foot">
+      <text class="tabular">已读 {{item.read}} / {{item.total}} 户</text>
+      <view class="n-more row">
+        <text>查看全文</text>
+        <t-icon name="chevron-right" size="26rpx" color="#0e8a5f" />
+      </view>
+    </view>
+  </view>
+
+  <empty-state
+    wx:if="{{list.length === 0}}"
+    icon="notification"
+    text="暂无该类型公告"
+    subText="有新的社区通知会第一时间在这里公示"
+  />
+</view>

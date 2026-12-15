@@ -1,0 +1,82 @@
+@import '../../../assets/styles/variables.scss';
+
+.notice-page {
+  min-height: 100vh;
+  padding-bottom: 40rpx;
+}
+
+.type-scroll {
+  background: #ffffff;
+  border-bottom: 1rpx solid $border;
+  white-space: nowrap;
+}
+
+.type-row {
+  display: inline-flex;
+  padding: 18rpx 24rpx;
+  gap: 14rpx;
+}
+
+.type-item {
+  padding: 10rpx 24rpx;
+  border-radius: $radius-full;
+  background: $bg-page;
+  border: 1rpx solid $border;
+  font-size: 24rpx;
+  color: $text-secondary;
+
+  &.active {
+    background: $owner;
+    border-color: $owner;
+    color: #ffffff;
+    font-weight: 600;
+  }
+}
+
+.n-card {
+  margin-top: 20rpx;
+}
+
+.n-head {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.n-time {
+  margin-left: auto;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.n-title {
+  margin-top: 14rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: $text-primary;
+  line-height: 1.4;
+}
+
+.n-summary {
+  margin-top: 10rpx;
+  font-size: 25rpx;
+  color: $text-secondary;
+  line-height: 1.55;
+}
+
+.n-foot {
+  margin-top: 18rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid $divider;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 23rpx;
+  color: $text-muted;
+}
+
+.n-more {
+  color: $owner;
+  font-weight: 500;
+  gap: 4rpx;
+}

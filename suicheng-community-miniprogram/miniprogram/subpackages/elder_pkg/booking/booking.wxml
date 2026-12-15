@@ -1,0 +1,201 @@
+<app-navbar title="预约养老服务" back="{{true}}" theme="elder" fallbackUrl="/subpackages/elder_pkg/elder/elder" />
+
+<view class="bk-page bottom-safe" wx:if="{{svc}}">
+  <!-- 1. 服务头 -->
+  <view class="bk-hero">
+    <view class="bk-hero-ico">
+      <t-icon name="{{svc.icon || 'heart'}}" size="44rpx" color="#1b6b56" />
+    </view>
+    <view class="flex1">
+      <view class="bk-hero-name">{{svc.name}}</view>
+      <view class="bk-hero-desc">{{svc.desc}}</view>
+    </view>
+    <view class="tag tag-elder" wx:if="{{svc.tag}}">{{svc.tag}}</view>
+  </view>
+
+  <!-- 2. 选择具体项目 -->
+  <view class="card">
+    <view class="bk-title">选择服务项目</view>
+    <view
+      class="bk-item {{itemIndex === index ? 'on' : ''}}"
+      wx:for="{{itemViews}}"
+      wx:key="index"
+      data-index="{{index}}"
+      bindtap="chooseItem"
+    >
+      <view class="bk-radio {{itemIndex === index ? 'on' : ''}}">
+        <view class="bk-radio-dot" wx:if="{{itemIndex === index}}"></view>
+      </view>
+      <view class="flex1">
+        <view class="bk-item-name">
+          <text>{{item.name}}</text>
+          <text class="tag tag-danger ml-8" wx:if="{{item.riskText}}">{{item.riskText}}</text>
+        </view>
+        <view class="bk-item-meta">{{item.dur}} · {{item.note}}</view>
+      </view>
+      <view class="bk-item-price tabular">{{item.priceText}}</view>
+    </view>
+  </view>
+
+  <!-- 3. 服务对象 -->
+  <view class="card">
+    <view class="bk-title">服务对象</view>
+    <view class="bk-elder">
+      <view class="bk-elder-avatar">{{avatarChar}}</view>
+      <view class="flex1">
+        <view class="bk-elder-name">
+          {{elder.name}}
+          <text class="bk-elder-meta tabular">{{elder.age}} 岁 · {{elder.levelText}}</text>
+        </view>
+        <view class="bk-elder-house">{{elder.house}}</view>
+      </view>
+      <view class="tag tag-elder">已评估</view>
+    </view>
+    <view class="bk-row">
+      <text class="bk-row-k">紧急联系人</text>
+      <text class="bk-row-v tabular">{{contact}}</text>
+    </view>
+    <view class="bk-row">
+      <text class="bk-row-k">操作身份</text>
+      <text class="bk-row-v">{{actAs === 'family' ? '家属代办（已授权）' : '本人操作'}}</text>
+    </view>
+  </view>
+
+  <!-- 4. 预约时段 -->
+  <view class="card">
+    <view class="bk-title">预约上门时间</view>
+    <scroll-view scroll-x="{{true}}" class="bk-dates" show-scrollbar="{{false}}">
+      <view class="bk-dates-row">
+        <view
+          class="bk-date {{dateIndex === index ? 'on' : ''}}"
+          wx:for="{{dates}}"
+          wx:key="*this"
+          data-index="{{index}}"
+          bindtap="chooseDate"
+        >{{item}}</view>
+      </view>
+    </scroll-view>
+    <view class="bk-slots">
+      <view
+        class="bk-slot tabular {{slotIndex === index ? 'on' : ''}}"
+        wx:for="{{slots}}"
+        wx:key="*this"
+        data-index="{{index}}"
+        bindtap="chooseSlot"
+      >{{item}}</view>
+    </view>
+    <view class="bk-hint">护理员将在预约时段前后 15 分钟内上门，出发前会提前电话联系。</view>
+  </view>
+
+  <!-- 5. 忌口与注意 -->
+  <view class="card">
+    <view class="bk-title">忌口与照护备注</view>
+    <textarea
+      class="form-textarea"
+      placeholder="如：低糖低盐、需提前电联、需家属在场等"
+      placeholder-class="ph"
+      value="{{remark}}"
+      bindinput="onRemark"
+      maxlength="120"
+    ></textarea>
+    <view class="bk-count tabular">{{remark.length}}/120</view>
+  </view>
+
+  <!-- 6. 高风险提醒 -->
+  <view class="card bk-warn" wx:if="{{curItem.risk === 'high'}}">
+    <view class="bk-warn-ico">
+      <t-icon name="error-circle" size="34rpx" color="#dc2626" />
+    </view>
+    <view class="flex1">
+      <view class="bk-warn-title">高风险照护项目需双重确认</view>
+      <view class="bk-warn-sub">服务完成提交后，须经老人本人与紧急联系人双方确认，工单方可正式结单。</view>
+    </view>
+  </view>
+
+  <!-- 7. 补贴抵扣 -->
+  <view class="card" wx:if="{{canSubsidy}}">
+    <view class="between">
+      <view class="flex1 pr-16">
+        <view class="bk-switch-title">使用政府养老服务补贴</view>
+        <view class="bk-switch-sub tabular">本月可用 ¥{{subsidyLeft}}，本单最高抵扣 ¥{{subsidyPer}}</view>
+      </view>
+      <switch checked="{{useSubsidy}}" bindchange="toggleSubsidy" color="#1b6b56" />
+    </view>
+  </view>
+
+  <!-- 8. 支付方式 -->
+  <view class="card">
+    <view class="bk-title">支付方式</view>
+    <view class="bk-pay">
+      <view class="bk-pay-item {{payer === '本人支付' ? 'on' : ''}}" data-payer="本人支付" bindtap="choosePayer">
+        <view class="bk-pay-name">本人支付</view>
+        <view class="bk-pay-sub">老人账户支付</view>
+      </view>
+      <view class="bk-pay-item {{payer === '家属代付' ? 'on' : ''}}" data-payer="家属代付" bindtap="choosePayer">
+        <view class="bk-pay-name">家属代付</view>
+        <view class="bk-pay-sub">授权家属代付</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 9. 费用明细 -->
+  <view class="card">
+    <view class="bk-title">费用明细</view>
+    <view class="bk-fee tabular">
+      <text>服务费用（{{curItem.name}}）</text>
+      <text>¥{{priceText}}</text>
+    </view>
+    <view class="bk-fee tabular" wx:if="{{subsidyVal > 0}}">
+      <text>政府补贴抵扣</text>
+      <text class="bk-minus">-¥{{subsidyText}}</text>
+    </view>
+    <view class="bk-fee bk-fee-total tabular">
+      <text>实付金额</text>
+      <text class="price">¥{{payText}}</text>
+    </view>
+  </view>
+
+  <!-- 10. 底部提交栏 -->
+  <view class="bottom-bar">
+    <view class="bk-bar-price">
+      <text class="t-xs dim">实付</text>
+      <text class="price bk-bar-num tabular"><text class="price-sym">¥</text>{{payText}}</text>
+    </view>
+    <view class="btn-elder bk-bar-btn {{paying ? 'disabled' : ''}}" bindtap="submit">
+      {{paying ? '提交中…' : submitText}}
+    </view>
+  </view>
+
+  <!-- 11. 预约成功弹窗 -->
+  <view class="sheet-mask" wx:if="{{showSuccess}}" bindtap="closeSuccess"></view>
+  <view class="sheet-panel" wx:if="{{showSuccess}}">
+    <view class="sheet-head">
+      <text class="sheet-title">预约成功</text>
+      <view class="sheet-close" bindtap="closeSuccess">
+        <t-icon name="close" size="34rpx" color="#6b7280" />
+      </view>
+    </view>
+    <view class="sheet-body">
+      <view class="bk-ok">
+        <view class="bk-ok-ico">
+          <t-icon name="check" size="46rpx" color="#ffffff" />
+        </view>
+        <view class="bk-ok-title">已生成养老服务工单</view>
+        <view class="bk-ok-sub">物业服务中心将在 30 分钟内完成派单</view>
+      </view>
+      <view class="bk-ok-row"><text class="bk-row-k">工单编号</text><text class="tabular">{{newOrder.no}}</text></view>
+      <view class="bk-ok-row"><text class="bk-row-k">服务项目</text><text>{{newOrder.itemName}}</text></view>
+      <view class="bk-ok-row"><text class="bk-row-k">服务时段</text><text class="tabular">{{newOrder.slot}}</text></view>
+      <view class="bk-ok-row"><text class="bk-row-k">实付金额</text><text class="tabular">¥{{newOrder.payText}}</text></view>
+      <view class="bk-ok-row" wx:if="{{newOrder.hasSubsidy}}">
+        <text class="bk-row-k">补贴抵扣</text>
+        <text class="tabular">-¥{{newOrder.subsidyText}}</text>
+      </view>
+      <view class="note-box mt-16">服务人员上门将签到并留痕，完成后请在服务记录中确认。</view>
+    </view>
+    <view class="sheet-foot">
+      <view class="btn-mini btn-line" bindtap="goElder">返回首页</view>
+      <view class="btn-mini btn-elder flex1 text-center" bindtap="goRecords">查看服务记录</view>
+    </view>
+  </view>
+</view>

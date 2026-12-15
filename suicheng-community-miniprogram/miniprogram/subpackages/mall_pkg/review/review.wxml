@@ -1,0 +1,83 @@
+<app-navbar title="订单评价" back="{{true}}" theme="light" fallbackUrl="/subpackages/mall_pkg/orders/orders" />
+
+<view class="review-page bottom-safe" wx:if="{{order}}">
+  <!-- 1. 商家与商品概览 -->
+  <view class="card shop">
+    <view class="shop-icon">
+      <t-icon name="{{merchant.icon || 'store'}}" size="44rpx" color="#b45309" />
+    </view>
+    <view class="flex1">
+      <view class="shop-name">{{merchant.name}}</view>
+      <view class="shop-items">
+        <text wx:for="{{order.items}}" wx:key="goodsId">{{item.name}}{{index < order.items.length - 1 ? '、' : ''}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 2. 星级打分 -->
+  <view class="card score-card">
+    <view class="star-title">{{scoreText}}</view>
+    <view class="stars">
+      <view
+        class="star-btn"
+        wx:for="{{[1,2,3,4,5]}}"
+        wx:for-item="n"
+        wx:key="*this"
+        data-n="{{n}}"
+        bindtap="onStar"
+      >
+        <t-icon
+          name="{{score >= n ? 'star-filled' : 'star'}}"
+          size="56rpx"
+          color="{{score >= n ? '#d97706' : '#d1d5db'}}"
+        />
+      </view>
+    </view>
+    <view class="star-tip">您的评价将作为社区商户服务质量考评参考</view>
+  </view>
+
+  <!-- 3. 评价标签 -->
+  <view class="card">
+    <view class="t-sm strong">印象标签</view>
+    <view class="chips mt-18">
+      <view
+        class="chip {{item.on ? 'on' : ''}}"
+        wx:for="{{tags}}"
+        wx:key="name"
+        data-tag="{{item.name}}"
+        bindtap="onTag"
+      >{{item.name}}</view>
+    </view>
+  </view>
+
+  <!-- 4. 文字内容 -->
+  <view class="card">
+    <view class="t-sm strong">补充说明</view>
+    <textarea
+      class="form-textarea mt-16"
+      placeholder="商品质量、配送时效或服务体验（选填）"
+      placeholder-class="ph"
+      maxlength="200"
+      value="{{content}}"
+      bindinput="onContent"
+    ></textarea>
+    <view class="counter tabular">{{content.length}}/200</view>
+  </view>
+
+  <!-- 5. 匿名开关 -->
+  <view class="card between">
+    <view>
+      <view class="t-sm strong">匿名提交</view>
+      <view class="t-xs dim mt-6">开启后公开评价列表将隐藏您的房号和称呼</view>
+    </view>
+    <switch checked="{{anonymous}}" color="#0e8a5f" bindchange="toggleAnon" />
+  </view>
+
+  <!-- 6. 底部提交栏 -->
+  <view class="bottom-bar">
+    <view class="flex1"></view>
+    <view class="submit-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">
+      {{submitting ? '提交中…' : '提交评价'}}
+    </view>
+  </view>
+</view>

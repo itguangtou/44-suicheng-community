@@ -1,0 +1,96 @@
+@import '../../../assets/styles/variables.scss';
+
+.review-page {
+  padding-top: 20rpx;
+  min-height: 100vh;
+}
+
+.shop {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.shop-icon {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: $radius-md;
+  background: $merchant-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.shop-name {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.shop-items {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: $text-muted;
+}
+
+.score-card {
+  text-align: center;
+}
+
+.star-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.stars {
+  margin-top: 22rpx;
+  display: flex;
+  justify-content: center;
+  gap: 22rpx;
+}
+
+.star-btn {
+  padding: 6rpx;
+}
+
+.star-tip {
+  margin-top: 18rpx;
+  font-size: 23rpx;
+  color: $text-muted;
+}
+
+.mt-18 {
+  margin-top: 18rpx;
+}
+
+.mt-16 {
+  margin-top: 16rpx;
+}
+
+.mt-6 {
+  margin-top: 6rpx;
+}
+
+.counter {
+  margin-top: 10rpx;
+  text-align: right;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.submit-btn {
+  padding: 0 56rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  border-radius: $radius-full;
+  background: $owner;
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 600;
+
+  &.disabled {
+    opacity: 0.6;
+  }
+}

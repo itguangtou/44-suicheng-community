@@ -1,0 +1,106 @@
+<app-navbar title="商品详情" back="{{true}}" theme="light" fallbackUrl="/pages/mall/mall" />
+
+<view class="detail bottom-safe" wx:if="{{goods}}">
+  <!-- 1. 商品主图区 -->
+  <view class="hero">
+    <view class="hero-visual">
+      <t-icon name="{{goods.icon || 'shop'}}" size="112rpx" color="#0e8a5f" />
+    </view>
+    <view class="hero-cat">{{goods.cat}}</view>
+  </view>
+
+  <!-- 2. 价格与规格卡 -->
+  <view class="card price-card">
+    <view class="between">
+      <view class="price-main tabular">
+        <text class="price-sym">¥</text>{{priceText}}
+      </view>
+      <view class="tag tag-owner" wx:if="{{goods.stock > 0}}">库存 {{goods.stock}}{{goods.unit}}</view>
+      <view class="tag tag-gray" wx:else>暂时售罄</view>
+    </view>
+    <view class="goods-title">{{goods.name}}</view>
+    <view class="goods-sub">{{goods.desc}}</view>
+    <view class="meta-row tabular">
+      <text class="meta">规格 {{goods.spec}}</text>
+      <text class="meta">月售 {{sold}}</text>
+    </view>
+  </view>
+
+  <!-- 3. 商家卡片 -->
+  <view class="card merchant-card" bindtap="seeAllReview">
+    <view class="m-badge-icon">
+      <t-icon name="{{merchant.icon || 'store'}}" size="44rpx" color="#b45309" />
+    </view>
+    <view class="flex1">
+      <view class="row m-name-row">
+        <text class="m-name">{{merchant.name}}</text>
+        <text class="tag tag-owner">已核验</text>
+      </view>
+      <view class="m-meta">
+        <text class="m-score tabular">{{score}} 分</text>
+        <text class="m-meta-text">{{merchant.category}} · 入驻 {{merchant.joinAt}}</text>
+      </view>
+    </view>
+    <t-icon name="chevron-right" size="34rpx" color="#9ca3af" />
+  </view>
+
+  <!-- 4. 交易保障 -->
+  <view class="card promise">
+    <view class="promise-title">服务保障</view>
+    <view class="promise-item">
+      <t-icon name="check-circle" size="26rpx" color="#0e8a5f" />
+      <text>入驻商家由物业实地核验资质，邻里消费可追溯</text>
+    </view>
+    <view class="promise-item">
+      <t-icon name="check-circle" size="26rpx" color="#0e8a5f" />
+      <text>生鲜熟食签收后 2 小时内如遇品质问题支持申请退款</text>
+    </view>
+    <view class="promise-item">
+      <t-icon name="check-circle" size="26rpx" color="#0e8a5f" />
+      <text>支持小区专人配送上门或到店自提，售后物业协助协调</text>
+    </view>
+  </view>
+
+  <!-- 5. 业主评价 -->
+  <view class="section-head" wx:if="{{reviews.length}}">
+    <view class="section-title">业主评价</view>
+    <view class="section-more row" bindtap="seeAllReview">
+      <text>全部</text>
+      <t-icon name="chevron-right" size="28rpx" color="#6b7280" />
+    </view>
+  </view>
+
+  <view class="card review-card" wx:for="{{reviews}}" wx:key="id">
+    <view class="between">
+      <view class="r-user">{{item.user}}</view>
+      <view class="r-time tabular">{{item.time}}</view>
+    </view>
+    <view class="r-stars">
+      <t-icon
+        wx:for="{{[1,2,3,4,5]}}"
+        wx:for-item="n"
+        wx:key="*this"
+        name="{{n <= item.score ? 'star-filled' : 'star'}}"
+        size="26rpx"
+        color="{{n <= item.score ? '#d97706' : '#d1d5db'}}"
+      />
+    </view>
+    <view class="r-content">{{item.content}}</view>
+    <view class="r-tags" wx:if="{{item.tags.length}}">
+      <text class="tag tag-gray" wx:for="{{item.tags}}" wx:for-item="t" wx:key="*this">{{t}}</text>
+    </view>
+  </view>
+
+  <!-- 6. 底部购买栏 -->
+  <view class="bottom-bar">
+    <view class="bar-cart" bindtap="goCart">
+      <t-icon name="cart" size="42rpx" color="#111827" />
+      <text class="bar-cart-label">购物车</text>
+      <text class="bar-cart-badge tabular" wx:if="{{cartCount > 0}}">{{cartCount}}</text>
+    </view>
+    <view class="bar-btns">
+      <view class="bar-btn bar-btn-ghost" bindtap="addCart">加入购物车</view>
+      <view class="bar-btn bar-btn-main" bindtap="buyNow">立即购买</view>
+    </view>
+  </view>
+</view>
