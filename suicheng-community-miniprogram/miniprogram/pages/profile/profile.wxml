@@ -1,0 +1,137 @@
+<view class="profile">
+  <app-navbar title="个人中心" back="{{false}}" theme="owner" />
+
+  <view class="p-hero">
+    <view class="p-user">
+      <view class="avatar">{{user.avatarText}}</view>
+      <view class="p-info flex1">
+        <view class="p-name">
+          <text>{{user.name}}</text>
+          <text class="p-badge">已认证业主</text>
+        </view>
+        <view class="p-phone ellipsis">{{user.phone}} · {{house.name}}</view>
+      </view>
+    </view>
+    <view class="p-stats">
+      <view class="p-stat" bindtap="goHouse">
+        <view class="p-num tabular">{{houseCount}}</view>
+        <view class="p-label">我的房屋</view>
+      </view>
+      <view class="p-stat" bindtap="goCoupons">
+        <view class="p-num tabular">{{couponCount}}</view>
+        <view class="p-label">优惠券</view>
+      </view>
+      <view class="p-stat">
+        <view class="p-num tabular">{{user.points}}</view>
+        <view class="p-label">社区积分</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 我的订单 -->
+  <view class="card order-card">
+    <view class="between order-head" bindtap="goOrders">
+      <view class="order-title">我的订单</view>
+      <view class="order-all">
+        <text>全部订单</text>
+        <t-icon name="chevron-right" size="26rpx" color="#8c959f" />
+      </view>
+    </view>
+    <view class="order-row">
+      <view class="order-item" wx:for="{{orderStats}}" wx:key="key" data-key="{{item.key}}" bindtap="goOrders">
+        <view class="oi-icon">
+          <t-icon name="{{item.icon}}" size="42rpx" color="#181c20" />
+          <text class="oi-num" wx:if="{{item.num > 0}}">{{item.num}}</text>
+        </view>
+        <view class="oi-name">{{item.name}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 功能列表 -->
+  <view class="card card-tight menu-card">
+    <view class="cell" bindtap="goHouse">
+      <t-icon name="home" size="34rpx" color="#0e8a5f" />
+      <text class="cell-title flex1">我的房屋与家人</text>
+      <text class="cell-value ellipsis">{{house.name}}</text>
+      <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+    </view>
+    <view class="cell" bindtap="goElder">
+      <t-icon name="heart" size="34rpx" color="#1b6b56" />
+      <text class="cell-title flex1">居家养老服务</text>
+      <text class="cell-value">助餐 · 助洁 · 助浴 · 助医</text>
+      <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+    </view>
+    <view class="cell" bindtap="goFeeRecord">
+      <t-icon name="bill" size="34rpx" color="#0e8a5f" />
+      <text class="cell-title flex1">缴费记录与电子收据</text>
+      <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+    </view>
+    <view class="cell" bindtap="showVisitor">
+      <t-icon name="lock-on" size="34rpx" color="#1d6fa5" />
+      <text class="cell-title flex1">访客通行码</text>
+      <text class="cell-value">2小时内有效</text>
+      <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+    </view>
+    <view class="cell" bindtap="openNotice">
+      <t-icon name="notification" size="34rpx" color="#c26b00" />
+      <text class="cell-title flex1">社区公告</text>
+      <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+    </view>
+    <view class="cell" bindtap="callService">
+      <t-icon name="call" size="34rpx" color="#0e8a5f" />
+      <text class="cell-title flex1">联系物业服务中心</text>
+      <text class="cell-value">0598-3980000</text>
+      <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+    </view>
+  </view>
+
+  <!-- 物业管理入口 -->
+  <view class="role-entry admin" bindtap="goAdmin">
+    <view class="re-left">
+      <view class="re-icon admin">
+        <t-icon name="building-1" size="38rpx" color="#1e4e79" />
+      </view>
+      <view class="flex1">
+        <view class="re-title">物业管理工作台</view>
+        <view class="re-sub">工单调度、账单催缴、商家审核、结算分账</view>
+      </view>
+    </view>
+    <t-icon name="chevron-right" size="30rpx" color="#9ca3af" />
+  </view>
+
+  <!-- 商家端入口 -->
+  <view class="role-entry merchant" bindtap="goMerchant">
+    <view class="re-left">
+      <view class="re-icon merchant">
+        <t-icon name="store" size="38rpx" color="#b45309" />
+      </view>
+      <view class="flex1">
+        <view class="re-title">{{merchantLogged ? merchantName : '商家端入口'}}</view>
+        <view class="re-sub">{{merchantLogged ? '已登录 · 接单处理、商品管理、结算对账' : '入驻商户授权登录、接单与对账'}}</view>
+      </view>
+    </view>
+    <t-icon name="chevron-right" size="30rpx" color="#9ca3af" />
+  </view>
+
+  <!-- 服务说明与重置 -->
+  <view class="card card-tight menu-card">
+    <view class="cell" bindtap="showAbout">
+      <t-icon name="info-circle" size="34rpx" color="#59636e" />
+      <text class="cell-title flex1">关于物业服务中心</text>
+      <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+    </view>
+    <view class="cell" bindtap="resetData">
+      <t-icon name="refresh" size="34rpx" color="#59636e" />
+      <text class="cell-title flex1">初始化本地缓存数据</text>
+      <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+    </view>
+  </view>
+
+  <view class="p-foot">
+    <view>绥城生活 · 荷香东苑物业服务中心</view>
+    <view class="p-foot-sub">建宁城投物业 · 服务热线 0598-3980000</view>
+  </view>
+
+  <view class="tab-safe" />
+</view>

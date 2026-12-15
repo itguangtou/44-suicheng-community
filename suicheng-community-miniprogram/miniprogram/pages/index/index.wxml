@@ -1,0 +1,134 @@
+<view class="home">
+  <app-navbar title="绥城生活" back="{{false}}" theme="owner" />
+
+  <!-- 顶部主题区：房屋切换 + 认证状态 + 物业入口 + 购物车 -->
+  <view class="hero">
+    <view class="hero-row">
+      <view class="flex1" bindtap="goHouse">
+        <view class="hero-house">
+          <t-icon name="location" size="30rpx" color="#ffffff" />
+          <text class="hero-house-text ellipsis">{{house.name}}</text>
+          <text class="hero-switch">切换</text>
+        </view>
+        <view class="hero-meta">
+          <text class="hero-badge">已认证业主</text>
+          <text class="hero-sub">城投物业服务中心</text>
+        </view>
+      </view>
+      <view class="hero-action" bindtap="goAdmin">
+        <t-icon name="building-1" size="32rpx" color="#ffffff" />
+        <text class="hero-action-txt">物业</text>
+      </view>
+      <view class="hero-cart" bindtap="goCart">
+        <t-icon name="cart" size="36rpx" color="#ffffff" />
+        <text class="hero-cart-badge" wx:if="{{cartCount > 0}}">{{cartCount}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 上浮待缴卡片 -->
+  <view class="fee-card">
+    <view class="fee-main">
+      <view>
+        <view class="fee-label">本期待缴总额（元）</view>
+        <view class="fee-amount tabular"><text class="fee-sym">¥</text>{{feeTotal}}</view>
+      </view>
+      <view class="fee-btn" bindtap="goFee">立即缴费</view>
+    </view>
+    <view class="fee-foot" bindtap="goFee">
+      <text>{{feeCount}} 笔待缴账单 · 2026年10月</text>
+      <view class="fee-foot-arrow">
+        <text>缴费明细</text>
+        <t-icon name="chevron-right" size="26rpx" color="#59636e" />
+      </view>
+    </view>
+  </view>
+
+  <!-- 4×2 宫格金刚区 -->
+  <view class="quick">
+    <view class="quick-item" wx:for="{{quick}}" wx:key="key" data-key="{{item.key}}" bindtap="onQuick">
+      <view class="quick-icon">
+        <t-icon name="{{item.icon}}" size="42rpx" color="#0e8a5f" />
+      </view>
+      <view class="quick-name">{{item.name}}</view>
+    </view>
+  </view>
+
+  <!-- 横向公告条 -->
+  <view class="notice" bindtap="openNoticeDetail">
+    <view class="notice-tag">公告</view>
+    <view class="notice-text ellipsis flex1">{{notice.title}}</view>
+    <view class="notice-more" catchtap="openNotice">
+      <text>更多</text>
+      <t-icon name="chevron-right" size="24rpx" color="#8c959f" />
+    </view>
+  </view>
+
+  <!-- 活动横幅 -->
+  <view class="banner" bindtap="goMall">
+    <view class="banner-left">
+      <view class="banner-title">社区便民采购 · 满50减10</view>
+      <view class="banner-sub">生鲜直供 · 厨房熟食 · 30分钟送达</view>
+      <view class="banner-btn">进入商城</view>
+    </view>
+    <view class="banner-ico">
+      <t-icon name="shop" size="56rpx" color="#0e8a5f" />
+    </view>
+  </view>
+
+  <!-- 推荐商品 -->
+  <view class="section-head">
+    <view class="section-title">生鲜熟食直供</view>
+    <view class="section-more" bindtap="goMall">
+      <text>更多</text>
+      <t-icon name="chevron-right" size="24rpx" color="#59636e" />
+    </view>
+  </view>
+  <scroll-view class="goods-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}">
+    <view class="goods-row">
+      <view class="goods-item" wx:for="{{goods}}" wx:key="id" data-id="{{item.id}}" bindtap="openGoods">
+        <view class="goods-thumb">
+          <t-icon name="{{item.icon}}" size="52rpx" color="#0e8a5f" />
+          <text class="goods-cat">{{item.cat}}</text>
+        </view>
+        <view class="goods-name ellipsis">{{item.name}}</view>
+        <view class="goods-desc ellipsis">{{item.desc}}</view>
+        <view class="goods-price">
+          <text class="price"><text class="price-sym">¥</text>{{item.price}}</text>
+          <text class="goods-unit">/{{item.unit}}</text>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 推荐服务 -->
+  <view class="section-head">
+    <view class="section-title">便民上门服务</view>
+    <view class="section-more" bindtap="goService">
+      <text>全部</text>
+      <t-icon name="chevron-right" size="24rpx" color="#59636e" />
+    </view>
+  </view>
+  <view class="service-grid">
+    <view class="service-card" wx:for="{{services}}" wx:key="id" data-id="{{item.id}}" bindtap="goService">
+      <view class="service-head">
+        <view class="service-ico">
+          <t-icon name="{{item.icon}}" size="34rpx" color="#0e8a5f" />
+        </view>
+        <view class="tag tag-owner">{{item.tag}}</view>
+      </view>
+      <view class="service-name ellipsis">{{item.name}}</view>
+      <view class="service-desc ellipsis2">{{item.desc}}</view>
+      <view class="service-foot">
+        <text class="price service-price">{{item.price}}</text>
+        <text class="service-sold">已服务 {{item.sold}} 户</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="foot-tip">
+    <text>社区服务 · 账单直缴物业，消费直达商户</text>
+  </view>
+
+  <view class="tab-safe" />
+</view>

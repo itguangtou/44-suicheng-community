@@ -1,0 +1,235 @@
+@import '../../assets/styles/variables.scss';
+
+.p-hero {
+  background: $owner-primary;
+  color: #ffffff;
+  padding: 20rpx 24rpx 28rpx;
+}
+
+.p-user {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.avatar {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  border: 2rpx solid rgba(255, 255, 255, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38rpx;
+  font-weight: 700;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.p-name {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  font-size: 34rpx;
+  font-weight: 600;
+}
+
+.p-badge {
+  font-size: 20rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 6rpx;
+  background: rgba(255, 255, 255, 0.2);
+  font-weight: 400;
+}
+
+.p-phone {
+  font-size: 24rpx;
+  opacity: 0.9;
+  margin-top: 6rpx;
+}
+
+.p-stats {
+  margin-top: 26rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.18);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.p-stat {
+  text-align: center;
+}
+
+.p-num {
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.p-label {
+  font-size: 22rpx;
+  opacity: 0.85;
+  margin-top: 4rpx;
+}
+
+.order-card {
+  margin-top: 20rpx;
+}
+
+.order-head {
+  padding-bottom: 18rpx;
+  border-bottom: 1rpx solid $border-light;
+}
+
+.order-title {
+  font-size: 29rpx;
+  font-weight: 600;
+}
+
+.order-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4rpx;
+  font-size: 24rpx;
+  color: $text-muted;
+}
+
+.order-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding-top: 20rpx;
+}
+
+.order-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.oi-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oi-num {
+  position: absolute;
+  top: -10rpx;
+  right: -16rpx;
+  min-width: 28rpx;
+  height: 28rpx;
+  padding: 0 6rpx;
+  border-radius: 14rpx;
+  background: $status-danger;
+  color: #ffffff;
+  font-size: 18rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oi-name {
+  font-size: 23rpx;
+  color: $text-secondary;
+}
+
+.menu-card {
+  margin-top: 16rpx;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid $border-light;
+}
+
+.cell:last-child {
+  border-bottom: none;
+}
+
+.cell-title {
+  font-size: 28rpx;
+  color: $text-main;
+}
+
+.cell-value {
+  font-size: 24rpx;
+  color: $text-muted;
+  max-width: 280rpx;
+}
+
+.role-entry {
+  margin: 16rpx 24rpx 0;
+  padding: 22rpx 24rpx;
+  background: #ffffff;
+  border: 1rpx solid $border-color;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.role-entry.admin {
+  border-left: 6rpx solid $admin-primary;
+}
+
+.role-entry.merchant {
+  border-left: 6rpx solid $merchant-primary;
+}
+
+.re-left {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  flex: 1;
+  min-width: 0;
+}
+
+.re-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.re-icon.admin {
+  background: $admin-primary-soft;
+}
+
+.re-icon.merchant {
+  background: $merchant-primary-soft;
+}
+
+.re-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $text-main;
+}
+
+.re-sub {
+  font-size: 22rpx;
+  color: $text-secondary;
+  margin-top: 4rpx;
+}
+
+.p-foot {
+  text-align: center;
+  padding: 28rpx 24rpx 12rpx;
+  font-size: 23rpx;
+  color: $text-secondary;
+}
+
+.p-foot-sub {
+  font-size: 21rpx;
+  color: $text-muted;
+  margin-top: 4rpx;
+}

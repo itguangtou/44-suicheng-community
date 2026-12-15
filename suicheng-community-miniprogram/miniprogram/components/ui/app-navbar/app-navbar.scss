@@ -1,0 +1,69 @@
+.navbar-fixed {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 120;
+  background: #ffffff;
+  color: #181c20;
+  border-bottom: 1rpx solid #eff1f3;
+}
+
+.navbar-fixed.theme-owner {
+  background: #0e8a5f;
+  color: #ffffff;
+  border-bottom-color: transparent;
+}
+
+.navbar-fixed.theme-admin {
+  background: #1e4e79;
+  color: #ffffff;
+  border-bottom-color: transparent;
+}
+
+.navbar-fixed.theme-merchant {
+  background: #b45309;
+  color: #ffffff;
+  border-bottom-color: transparent;
+}
+
+.navbar-fixed.theme-elder {
+  background: #1b6b56;
+  color: #ffffff;
+  border-bottom-color: transparent;
+}
+
+.navbar-inner {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 16rpx;
+}
+
+.navbar-left {
+  width: 72rpx;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-shrink: 0;
+}
+
+.navbar-title {
+  flex: 1;
+  text-align: center;
+  font-size: 32rpx;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navbar-right {
+  width: 72rpx;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}

@@ -1,0 +1,392 @@
+@import '../../assets/styles/variables.scss';
+
+.hero {
+  background: $owner-primary;
+  color: #ffffff;
+  padding: 16rpx 24rpx 92rpx;
+}
+
+.hero-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.hero-house {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.hero-house-text {
+  font-size: 30rpx;
+  font-weight: 600;
+  max-width: 390rpx;
+}
+
+.hero-switch {
+  font-size: 20rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  background: rgba(255, 255, 255, 0.18);
+  flex-shrink: 0;
+}
+
+.hero-meta {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 10rpx;
+}
+
+.hero-badge {
+  font-size: 20rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.hero-sub {
+  font-size: 22rpx;
+  opacity: 0.88;
+}
+
+.hero-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 12rpx;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.hero-action-txt {
+  font-size: 18rpx;
+  margin-top: 2rpx;
+}
+
+.hero-cart {
+  position: relative;
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 12rpx;
+  background: rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-cart-badge {
+  position: absolute;
+  top: 6rpx;
+  right: 6rpx;
+  min-width: 28rpx;
+  height: 28rpx;
+  padding: 0 6rpx;
+  border-radius: 14rpx;
+  background: $status-danger;
+  color: #ffffff;
+  font-size: 18rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fee-card {
+  margin: -66rpx 24rpx 20rpx;
+  background: #ffffff;
+  border-radius: 16rpx;
+  border: 1rpx solid $border-color;
+  padding: 24rpx;
+}
+
+.fee-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fee-label {
+  font-size: 24rpx;
+  color: $text-secondary;
+}
+
+.fee-amount {
+  font-size: 48rpx;
+  font-weight: 700;
+  color: $text-main;
+  margin-top: 4rpx;
+}
+
+.fee-sym {
+  font-size: 28rpx;
+  margin-right: 4rpx;
+}
+
+.fee-btn {
+  padding: 16rpx 30rpx;
+  border-radius: 12rpx;
+  background: $owner-primary;
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.fee-foot {
+  margin-top: 18rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid $border-light;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 23rpx;
+  color: $text-secondary;
+}
+
+.fee-foot-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 2rpx;
+}
+
+.quick {
+  margin: 0 24rpx 20rpx;
+  background: #ffffff;
+  border-radius: 16rpx;
+  border: 1rpx solid $border-color;
+  padding: 24rpx 12rpx 10rpx;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  row-gap: 22rpx;
+}
+
+.quick-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.quick-icon {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 18rpx;
+  background: $owner-primary-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quick-name {
+  font-size: 24rpx;
+  color: $text-main;
+}
+
+.notice {
+  margin: 0 24rpx 20rpx;
+  background: #ffffff;
+  border-radius: 14rpx;
+  border: 1rpx solid $border-color;
+  padding: 18rpx 20rpx;
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.notice-tag {
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
+  background: #fdecec;
+  color: $status-danger;
+  font-size: 20rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.notice-text {
+  font-size: 26rpx;
+  color: $text-main;
+}
+
+.notice-more {
+  display: inline-flex;
+  align-items: center;
+  font-size: 22rpx;
+  color: $text-muted;
+  flex-shrink: 0;
+}
+
+.banner {
+  margin: 0 24rpx 8rpx;
+  background: $owner-primary-soft;
+  border: 1rpx solid #cde6db;
+  border-radius: 16rpx;
+  padding: 24rpx 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.banner-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: $text-main;
+}
+
+.banner-sub {
+  font-size: 23rpx;
+  color: $text-secondary;
+  margin-top: 6rpx;
+}
+
+.banner-btn {
+  display: inline-block;
+  margin-top: 16rpx;
+  padding: 8rpx 22rpx;
+  border-radius: 8rpx;
+  background: $owner-primary;
+  color: #ffffff;
+  font-size: 23rpx;
+  font-weight: 500;
+}
+
+.banner-ico {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 18rpx;
+  background: #ffffff;
+  border: 1rpx solid #d7ebe2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.goods-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.goods-row {
+  display: inline-flex;
+  gap: 16rpx;
+  padding: 0 24rpx 8rpx;
+}
+
+.goods-item {
+  width: 240rpx;
+  background: #ffffff;
+  border: 1rpx solid $border-color;
+  border-radius: 14rpx;
+  padding: 16rpx;
+  flex-shrink: 0;
+}
+
+.goods-thumb {
+  height: 150rpx;
+  border-radius: 10rpx;
+  background: $bg-page;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  margin-bottom: 12rpx;
+}
+
+.goods-cat {
+  font-size: 20rpx;
+  color: $text-muted;
+}
+
+.goods-name {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: $text-main;
+}
+
+.goods-desc {
+  font-size: 22rpx;
+  color: $text-muted;
+  margin-top: 4rpx;
+}
+
+.goods-price {
+  margin-top: 10rpx;
+}
+
+.goods-unit {
+  font-size: 22rpx;
+  color: $text-muted;
+  margin-left: 2rpx;
+}
+
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16rpx;
+  padding: 0 24rpx;
+}
+
+.service-card {
+  background: #ffffff;
+  border: 1rpx solid $border-color;
+  border-radius: 14rpx;
+  padding: 20rpx;
+}
+
+.service-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.service-ico {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 12rpx;
+  background: $owner-primary-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.service-name {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: $text-main;
+}
+
+.service-desc {
+  font-size: 22rpx;
+  color: $text-secondary;
+  margin-top: 6rpx;
+  min-height: 62rpx;
+}
+
+.service-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 14rpx;
+}
+
+.service-price {
+  font-size: 28rpx;
+}
+
+.service-sold {
+  font-size: 20rpx;
+  color: $text-muted;
+}
+
+.foot-tip {
+  text-align: center;
+  font-size: 22rpx;
+  color: $text-muted;
+  padding: 28rpx 24rpx 12rpx;
+}

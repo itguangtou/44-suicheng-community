@@ -1,0 +1,8 @@
+<view class="empty-wrap">
+  <view class="empty-ico">
+    <t-icon name="{{icon}}" size="64rpx" color="#9ca3af" />
+  </view>
+  <view class="empty-text">{{text}}</view>
+  <view class="empty-sub" wx:if="{{subText}}">{{subText}}</view>
+  <view class="empty-btn" wx:if="{{btnText}}" bindtap="onAction">{{btnText}}</view>
+</view>

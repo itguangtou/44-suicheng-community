@@ -1,0 +1,683 @@
+@import '../../assets/styles/variables.scss';
+
+.tabs {
+  display: flex;
+  background: #ffffff;
+  border-bottom: 1rpx solid $border-color;
+  padding: 0 24rpx;
+}
+
+.tab {
+  flex: 1;
+  height: 84rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  font-size: 28rpx;
+  color: $text-secondary;
+  position: relative;
+}
+
+.tab.active {
+  color: $owner-primary;
+  font-weight: 600;
+}
+
+.tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 30%;
+  right: 30%;
+  height: 4rpx;
+  border-radius: 2rpx;
+  background: $owner-primary;
+}
+
+.dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: $status-danger;
+}
+
+.hint {
+  margin: 20rpx 24rpx 0;
+  padding: 18rpx 20rpx;
+  border-radius: 12rpx;
+  background: $owner-primary-soft;
+  border: 1rpx solid #cde6db;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  font-size: 24rpx;
+  color: $text-main;
+}
+
+.elder-entry {
+  margin: 16rpx 24rpx 0;
+  padding: 22rpx 24rpx;
+  border-radius: 14rpx;
+  background: #ffffff;
+  border: 1rpx solid #c4ded5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.ee-left {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  flex: 1;
+  min-width: 0;
+}
+
+.ee-ico {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 14rpx;
+  background: $elder-primary-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ee-title {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  font-size: 29rpx;
+  font-weight: 600;
+  color: $text-main;
+}
+
+.ee-tag {
+  font-size: 20rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  background: $elder-primary-soft;
+  color: $elder-primary;
+  font-weight: 500;
+}
+
+.ee-sub {
+  font-size: 22rpx;
+  color: $text-secondary;
+  margin-top: 4rpx;
+}
+
+.ee-right {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  flex-shrink: 0;
+}
+
+.ee-badge {
+  font-size: 20rpx;
+  padding: 4rpx 10rpx;
+  border-radius: 6rpx;
+  background: #fef3e6;
+  color: $status-warning;
+}
+
+.ee-go {
+  font-size: 24rpx;
+  color: $elder-primary;
+  font-weight: 500;
+}
+
+.my-svc {
+  margin: 16rpx 24rpx 0;
+  padding: 20rpx 24rpx;
+  border-radius: 14rpx;
+  background: #ffffff;
+  border: 1rpx solid $border-color;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ms-left {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  font-size: 27rpx;
+  font-weight: 500;
+}
+
+.ms-right {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.ms-badge {
+  font-size: 20rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  background: #fef3e6;
+  color: $status-warning;
+}
+
+.ms-more {
+  font-size: 24rpx;
+  color: $text-muted;
+}
+
+.svc-card {
+  margin: 16rpx 24rpx 0;
+  padding: 24rpx;
+  background: #ffffff;
+  border: 1rpx solid $border-color;
+  border-radius: 16rpx;
+}
+
+.svc-head {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.svc-ico {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 14rpx;
+  background: $owner-primary-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.svc-name {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: $text-main;
+}
+
+.svc-tagline {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 8rpx;
+}
+
+.svc-dur {
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.svc-desc {
+  font-size: 24rpx;
+  color: $text-secondary;
+  margin-top: 14rpx;
+}
+
+.svc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid $border-light;
+}
+
+.svc-price {
+  font-size: 32rpx;
+}
+
+.svc-sold {
+  font-size: 22rpx;
+  color: $text-muted;
+  margin-left: 14rpx;
+}
+
+.svc-btn {
+  padding: 12rpx 28rpx;
+  border-radius: 10rpx;
+  background: $owner-primary;
+  color: #ffffff;
+  font-size: 25rpx;
+  font-weight: 500;
+}
+
+/* 物业缴费 */
+.fee-hero {
+  background: $owner-primary;
+  color: #ffffff;
+  padding: 28rpx 28rpx 72rpx;
+}
+
+.fh-house {
+  font-size: 26rpx;
+  opacity: 0.9;
+}
+
+.fh-label {
+  font-size: 24rpx;
+  opacity: 0.85;
+  margin-top: 14rpx;
+}
+
+.fh-amount {
+  font-size: 56rpx;
+  font-weight: 700;
+  margin-top: 4rpx;
+}
+
+.fh-sub {
+  font-size: 22rpx;
+  opacity: 0.85;
+  margin-top: 8rpx;
+}
+
+.fee-list-card {
+  margin-top: -40rpx;
+}
+
+.bill-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid $border-light;
+}
+
+.bill-all {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.bill-all-text {
+  font-size: 26rpx;
+  font-weight: 500;
+}
+
+.bill-cycle {
+  font-size: 24rpx;
+  color: $text-muted;
+}
+
+.bill-item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid $border-light;
+}
+
+.bill-item:last-child {
+  border-bottom: none;
+}
+
+.c-check {
+  width: 38rpx;
+  height: 38rpx;
+  border-radius: 8rpx;
+  border: 2rpx solid #c4cbd3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.c-check.on {
+  background: $owner-primary;
+  border-color: $owner-primary;
+}
+
+.c-check.paid {
+  background: #e5e7eb;
+  border-color: #d1d5db;
+}
+
+.bill-name {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: $text-main;
+}
+
+.bill-note {
+  font-size: 22rpx;
+  color: $text-muted;
+  margin-top: 4rpx;
+}
+
+.bill-right {
+  text-align: right;
+}
+
+.bill-amount {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: $text-main;
+}
+
+.bill-status {
+  font-size: 20rpx;
+  margin-top: 4rpx;
+}
+
+.bill-status.unpaid {
+  color: $status-danger;
+}
+
+.bill-status.paid {
+  color: $owner-primary;
+}
+
+.fee-tip {
+  margin: 0 24rpx;
+  font-size: 23rpx;
+  color: $text-muted;
+  padding: 8rpx 4rpx;
+}
+
+.link-row {
+  margin: 16rpx 24rpx;
+  padding: 24rpx;
+  background: #ffffff;
+  border: 1rpx solid $border-color;
+  border-radius: 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 27rpx;
+  color: $text-main;
+}
+
+.fee-bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(104rpx + env(safe-area-inset-bottom));
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 24rpx;
+  background: #ffffff;
+  border-top: 1rpx solid $border-color;
+}
+
+.fee-bottom-safe {
+  height: calc(210rpx + env(safe-area-inset-bottom));
+}
+
+.fee-sum {
+  display: flex;
+  align-items: baseline;
+  gap: 10rpx;
+}
+
+.fee-sum-lbl {
+  font-size: 24rpx;
+  color: $text-secondary;
+}
+
+.fee-sum-amount {
+  font-size: 36rpx;
+}
+
+.fee-pay {
+  padding: 18rpx 40rpx;
+  border-radius: 12rpx;
+  background: $owner-primary;
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.fee-pay.off {
+  background: #c7cdd4;
+}
+
+/* 故障报修 */
+.seg2 {
+  display: flex;
+  gap: 14rpx;
+}
+
+.seg2-item {
+  flex: 1;
+  height: 74rpx;
+  border-radius: 10rpx;
+  background: $bg-page;
+  border: 1rpx solid $border-color;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  color: $text-secondary;
+}
+
+.seg2-item.active {
+  background: $owner-primary-soft;
+  border-color: $owner-primary;
+  color: $owner-primary;
+  font-weight: 600;
+}
+
+.photo-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 20rpx;
+  flex-wrap: wrap;
+}
+
+.photo-thumb {
+  position: relative;
+  width: 132rpx;
+  height: 132rpx;
+  border-radius: 12rpx;
+  overflow: hidden;
+  border: 1rpx solid $border-color;
+}
+
+.photo-img {
+  width: 100%;
+  height: 100%;
+}
+
+.photo-del {
+  position: absolute;
+  top: 4rpx;
+  right: 4rpx;
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 50%;
+  background: rgba(24, 28, 32, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.photo-add {
+  width: 132rpx;
+  height: 132rpx;
+  border-radius: 12rpx;
+  border: 1rpx dashed #b8c0c8;
+  background: $bg-page;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+}
+
+.photo-text {
+  font-size: 22rpx;
+  color: $text-secondary;
+}
+
+.photo-tip {
+  font-size: 22rpx;
+  color: $text-muted;
+  flex: 1;
+}
+
+.submit-repair {
+  margin-top: 28rpx;
+  height: 84rpx;
+  border-radius: 12rpx;
+  background: $owner-primary;
+  color: #ffffff;
+  font-size: 29rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.repair-card {
+  margin-top: 0;
+  margin-bottom: 16rpx;
+}
+
+.r-type {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: $text-main;
+}
+
+.r-status {
+  font-size: 23rpx;
+  color: $owner-primary;
+  font-weight: 500;
+}
+
+.r-desc {
+  font-size: 25rpx;
+  color: $text-secondary;
+  margin-top: 10rpx;
+}
+
+.r-foot {
+  margin-top: 14rpx;
+  font-size: 22rpx;
+  color: $text-muted;
+}
+
+.r-arrow {
+  display: inline-flex;
+  align-items: center;
+  color: $text-secondary;
+}
+
+/* 弹层内样式 */
+.sheet-addr {
+  padding: 18rpx 22rpx;
+  border-radius: 12rpx;
+  background: $bg-page;
+  font-size: 27rpx;
+  color: $text-main;
+}
+
+.sheet-input {
+  height: 80rpx;
+  padding: 0 22rpx;
+  background: $bg-page;
+  border: 1rpx solid $border-color;
+  border-radius: 12rpx;
+  font-size: 27rpx;
+}
+
+.sheet-total {
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+}
+
+.sheet-total-lbl {
+  font-size: 24rpx;
+  color: $text-secondary;
+}
+
+.sheet-amount {
+  font-size: 36rpx;
+}
+
+.pay-btn {
+  padding: 18rpx 42rpx;
+  border-radius: 12rpx;
+  background: $owner-primary;
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.pay-btn.off {
+  background: #c7cdd4;
+}
+
+.pay-list {
+  border-bottom: 1rpx solid $border-light;
+}
+
+.pay-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 0;
+}
+
+.pay-item-name {
+  font-size: 27rpx;
+  font-weight: 500;
+}
+
+.pay-item-note {
+  font-size: 22rpx;
+  color: $text-muted;
+  margin-top: 4rpx;
+}
+
+.pay-item-amt {
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.pay-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid $border-light;
+}
+
+.pay-total-k {
+  font-size: 26rpx;
+  color: $text-secondary;
+}
+
+.pay-total-v {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: $status-danger;
+}
+
+.pay-meta {
+  margin-top: 12rpx;
+}
+
+.pay-meta-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10rpx 0;
+  font-size: 25rpx;
+}
+
+.pm-k {
+  color: $text-muted;
+}
+
+.pm-v {
+  color: $text-main;
+}

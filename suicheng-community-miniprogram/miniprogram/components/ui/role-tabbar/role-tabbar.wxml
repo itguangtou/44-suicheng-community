@@ -1,0 +1,18 @@
+<view class="role-bar role-{{role}}">
+  <view
+    class="role-item {{active === item.key ? 'active' : ''}}"
+    wx:for="{{tabs}}"
+    wx:key="key"
+    data-key="{{item.key}}"
+    data-url="{{item.url}}"
+    data-tab="{{item.isTab}}"
+    bindtap="onTap"
+  >
+    <t-icon
+      name="{{active === item.key ? item.activeIcon : item.icon}}"
+      size="40rpx"
+      color="{{active === item.key ? activeColor : '#6b7280'}}"
+    />
+    <text class="role-text">{{item.text}}</text>
+  </view>
+</view>

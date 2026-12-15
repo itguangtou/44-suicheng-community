@@ -1,0 +1,302 @@
+<view class="service-page">
+  <app-navbar title="社区服务" back="{{false}}" theme="light" />
+
+  <!-- 顶部 3 段切换 -->
+  <view class="tabs">
+    <view class="tab {{tab === 'homeService' ? 'active' : ''}}" data-tab="homeService" bindtap="switchTab">上门服务</view>
+    <view class="tab {{tab === 'fee' ? 'active' : ''}}" data-tab="fee" bindtap="switchTab">
+      <text>物业缴费</text>
+      <text class="dot" wx:if="{{unpaidTotal !== '0.00'}}" />
+    </view>
+    <view class="tab {{tab === 'repair' ? 'active' : ''}}" data-tab="repair" bindtap="switchTab">故障报修</view>
+  </view>
+
+  <!-- ============ Tab 1: 上门服务 ============ -->
+  <view wx:if="{{tab === 'homeService'}}">
+    <view class="hint">
+      <t-icon name="shield" size="30rpx" color="#0e8a5f" />
+      <text class="flex1">实名备案人员上门，明码标价，服务完成后确认结算。</text>
+    </view>
+
+    <view class="elder-entry" bindtap="goElder">
+      <view class="ee-left">
+        <view class="ee-ico">
+          <t-icon name="heart" size="40rpx" color="#1b6b56" />
+        </view>
+        <view class="flex1">
+          <view class="ee-title">
+            <text>居家养老服务</text>
+            <text class="ee-tag">补贴适用</text>
+          </view>
+          <view class="ee-sub">助餐 · 助洁 · 助浴 · 助医 · 健康监测</view>
+        </view>
+      </view>
+      <view class="ee-right">
+        <text class="ee-badge" wx:if="{{elderPending > 0}}">{{elderPending}}单待确认</text>
+        <text class="ee-go">进入</text>
+        <t-icon name="chevron-right" size="28rpx" color="#1b6b56" />
+      </view>
+    </view>
+
+    <view class="my-svc" bindtap="goServiceOrders">
+      <view class="ms-left">
+        <t-icon name="root-list" size="32rpx" color="#0e8a5f" />
+        <text>我的服务订单</text>
+      </view>
+      <view class="ms-right">
+        <text class="ms-badge" wx:if="{{pendingConfirm > 0}}">{{pendingConfirm}}单待确认</text>
+        <text class="ms-more">查看</text>
+        <t-icon name="chevron-right" size="26rpx" color="#8c959f" />
+      </view>
+    </view>
+
+    <view class="svc-card" wx:for="{{services}}" wx:key="id">
+      <view class="svc-head">
+        <view class="svc-ico">
+          <t-icon name="{{item.icon}}" size="38rpx" color="#0e8a5f" />
+        </view>
+        <view class="flex1">
+          <view class="svc-name">{{item.name}}</view>
+          <view class="svc-tagline">
+            <text class="tag tag-owner">{{item.tag}}</text>
+            <text class="svc-dur">{{item.dur}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="svc-desc">{{item.desc}}</view>
+      <view class="svc-foot">
+        <view>
+          <text class="price svc-price">{{item.priceText}}</text>
+          <text class="svc-sold">已服务 {{item.sold}} 户</text>
+        </view>
+        <view class="svc-btn" data-id="{{item.id}}" bindtap="book">立即预约</view>
+      </view>
+    </view>
+    <view class="tab-safe" />
+  </view>
+
+  <!-- ============ Tab 2: 物业缴费 ============ -->
+  <view wx:if="{{tab === 'fee'}}">
+    <view class="fee-hero">
+      <view class="fh-house">{{house.name}}</view>
+      <view class="fh-label">本期待缴总额（元）</view>
+      <view class="fh-amount tabular">¥ {{unpaidTotal}}</view>
+      <view class="fh-sub">{{bills.length}} 项费用 · 2026年10月账期</view>
+    </view>
+
+    <view class="card card-tight fee-list-card">
+      <view class="bill-head">
+        <view class="bill-all" bindtap="toggleAll">
+          <view class="c-check {{allChecked ? 'on' : ''}}">
+            <t-icon wx:if="{{allChecked}}" name="check" size="24rpx" color="#ffffff" />
+          </view>
+          <text class="bill-all-text">全选未缴账单</text>
+        </view>
+        <text class="bill-cycle">2026年10月</text>
+      </view>
+
+      <view class="bill-item" wx:for="{{bills}}" wx:key="id" data-id="{{item.id}}" bindtap="toggleBill">
+        <view class="c-check {{item.on ? 'on' : ''}} {{item.status === 'paid' ? 'paid' : ''}}">
+          <t-icon wx:if="{{item.on}}" name="check" size="24rpx" color="#ffffff" />
+        </view>
+        <view class="flex1">
+          <view class="bill-name">{{item.item}}</view>
+          <view class="bill-note">{{item.note}}</view>
+        </view>
+        <view class="bill-right">
+          <view class="bill-amount tabular">¥{{item.amount}}</view>
+          <view class="bill-status {{item.status}}">{{item.statusText}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="fee-tip">
+      <text>费用直缴物业账户，缴费成功后自动生成电子收据。</text>
+    </view>
+
+    <view class="link-row" bindtap="goFeeRecord">
+      <text>查看历史缴费与电子收据</text>
+      <t-icon name="chevron-right" size="28rpx" color="#8c959f" />
+    </view>
+
+    <view class="fee-bottom-safe" />
+
+    <view class="fee-bottom-bar">
+      <view class="fee-sum">
+        <text class="fee-sum-lbl">已选合计</text>
+        <text class="price fee-sum-amount">¥{{checkedTotal}}</text>
+      </view>
+      <view class="fee-pay {{checkedTotal === '0.00' ? 'off' : ''}}" bindtap="openPay">{{paying ? '支付中…' : '立即缴费'}}</view>
+    </view>
+  </view>
+
+  <!-- ============ Tab 3: 故障报修 ============ -->
+  <view wx:if="{{tab === 'repair'}}">
+    <view class="card">
+      <view class="form-label" style="margin-top: 0;">报修区域</view>
+      <view class="seg2">
+        <view class="seg2-item {{repairArea === 'indoor' ? 'active' : ''}}" data-area="indoor" bindtap="setArea">家庭室内报修</view>
+        <view class="seg2-item {{repairArea === 'public' ? 'active' : ''}}" data-area="public" bindtap="setArea">小区公共区域</view>
+      </view>
+
+      <view class="form-label">故障类型</view>
+      <view class="chips">
+        <view
+          class="chip {{repairType === item ? 'on' : ''}}"
+          wx:for="{{repairTypes}}"
+          wx:key="*this"
+          data-type="{{item}}"
+          bindtap="setType"
+        >{{item}}</view>
+      </view>
+
+      <view class="form-label">故障描述</view>
+      <textarea
+        class="form-textarea"
+        placeholder="请描述具体位置和故障情况，例如：主卧飘窗边缘渗水"
+        placeholder-class="ph"
+        maxlength="300"
+        value="{{repairDesc}}"
+        bindinput="onDesc"
+      />
+
+      <view class="form-label">期望上门时间</view>
+      <view class="chips">
+        <view
+          class="chip {{expectIndex === index ? 'on' : ''}}"
+          wx:for="{{expects}}"
+          wx:key="*this"
+          data-index="{{index}}"
+          bindtap="setExpect"
+        >{{item}}</view>
+      </view>
+
+      <view class="photo-row">
+        <view class="photo-thumb" wx:for="{{photoUrls}}" wx:key="*this">
+          <image class="photo-img" src="{{item}}" mode="aspectFill" />
+          <view class="photo-del" data-index="{{index}}" catchtap="removePhoto">
+            <t-icon name="close" size="20rpx" color="#ffffff" />
+          </view>
+        </view>
+        <view class="photo-add" wx:if="{{photoUrls.length < 3}}" bindtap="onPhoto">
+          <t-icon name="camera" size="40rpx" color="#59636e" />
+          <text class="photo-text">现场照片</text>
+        </view>
+        <view class="photo-tip" wx:if="{{photoUrls.length === 0}}">最多 3 张，便于师傅提前准备配件</view>
+      </view>
+
+      <view class="submit-repair" bindtap="submitRepair">提交报修申请</view>
+    </view>
+
+    <view class="section-head">
+      <view class="section-title">我的报修记录</view>
+      <view class="section-more">{{repairs.length}} 条</view>
+    </view>
+
+    <view class="card repair-card" wx:for="{{repairs}}" wx:key="id" data-id="{{item.id}}" bindtap="openRepair">
+      <view class="between">
+        <view class="r-type">{{item.areaText}} · {{item.type}}</view>
+        <view class="r-status">{{item.statusText}}</view>
+      </view>
+      <view class="r-desc ellipsis2">{{item.desc}}</view>
+      <view class="between r-foot">
+        <text class="r-time">{{item.createTime}}</text>
+        <view class="r-arrow">
+          <text>查看进度</text>
+          <t-icon name="chevron-right" size="24rpx" color="#59636e" />
+        </view>
+      </view>
+    </view>
+
+    <empty-state wx:if="{{repairs.length === 0}}" icon="tools" text="暂无报修记录" />
+    <view class="tab-safe" />
+  </view>
+
+  <!-- 预约弹层 -->
+  <view class="sheet-mask" wx:if="{{showBooking}}" bindtap="closeBooking" />
+  <view class="sheet-panel" wx:if="{{showBooking}}">
+    <view class="sheet-head">
+      <view>
+        <view class="sheet-title">{{current.name}}</view>
+        <view class="sheet-sub">上门服务 · {{current.dur}}</view>
+      </view>
+      <view class="sheet-close" bindtap="closeBooking">
+        <t-icon name="close" size="36rpx" color="#59636e" />
+      </view>
+    </view>
+
+    <view class="sheet-body">
+      <view class="form-label" style="margin-top: 0;">选择上门时段</view>
+      <view class="chips">
+        <view
+          class="chip {{slotIndex === index ? 'on' : ''}}"
+          wx:for="{{slots}}"
+          wx:key="*this"
+          data-index="{{index}}"
+          bindtap="chooseSlot"
+        >{{item}}</view>
+      </view>
+
+      <view class="form-label">服务地址</view>
+      <view class="sheet-addr">{{house.name}}</view>
+
+      <view class="form-label">服务备注</view>
+      <input class="form-input" placeholder="如：挂机空调2台，需带梯子（选填）" placeholder-class="ph" value="{{bookRemark}}" bindinput="onBookRemark" />
+
+      <view class="note-box">服务完成后经您确认再进入结算，如遇问题可申请返工或退款。</view>
+    </view>
+
+    <view class="sheet-foot">
+      <view class="sheet-total">
+        <text class="sheet-total-lbl">应付</text>
+        <text class="price sheet-amount">{{current.priceText}}</text>
+      </view>
+      <view class="pay-btn" bindtap="confirmBook">{{paying ? '处理中…' : '确认预约并支付'}}</view>
+    </view>
+  </view>
+
+  <!-- 确认缴费弹层 -->
+  <view class="sheet-mask" wx:if="{{showPay}}" bindtap="closePay" />
+  <view class="sheet-panel" wx:if="{{showPay}}">
+    <view class="sheet-head">
+      <view>
+        <view class="sheet-title">确认缴费</view>
+        <view class="sheet-sub">{{house.name}} · 2026年10月账期</view>
+      </view>
+      <view class="sheet-close" bindtap="closePay">
+        <t-icon name="close" size="36rpx" color="#59636e" />
+      </view>
+    </view>
+
+    <view class="sheet-body">
+      <view class="pay-list">
+        <view class="pay-item" wx:for="{{payList}}" wx:key="id">
+          <view class="flex1">
+            <view class="pay-item-name">{{item.item}}</view>
+            <view class="pay-item-note">{{item.note}}</view>
+          </view>
+          <text class="pay-item-amt tabular">¥{{item.amount}}</text>
+        </view>
+      </view>
+
+      <view class="pay-total-row">
+        <text class="pay-total-k">共 {{payList.length}} 项 · 合计</text>
+        <text class="pay-total-v tabular">¥{{checkedTotal}}</text>
+      </view>
+
+      <view class="pay-meta">
+        <view class="pay-meta-row"><text class="pm-k">收款方</text><text class="pm-v">建宁城投物业服务中心</text></view>
+        <view class="pay-meta-row"><text class="pm-k">支付方式</text><text class="pm-v">微信支付</text></view>
+        <view class="pay-meta-row"><text class="pm-k">电子收据</text><text class="pm-v">支付后自动生成</text></view>
+      </view>
+    </view>
+
+    <view class="sheet-foot">
+      <view class="sheet-total">
+        <text class="sheet-total-lbl">应付</text>
+        <text class="price sheet-amount">¥{{checkedTotal}}</text>
+      </view>
+      <view class="pay-btn {{payList.length === 0 ? 'off' : ''}}" bindtap="confirmPay">{{paying ? '支付中…' : '确认支付'}}</view>
+    </view>
+  </view>
+</view>

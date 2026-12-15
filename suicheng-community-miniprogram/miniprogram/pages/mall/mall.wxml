@@ -1,0 +1,71 @@
+<view class="mall">
+  <app-navbar title="社区商城" back="{{false}}" theme="light" />
+
+  <view class="search-wrap">
+    <view class="search">
+      <t-icon name="search" size="32rpx" color="#8c959f" />
+      <input
+        class="search-input"
+        placeholder="搜索商品名称，如 生菜、鸡蛋"
+        placeholder-class="ph"
+        value="{{keyword}}"
+        confirm-type="search"
+        bindinput="onSearch"
+      />
+      <view class="search-clear" wx:if="{{keyword}}" bindtap="clearSearch">
+        <t-icon name="close-circle-filled" size="32rpx" color="#9ca3af" />
+      </view>
+    </view>
+  </view>
+
+  <scroll-view class="cat-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}">
+    <view class="cat-row">
+      <view
+        class="cat-item {{activeCat === item ? 'active' : ''}}"
+        wx:for="{{cats}}"
+        wx:key="*this"
+        data-cat="{{item}}"
+        bindtap="onCat"
+      >{{item}}</view>
+    </view>
+  </scroll-view>
+
+  <view class="goods-grid" wx:if="{{list.length > 0}}">
+    <view class="g-card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="openGoods">
+      <view class="g-thumb">
+        <t-icon name="{{item.icon}}" size="60rpx" color="#0e8a5f" />
+        <view class="g-cat-label">{{item.cat}}</view>
+        <view class="g-merchant">{{item.merchant}}</view>
+      </view>
+      <view class="g-body">
+        <view class="g-name ellipsis2">{{item.name}}</view>
+        <view class="g-desc ellipsis">{{item.desc}}</view>
+        <view class="g-sales">月售 {{item.sales}}</view>
+        <view class="g-foot">
+          <view class="price g-price"><text class="price-sym">¥</text>{{item.price}}</view>
+          <view class="g-add" catchtap="onAdd" data-id="{{item.id}}">
+            <t-icon name="add" size="32rpx" color="#ffffff" />
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <empty-state wx:if="{{list.length === 0}}" icon="shop" text="该分类暂无在售商品" />
+
+  <view class="cart-bar" wx:if="{{cartCount > 0}}">
+    <view class="cart-left" bindtap="goCart">
+      <view class="cart-icon">
+        <t-icon name="cart" size="42rpx" color="#0e8a5f" />
+        <text class="cart-badge">{{cartCount}}</text>
+      </view>
+      <view class="cart-total">
+        <text class="cart-lbl">合计</text>
+        <text class="price cart-amount"><text class="price-sym">¥</text>{{cartTotal}}</text>
+      </view>
+    </view>
+    <view class="cart-go" bindtap="goCart">去结算</view>
+  </view>
+
+  <view class="tab-safe" />
+</view>
