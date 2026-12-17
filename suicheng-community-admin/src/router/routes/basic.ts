@@ -3,6 +3,12 @@ import Layout from '@/layout/index.vue'
 
 export const basicRoutes: RouteRecordRaw[] = [
   {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/login/index.vue'),
+    meta: { title: '管理员登录', hidden: true },
+  },
+  {
     path: '/',
     component: Layout,
     redirect: '/dashboard',
@@ -11,7 +17,7 @@ export const basicRoutes: RouteRecordRaw[] = [
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('@/views/dashboard/index.vue'),
-        meta: { title: '运营总览', group: '运营' },
+        meta: { title: '运营总览', group: '运营', icon: 'dashboard', order: 1 },
       },
     ],
   },

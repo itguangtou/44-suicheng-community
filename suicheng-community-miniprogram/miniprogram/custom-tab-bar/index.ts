@@ -1,6 +1,7 @@
 Component({
   data: {
     selected: 0,
+    hidden: false,
     list: [
       { pagePath: '/pages/index/index', text: '首页', icon: 'home', activeIcon: 'home-filled' },
       { pagePath: '/pages/mall/mall', text: '商城', icon: 'shop', activeIcon: 'shop-filled' },

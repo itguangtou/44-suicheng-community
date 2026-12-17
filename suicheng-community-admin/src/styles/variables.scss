@@ -1,4 +1,26 @@
-// 全局 SCSS 变量（后续按最终设计风格统一调色）
-$app-sidebar-width: 216px;
-$app-header-height: 64px;
-$app-radius: 12px;
+// 澄白政务商务风（Crisp White Enterprise）全局样式变量
+$brand-primary: #0e8a5f;
+$brand-primary-hover: #0a6f4c;
+$brand-soft: #eef8f4;
+
+$bg-page: #f7f8fa;
+$bg-surface: #ffffff;
+$bg-subtle: #fafafb;
+
+$border-base: #e5e7eb;
+$border-light: #eef0f3;
+
+$text-main: #111827;
+$text-secondary: #4b5563;
+$text-muted: #8c959f;
+
+$status-success: #0e8a5f;
+$status-warning: #d97706;
+$status-danger: #dc2626;
+$status-info: #1d4ed8;
+
+$app-sidebar-width: 224px;
+$app-sidebar-collapsed: 64px;
+$app-header-height: 56px;
+$app-footer-height: 40px;
+$app-radius: 8px;

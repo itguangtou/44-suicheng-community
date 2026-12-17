@@ -1,0 +1,20 @@
+import type { RouteRecordRaw } from 'vue-router'
+import Layout from '@/layout/index.vue'
+
+const repairRoutes: RouteRecordRaw[] = [
+  {
+    path: '/repair',
+    component: Layout,
+    redirect: '/repair/list',
+    children: [
+      {
+        path: 'list',
+        name: 'RepairList',
+        component: () => import('@/views/repair/list.vue'),
+        meta: { title: '工单调度', group: '工程服务', icon: 'wrench', badgeKey: 'repairs', order: 1 },
+      },
+    ],
+  },
+]
+
+export default repairRoutes

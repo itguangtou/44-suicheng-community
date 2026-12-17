@@ -1,1 +1,97 @@
-// Element Plus 样式覆盖占位
+// 澄白政务商务风 Element Plus 全局覆写（使用 html:root 提高优先级，避免被按需组件 Sass 的 :root 覆盖）
+html:root {
+  --el-color-primary: #0e8a5f;
+  --el-color-primary-light-3: #4bb08d;
+  --el-color-primary-light-5: #80c7ae;
+  --el-color-primary-light-7: #b3ddd0;
+  --el-color-primary-light-8: #cde9df;
+  --el-color-primary-light-9: #eef8f4;
+  --el-color-primary-dark-2: #0a6f4c;
+
+  --el-color-success: #0e8a5f;
+  --el-color-warning: #d97706;
+  --el-color-danger: #dc2626;
+  --el-color-info: #64748b;
+
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #f7f8fa;
+  --el-border-color: #e5e7eb;
+  --el-border-color-light: #eef0f3;
+  --el-border-color-lighter: #f3f4f6;
+  --el-text-color-primary: #111827;
+  --el-text-color-regular: #374151;
+  --el-text-color-secondary: #6b7280;
+  --el-text-color-placeholder: #9ca3af;
+  --el-border-radius-base: 6px;
+  --el-font-size-base: 13px;
+}
+
+.el-button--primary {
+  --el-button-bg-color: #0e8a5f;
+  --el-button-border-color: #0e8a5f;
+  --el-button-hover-bg-color: #0a6f4c;
+  --el-button-hover-border-color: #0a6f4c;
+  --el-button-active-bg-color: #085c3f;
+  --el-button-active-border-color: #085c3f;
+}
+
+body {
+  background-color: #f7f8fa;
+  color: #111827;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+// 统一极浅表头与白底表格线条
+.el-table {
+  --el-table-header-bg-color: #fafafb;
+  --el-table-header-text-color: #4b5563;
+  --el-table-row-hover-bg-color: #f8fafb;
+  --el-table-border-color: #eef0f3;
+  font-size: 13px;
+
+  th.el-table__cell {
+    font-weight: 600;
+    height: 42px;
+  }
+
+  td.el-table__cell {
+    padding: 10px 0;
+  }
+}
+
+// 统一弹窗纯白极简风格
+.el-dialog {
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 12px 32px rgba(17, 24, 39, 0.08);
+
+  .el-dialog__header {
+    padding: 16px 20px 14px;
+    margin-right: 0;
+    border-bottom: 1px solid #eef0f3;
+
+    .el-dialog__title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #111827;
+    }
+  }
+
+  .el-dialog__body {
+    padding: 18px 20px;
+  }
+
+  .el-dialog__footer {
+    padding: 12px 20px 16px;
+    border-top: 1px solid #eef0f3;
+  }
+}
+
+.el-pagination {
+  --el-pagination-font-size: 13px;
+}

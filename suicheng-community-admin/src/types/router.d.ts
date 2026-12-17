@@ -7,5 +7,7 @@ declare module 'vue-router' {
     auth?: string[]
     hidden?: boolean
     group?: string
+    badgeKey?: 'verify' | 'repairs' | 'merchants' | 'goods' | 'orders' | 'settlement' | 'elderHealth'
+    order?: number
   }
 }
