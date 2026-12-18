@@ -11,6 +11,10 @@
 *.log
 /logs/
 
+# User uploads
+/uploads/*
+!/uploads/.gitkeep
+
 # Dependencies & Build outputs
 node_modules/
 dist/

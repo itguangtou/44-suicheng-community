@@ -32,9 +32,15 @@ import type {
 export const INITIAL_USER: UserProfile = {
   id: 'u1001',
   ownerId: 'ow1001',
+  communityId: 1,
+  communityName: '荷香东苑',
   name: '张先生',
+  realName: '张先生',
   phone: '138****8888',
+  address: '荷香东苑 3栋2单元501室',
   avatarText: '张',
+  agreedTerms: true,
+  profileCompleted: true,
   verified: true,
   role: 'owner',
   points: 1280,
@@ -208,7 +214,7 @@ export const NOTICES: NoticeItem[] = [
     read: 512,
     total: 620,
     content:
-      '各位业主：\n10月物业费账单已出账，可在「绥城生活」小程序—服务—物业缴费中查看并在线缴纳。\n\n本期住宅物业费按建筑面积2.00元/㎡计收，车位管理费50元/月，电梯公摊按面积分摊。请于11月30日前完成缴纳。\n\n荷香东苑物业服务中心',
+      '各位业主：\n10月物业费账单已出账，可在「绥城智慧社区」小程序—服务—物业缴费中查看并在线缴纳。\n\n本期住宅物业费按建筑面积2.00元/㎡计收，车位管理费50元/月，电梯公摊按面积分摊。请于11月30日前完成缴纳。\n\n荷香东苑物业服务中心',
   },
   {
     id: 'n3',
@@ -817,7 +823,7 @@ export const CHARGING_PLATFORMS: ChargingPlatform[] = [
   { key: 'teld', name: '特来电', short: '特', org: '特锐德', color: '#0284c7', appId: '', path: '', tip: '夜间谷电价格较低，适合慢充过夜' },
   { key: 'ykc', name: '云快充', short: '云', org: '云快充', color: '#2563eb', appId: '', path: '', tip: '接入多品牌直流快充桩' },
   { key: 'kuaidian', name: '快电', short: '快', org: '能链', color: '#c2410c', appId: '', path: '', tip: '聚合周边站点，支持比价查询' },
-  { key: 'suicheng', name: '自营扫码', short: '自', org: '城投自营', color: '#0e8a5f', appId: '', path: '', tip: '城投物业自营充电桩，站内扫码启停' },
+  { key: 'suicheng', name: '自营扫码', short: '自', org: '城投自营', color: '#1677ff', appId: '', path: '', tip: '城投物业自营充电桩，站内扫码启停' },
 ]
 
 export const CHARGING_STATIONS: ChargingStation[] = [

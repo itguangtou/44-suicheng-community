@@ -6,7 +6,7 @@
     <view class="lg-icon">
       <t-icon name="store" size="56rpx" color="#b45309" />
     </view>
-    <view class="lg-title">绥城生活 · 商户工作台</view>
+    <view class="lg-title">绥城智慧社区 · 商户工作台</view>
     <view class="lg-desc">商户入驻申请经物业审核通过后开通接单权限</view>
   </view>
 

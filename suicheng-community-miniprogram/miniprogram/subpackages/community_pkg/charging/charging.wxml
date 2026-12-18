@@ -30,7 +30,7 @@
   <!-- 2. 最近站点 -->
   <view class="card chg-near" bindtap="openNearest">
     <view class="chg-near-ico">
-      <t-icon name="location" size="36rpx" color="#0e8a5f" />
+      <t-icon name="location" size="36rpx" color="#1677ff" />
     </view>
     <view class="flex1">
       <view class="chg-near-name">距小区最近：{{nearest.name}}</view>
@@ -38,7 +38,7 @@
     </view>
     <view class="chg-near-go row">
       <text>详情</text>
-      <t-icon name="chevron-right" size="28rpx" color="#0e8a5f" />
+      <t-icon name="chevron-right" size="28rpx" color="#1677ff" />
     </view>
   </view>
 
@@ -148,7 +148,7 @@
     </view>
 
     <view class="js-way" bindtap="openMini">
-      <t-icon name="battery-charging" size="38rpx" color="#0e8a5f" />
+      <t-icon name="battery-charging" size="38rpx" color="#1677ff" />
       <view class="flex1">
         <view class="js-way-t">打开「{{jumpPlat.name}}」小程序</view>
         <view class="js-way-s">跳转到对应平台查看实时桩位并扫码启动充电</view>
@@ -157,7 +157,7 @@
     </view>
 
     <view class="js-way" bindtap="copyStation">
-      <t-icon name="search" size="36rpx" color="#0e8a5f" />
+      <t-icon name="search" size="36rpx" color="#1677ff" />
       <view class="flex1">
         <view class="js-way-t">复制站点名称去平台搜索</view>
         <view class="js-way-s">可直接复制站点名称在充电小程序内检索</view>

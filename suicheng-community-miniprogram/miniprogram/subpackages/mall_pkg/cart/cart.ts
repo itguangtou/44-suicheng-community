@@ -1,4 +1,6 @@
+import { authApi } from '../../../api/modules/auth'
 import { communityStore, yuan } from '../../../store/communityStore'
+import { userStore } from '../../../store/userStore'
 import { navigateTo, redirectTo, switchTab } from '../../../utils/router'
 
 interface CartViewItem {
@@ -30,6 +32,7 @@ Page({
     address: '',
     userName: '',
     userPhone: '',
+    roleBadgeText: '未登录',
     hasDiscount: false,
     paying: false,
   },
@@ -49,7 +52,6 @@ Page({
   },
 
   refresh() {
-    const s = communityStore.data
     const mainHouse = communityStore.mainHouse()
     const items: CartViewItem[] = communityStore.cartDetailed().map((i) => ({
       goodsId: i.goodsId,
@@ -64,11 +66,16 @@ Page({
       amount: yuan(i.amount),
       merchantId: i.merchantId,
     }))
+    const realUser = userStore.isLoggedIn && userStore.userInfo ? userStore.userInfo : null
+    const roleBadgeText = realUser
+      ? (realUser.roleLabel || (realUser.verified ? '已认证业主' : '未认证用户'))
+      : '未登录'
     this.setData({
       items,
-      address: mainHouse ? mainHouse.name : '荷香东苑',
-      userName: s.user.name,
-      userPhone: s.user.phone,
+      address: realUser?.address || (mainHouse ? mainHouse.name : userStore.communityName || '荷香东苑'),
+      userName: realUser ? realUser.name : '请先微信登录',
+      userPhone: realUser ? realUser.phone : '',
+      roleBadgeText,
     })
     this.calc()
   },
@@ -158,10 +165,46 @@ Page({
     this.setData({ remark: e.detail.value })
   },
 
-  pay() {
+  onAddress(e: WechatMiniprogram.Input) {
+    this.setData({ address: e.detail.value })
+  },
+
+  onPhone(e: WechatMiniprogram.Input) {
+    this.setData({ userPhone: e.detail.value })
+  },
+
+  async onGetPhone(e: WechatMiniprogram.ButtonGetPhoneNumber) {
+    if (!e.detail.code) return
+    try {
+      const user = await authApi.bindWxPhone(e.detail.code)
+      this.setData({ userPhone: user.phone || '' })
+      wx.showToast({ title: '手机号已授权', icon: 'success' })
+    } catch {
+      // request 层已提示
+    }
+  },
+
+  async pay() {
     if (this.data.paying) return
     const checked = communityStore.cartDetailed().filter((i) => i.checked)
     if (!checked.length) return
+    const addr = this.data.address.trim()
+    const phone = this.data.userPhone.trim()
+    if (this.data.deliveryType === 'delivery' && !addr) {
+      wx.showToast({ title: '请填写收货地址', icon: 'none' })
+      return
+    }
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      wx.showToast({ title: '请授权或填写11位联系电话', icon: 'none' })
+      return
+    }
+    if (userStore.isLoggedIn && (phone !== (userStore.userInfo?.phone || '') || addr !== (userStore.userInfo?.address || ''))) {
+      try {
+        await authApi.updateProfile({ phone, address: addr || undefined })
+      } catch {
+        return
+      }
+    }
 
     this.setData({ paying: true })
     setTimeout(() => {

@@ -70,7 +70,7 @@
       <view class="t-sm strong">匿名提交</view>
       <view class="t-xs dim mt-6">开启后公开评价列表将隐藏您的房号和称呼</view>
     </view>
-    <switch checked="{{anonymous}}" color="#0e8a5f" bindchange="toggleAnon" />
+    <switch checked="{{anonymous}}" color="#1677ff" bindchange="toggleAnon" />
   </view>
 
   <!-- 6. 底部提交栏 -->

@@ -13,7 +13,7 @@ Component({
   properties: {
     title: {
       type: String,
-      value: '绥城生活',
+      value: '绥城智慧社区',
     },
     back: {
       type: Boolean,

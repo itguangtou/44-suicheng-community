@@ -88,7 +88,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: this.data.goods ? this.data.goods.name : '绥城生活',
+      title: this.data.goods ? this.data.goods.name : '绥城智慧社区',
       path: `/subpackages/mall_pkg/goods/goods?id=${this.goodsId}`,
     }
   },

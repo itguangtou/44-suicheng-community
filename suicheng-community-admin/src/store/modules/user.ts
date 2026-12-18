@@ -8,12 +8,14 @@ export interface AdminUserInfo {
   role: RoleType
   roleLabel: string
   phone?: string
+  permKeys?: string[]
 }
 
 export const useUserStore = defineStore('user', {
   state: () => ({
     token: '',
     userInfo: null as AdminUserInfo | null,
+    permKeys: [] as string[],
   }),
   getters: {
     isLoggedIn: (state) => Boolean(state.token),
@@ -26,9 +28,13 @@ export const useUserStore = defineStore('user', {
     setUserInfo(info: AdminUserInfo) {
       this.userInfo = info
     },
+    setPermKeys(permKeys: string[]) {
+      this.permKeys = permKeys
+    },
     logout() {
       this.token = ''
       this.userInfo = null
+      this.permKeys = []
     },
   },
   persist: {

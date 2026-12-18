@@ -10,7 +10,7 @@
     <t-icon
       name="{{selected === index ? item.activeIcon : item.icon}}"
       size="42rpx"
-      color="{{selected === index ? '#0e8a5f' : '#59636e'}}"
+      color="{{selected === index ? '#1677ff' : '#59636e'}}"
     />
     <text class="tab-text">{{item.text}}</text>
   </view>

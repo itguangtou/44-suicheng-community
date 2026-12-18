@@ -188,11 +188,20 @@ textarea {
 }
 
 .bottom-safe {
-  height: calc(136rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(144rpx + env(safe-area-inset-bottom));
 }
 
 .tab-safe {
   height: calc(116rpx + env(safe-area-inset-bottom));
+}
+
+.a-page.tab-safe,
+.m-page.tab-safe,
+.s-page.tab-safe,
+.g-page.tab-safe,
+.rv-page.tab-safe {
+  height: auto;
+  padding-bottom: calc(136rpx + env(safe-area-inset-bottom));
 }
 
 .ph {

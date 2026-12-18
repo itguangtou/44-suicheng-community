@@ -14,7 +14,7 @@
   <!-- ============ Tab 1: 上门服务 ============ -->
   <view wx:if="{{tab === 'homeService'}}">
     <view class="hint">
-      <t-icon name="shield" size="30rpx" color="#0e8a5f" />
+      <t-icon name="shield" size="30rpx" color="#1677ff" />
       <text class="flex1">实名备案人员上门，明码标价，服务完成后确认结算。</text>
     </view>
 
@@ -38,7 +38,7 @@
 
     <view class="my-svc" bindtap="goServiceOrders">
       <view class="ms-left">
-        <t-icon name="root-list" size="32rpx" color="#0e8a5f" />
+        <t-icon name="root-list" size="32rpx" color="#1677ff" />
         <text>我的服务订单</text>
       </view>
       <view class="ms-right">

@@ -1,13 +1,23 @@
-export type UserRole = 'owner' | 'merchant' | 'admin'
+export type UserRole = 'guest' | 'owner' | 'merchant' | 'property' | 'admin'
 
 export interface UserProfile {
   id: string
-  ownerId: string
+  ownerId?: string
+  communityId: number | string
+  communityName: string
   name: string
+  realName?: string
+  idCardMasked?: string
   phone: string
+  address?: string
   avatarText: string
+  avatarUrl?: string
+  agreedTerms?: boolean
+  profileCompleted?: boolean
   verified: boolean
   role: UserRole
+  roleLabel?: string
+  currentHouseId?: number | string
   points: number
 }
 

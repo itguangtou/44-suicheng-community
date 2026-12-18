@@ -1,17 +1,17 @@
 <view class="home">
-  <app-navbar title="绥城生活" back="{{false}}" theme="owner" />
+  <app-navbar title="绥城智慧社区" back="{{false}}" theme="owner" />
 
   <!-- 顶部主题区：房屋切换 + 认证状态 + 物业入口 + 购物车 -->
   <view class="hero">
     <view class="hero-row">
-      <view class="flex1" bindtap="goHouse">
+      <view class="flex1" bindtap="onHeaderTap">
         <view class="hero-house">
           <t-icon name="location" size="30rpx" color="#ffffff" />
-          <text class="hero-house-text ellipsis">{{house.name}}</text>
-          <text class="hero-switch">切换</text>
+          <text class="hero-house-text ellipsis">{{houseTitle}}</text>
+          <text class="hero-switch">{{isLoggedIn ? '切换' : '登录'}}</text>
         </view>
         <view class="hero-meta">
-          <text class="hero-badge">已认证业主</text>
+          <text class="hero-badge">{{roleBadgeText}}</text>
           <text class="hero-sub">城投物业服务中心</text>
         </view>
       </view>
@@ -20,7 +20,7 @@
         <text class="hero-action-txt">物业</text>
       </view>
       <view class="hero-cart" bindtap="goCart">
-        <t-icon name="cart" size="36rpx" color="#ffffff" />
+        <image class="hero-cart-img" src="/assets/icons/cart_white.png" mode="aspectFit" />
         <text class="hero-cart-badge" wx:if="{{cartCount > 0}}">{{cartCount}}</text>
       </view>
     </view>
@@ -39,7 +39,7 @@
       <text>{{feeCount}} 笔待缴账单 · 2026年10月</text>
       <view class="fee-foot-arrow">
         <text>缴费明细</text>
-        <t-icon name="chevron-right" size="26rpx" color="#59636e" />
+        <t-icon name="chevron-right" size="26rpx" color="#1677ff" />
       </view>
     </view>
   </view>
@@ -62,14 +62,35 @@
     </view>
   </view>
 
-  <!-- 活动横幅 -->
-  <view class="banner" bindtap="goMall">
-    <view class="banner-left">
-      <view class="banner-title">社区便民采购 · 满50减10</view>
-      <view class="banner-sub">生鲜直供 · 厨房熟食 · 30分钟送达</view>
-      <view class="banner-btn">进入商城</view>
+  <!-- 功能活动轮播横幅 -->
+  <view class="banner-wrap">
+    <swiper
+      class="banner-swiper"
+      autoplay="{{true}}"
+      circular="{{true}}"
+      interval="{{4200}}"
+      duration="{{400}}"
+      bindchange="onBannerChange"
+    >
+      <swiper-item wx:for="{{banners}}" wx:key="id">
+        <view class="banner banner-{{item.theme}}" data-action="{{item.action}}" bindtap="onBannerTap">
+          <view class="banner-left">
+            <view class="banner-title ellipsis">{{item.title}}</view>
+            <view class="banner-sub ellipsis">{{item.sub}}</view>
+            <view class="banner-btn">{{item.btnText}} ›</view>
+          </view>
+          <image wx:if="{{item.isIllust}}" class="banner-illust" src="{{item.cover}}" mode="aspectFit" />
+          <image wx:else class="banner-img" src="{{item.cover}}" mode="aspectFill" />
+        </view>
+      </swiper-item>
+    </swiper>
+    <view class="banner-dots">
+      <view
+        class="banner-dot {{bannerIndex === index ? 'active' : ''}}"
+        wx:for="{{banners}}"
+        wx:key="id"
+      />
     </view>
-    <image class="banner-img" src="/assets/images/banner_market.jpg" mode="aspectFill" />
   </view>
 
   <!-- 推荐商品 -->
@@ -87,11 +108,13 @@
           <image class="goods-img" src="{{item.cover}}" mode="aspectFill" />
           <text class="goods-cat">{{item.cat}}</text>
         </view>
-        <view class="goods-name ellipsis">{{item.name}}</view>
-        <view class="goods-desc ellipsis">{{item.desc}}</view>
-        <view class="goods-price">
-          <text class="price"><text class="price-sym">¥</text>{{item.price}}</text>
-          <text class="goods-unit">/{{item.unit}}</text>
+        <view class="goods-body">
+          <view class="goods-name ellipsis">{{item.name}}</view>
+          <view class="goods-desc ellipsis">{{item.desc}}</view>
+          <view class="goods-price">
+            <text class="price"><text class="price-sym">¥</text>{{item.price}}</text>
+            <text class="goods-unit">/{{item.unit}}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -111,11 +134,13 @@
         <image class="service-cover" src="{{item.cover}}" mode="aspectFill" />
         <view class="service-tag">{{item.tag}}</view>
       </view>
-      <view class="service-name ellipsis">{{item.name}}</view>
-      <view class="service-desc ellipsis2">{{item.desc}}</view>
-      <view class="service-foot">
-        <text class="price service-price">{{item.price}}</text>
-        <text class="service-sold">已服务 {{item.sold}} 户</text>
+      <view class="service-body">
+        <view class="service-name ellipsis">{{item.name}}</view>
+        <view class="service-desc ellipsis2">{{item.desc}}</view>
+        <view class="service-foot">
+          <text class="price service-price">{{item.price}}</text>
+          <text class="service-sold">已服务 {{item.sold}} 户</text>
+        </view>
       </view>
     </view>
   </view>
@@ -125,4 +150,11 @@
   </view>
 
   <view class="tab-safe" />
+
+  <onboarding-modal
+    visible="{{showAuthModal}}"
+    communityName="{{communityName}}"
+    bind:completed="onProfileCompleted"
+    bind:close="onAuthClose"
+  />
 </view>

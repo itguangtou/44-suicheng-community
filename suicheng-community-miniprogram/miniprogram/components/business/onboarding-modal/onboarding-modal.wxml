@@ -1,0 +1,73 @@
+<view class="ob-mask" wx:if="{{visible}}" bindtap="onClose" catchtouchmove="noop">
+  <view class="ob-sheet" catchtap="noop">
+    <!-- 左上角小程序品牌头部 -->
+    <view class="ob-head">
+      <view class="ob-brand">
+        <view class="ob-brand-logo">
+          <t-icon name="home" size="30rpx" color="#ffffff" />
+        </view>
+        <view class="ob-head-text">
+          <view class="ob-title">绥城智慧社区</view>
+          <view class="ob-sub">申请获取您的头像与昵称（{{communityName}}）</view>
+        </view>
+      </view>
+      <view class="ob-close" bindtap="onClose">
+        <t-icon name="close" size="34rpx" color="#8c959f" />
+      </view>
+    </view>
+
+    <!-- 头像与昵称两行列表 -->
+    <view class="ob-list">
+      <view class="ob-row">
+        <text class="ob-row-label">头像</text>
+        <button class="ob-avatar-picker" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+          <view class="ob-avatar-wrap">
+            <image wx:if="{{avatarUrl}}" class="ob-avatar-img" src="{{avatarUrl}}" mode="aspectFill" />
+            <view wx:else class="ob-avatar-fallback">
+              <t-icon name="user" size="38rpx" color="#1677ff" />
+            </view>
+          </view>
+          <view class="ob-avatar-action">
+            <text class="ob-avatar-hint">{{avatarUrl ? '更换' : '点击选择'}}</text>
+            <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+          </view>
+        </button>
+      </view>
+
+      <view class="ob-row">
+        <text class="ob-row-label">昵称</text>
+        <input
+          class="ob-nick-input"
+          type="nickname"
+          value="{{nickname}}"
+          maxlength="20"
+          bindinput="onNickInput"
+          bindchange="onNickInput"
+          placeholder="请输入或选择微信昵称"
+          placeholder-class="ph"
+        />
+      </view>
+    </view>
+
+    <!-- 隐私政策勾选 -->
+    <view class="ob-agree" bindtap="toggleAgree">
+      <view class="ob-check {{agreedTerms ? 'checked' : ''}}">
+        <t-icon wx:if="{{agreedTerms}}" name="check" size="22rpx" color="#ffffff" />
+      </view>
+      <view class="ob-agree-text">
+        我已阅读并同意
+        <text class="ob-link" catchtap="showTerms">《用户服务协议》</text>
+        与
+        <text class="ob-link" catchtap="showPrivacy">《隐私政策》</text>
+      </view>
+    </view>
+
+    <!-- 底部左右双按钮 -->
+    <view class="ob-foot">
+      <view class="ob-btn ob-btn-cancel" bindtap="onClose">暂不登录</view>
+      <view class="ob-btn ob-btn-confirm {{submitting ? 'disabled' : ''}}" bindtap="submit">
+        {{submitting ? '登录中…' : '确认登录'}}
+      </view>
+    </view>
+  </view>
+</view>

@@ -35,7 +35,7 @@
     <view class="between">
       <view class="row rp-worker-wrap">
         <view class="rp-worker-icon">
-          <t-icon name="tools" size="36rpx" color="#0e8a5f" />
+          <t-icon name="tools" size="36rpx" color="#1677ff" />
         </view>
         <view>
           <view class="rp-worker">{{repair.worker}}</view>

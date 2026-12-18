@@ -20,7 +20,7 @@
         <view class="fr-money tabular">¥{{item.amount}}</view>
         <view class="fr-receipt row">
           <text>电子收据</text>
-          <t-icon name="chevron-right" size="24rpx" color="#0e8a5f" />
+          <t-icon name="chevron-right" size="24rpx" color="#1677ff" />
         </view>
       </view>
     </view>
@@ -36,7 +36,7 @@
   <!-- 3. 电子发票申请 -->
   <view class="card invoice" bindtap="applyInvoice">
     <view class="invoice-icon">
-      <t-icon name="bill" size="40rpx" color="#0e8a5f" />
+      <t-icon name="bill" size="40rpx" color="#1677ff" />
     </view>
     <view class="flex1">
       <view class="invoice-title">需要报销？可申请电子发票</view>

@@ -46,15 +46,15 @@
   <view class="card promise">
     <view class="promise-title">服务保障</view>
     <view class="promise-item">
-      <t-icon name="check-circle" size="26rpx" color="#0e8a5f" />
+      <t-icon name="check-circle" size="26rpx" color="#1677ff" />
       <text>入驻商家由物业实地核验资质，邻里消费可追溯</text>
     </view>
     <view class="promise-item">
-      <t-icon name="check-circle" size="26rpx" color="#0e8a5f" />
+      <t-icon name="check-circle" size="26rpx" color="#1677ff" />
       <text>生鲜熟食签收后 2 小时内如遇品质问题支持申请退款</text>
     </view>
     <view class="promise-item">
-      <t-icon name="check-circle" size="26rpx" color="#0e8a5f" />
+      <t-icon name="check-circle" size="26rpx" color="#1677ff" />
       <text>支持小区专人配送上门或到店自提，售后物业协助协调</text>
     </view>
   </view>
@@ -92,7 +92,7 @@
   <!-- 6. 底部购买栏 -->
   <view class="bottom-bar">
     <view class="bar-cart" bindtap="goCart">
-      <t-icon name="cart" size="42rpx" color="#111827" />
+      <image class="bar-cart-img" src="/assets/icons/cart_dark.png" mode="aspectFit" />
       <text class="bar-cart-label">购物车</text>
       <text class="bar-cart-badge tabular" wx:if="{{cartCount > 0}}">{{cartCount}}</text>
     </view>

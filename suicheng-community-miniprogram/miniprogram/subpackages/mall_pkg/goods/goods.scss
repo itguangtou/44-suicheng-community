@@ -7,7 +7,7 @@
 .hero {
   position: relative;
   height: 500rpx;
-  background: #eef6f2;
+  background: $owner-soft;
   border-bottom: 1rpx solid $border;
   overflow: hidden;
 }
@@ -172,6 +172,12 @@
   padding-right: 12rpx;
 }
 
+.bar-cart-img {
+  width: 44rpx;
+  height: 44rpx;
+  display: block;
+}
+
 .bar-cart-label {
   font-size: 20rpx;
   color: $text-secondary;
@@ -213,7 +219,7 @@
 .bar-btn-ghost {
   background: $owner-soft;
   color: $owner;
-  border: 1rpx solid rgba(14, 138, 95, 0.25);
+  border: 1rpx solid rgba(22, 119, 255, 0.25);
 }
 
 .bar-btn-main {

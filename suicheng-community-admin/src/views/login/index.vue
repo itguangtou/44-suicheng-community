@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { authApi } from '@/api/modules/auth'
 import loginBg from '@/assets/images/login-bg.jpg'
 import AppIcon from '@/components/common/AppIcon.vue'
 import { RoleEnum, type RoleType } from '@/enums/roleEnum'
@@ -15,7 +16,7 @@ const remember = ref(true)
 
 const form = reactive({
   username: 'admin',
-  password: '******',
+  password: '',
   role: RoleEnum.MANAGER as RoleType,
 })
 
@@ -41,20 +42,26 @@ async function handleLogin() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
   loading.value = true
-  setTimeout(() => {
-    const matched = DEMO_ACCOUNTS.find((a) => a.username === form.username.trim()) || DEMO_ACCOUNTS[0]
-    userStore.setToken(`sc_token_${Date.now()}`)
-    userStore.setUserInfo({
-      id: matched.username,
-      name: matched.name,
-      role: matched.role,
-      roleLabel: matched.label,
-      phone: matched.phone,
+  try {
+    const res = await authApi.adminLogin({
+      username: form.username.trim(),
+      password: form.password,
     })
-    loading.value = false
-    ElMessage.success(`欢迎回来，${matched.name}（${matched.label}）`)
+    userStore.setToken(res.token)
+    userStore.setUserInfo({
+      id: String(res.sysUser.id),
+      name: res.sysUser.realName,
+      role: res.sysUser.roleCode,
+      roleLabel: res.sysUser.roleLabel,
+      phone: res.sysUser.phone,
+      permKeys: res.permKeys,
+    })
+    userStore.setPermKeys(res.permKeys || [])
+    ElMessage.success(`欢迎回来，${res.sysUser.realName}（${res.sysUser.roleLabel}）`)
     router.replace('/dashboard')
-  }, 260)
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 

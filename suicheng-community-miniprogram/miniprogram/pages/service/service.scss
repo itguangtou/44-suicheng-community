@@ -47,7 +47,7 @@
   padding: 18rpx 20rpx;
   border-radius: 12rpx;
   background: $owner-primary-soft;
-  border: 1rpx solid #cde6db;
+  border: 1rpx solid #c5dfff;
   display: flex;
   align-items: center;
   gap: 12rpx;
@@ -260,7 +260,7 @@
 
 /* 物业缴费 */
 .fee-hero {
-  background: $owner-primary;
+  background: $owner-gradient;
   color: #ffffff;
   padding: 28rpx 28rpx 72rpx;
 }

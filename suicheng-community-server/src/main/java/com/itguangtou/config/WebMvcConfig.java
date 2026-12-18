@@ -5,10 +5,13 @@ import com.itguangtou.interceptor.LogInterceptor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.nio.file.Path;
+
 /**
- * Web MVC 拦截器配置
+ * Web MVC 拦截器与本地静态资源配置
  */
 @Configuration
 @RequiredArgsConstructor
@@ -16,10 +19,28 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     private final LogInterceptor logInterceptor;
     private final AuthInterceptor authInterceptor;
+    private final FileProperties fileProperties;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(logInterceptor).addPathPatterns("/**");
-        registry.addInterceptor(authInterceptor).addPathPatterns("/**");
+        registry.addInterceptor(authInterceptor)
+                .addPathPatterns("/**")
+                .excludePathPatterns(
+                        "/auth/wx-login",
+                        "/auth/admin-login",
+                        "/uploads/**",
+                        "/error"
+                );
+    }
+
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        Path uploadPath = fileProperties.resolveUploadPath();
+        String location = uploadPath.toUri().toString();
+        if (!location.endsWith("/")) {
+            location = location + "/";
+        }
+        registry.addResourceHandler("/uploads/**").addResourceLocations(location);
     }
 }

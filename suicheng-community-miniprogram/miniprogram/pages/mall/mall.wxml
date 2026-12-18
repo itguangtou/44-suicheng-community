@@ -56,7 +56,7 @@
   <view class="cart-bar" wx:if="{{cartCount > 0}}">
     <view class="cart-left" bindtap="goCart">
       <view class="cart-icon">
-        <t-icon name="cart" size="42rpx" color="#0e8a5f" />
+        <image class="cart-img" src="/assets/icons/cart_primary.png" mode="aspectFit" />
         <text class="cart-badge">{{cartCount}}</text>
       </view>
       <view class="cart-total">
