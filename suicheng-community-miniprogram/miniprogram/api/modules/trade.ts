@@ -1,0 +1,48 @@
+import { request, resolveMediaUrl } from '../request'
+
+export interface TradeOrder {
+  id: string
+  tradeId: string
+  shop: string
+  shopId: string
+  reviewed: boolean
+  state: string
+  created: string
+  expires: string
+  deadline: string
+  amount: number
+  total: number
+  fee: number
+  delivery: string
+  address: string
+  recipient: string
+  phone: string
+  remark: string
+  lines: { id: string; name: string; cover: string; price: number; qty: number }[]
+  events: { text: string; time: string }[]
+}
+export const labels: Record<string,string> = {
+  unpaid: '待付款', pending: '待接单', accepted: '已接单', delivering: '备货配送中', delivered: '待确认',
+  completed: '已完成', closed: '已关闭', refunding: '申请售后', arbitrating: '物业仲裁中',
+  refund_pending: '待原路退款', refunded: '已退款',
+}
+export const groupOf = (state: string, reviewed = false) => {
+  if (reviewed) return state
+  if (['accepted','delivering','delivered'].includes(state)) return 'serving'
+  if (['refunding','arbitrating','refund_pending','refunded'].includes(state)) return 'aftersale'
+  return state === 'completed' ? 'review' : state
+}
+export const trade = {
+  async list(scope: 'mine' | 'shop', silent = false) {
+    const rows = await request<TradeOrder[]>({ url: '/trade/' + scope, silent })
+    return rows.map(o => ({
+      ...o, label: labels[o.state], amountText: (o.amount/100).toFixed(2),
+      totalText: (o.total/100).toFixed(2), feeText: (o.fee/100).toFixed(2),
+      lines: o.lines.map(l => ({ ...l, cover: resolveMediaUrl(l.cover), priceText: (l.price/100).toFixed(2) })),
+    }))
+  },
+  rule: () => request<{ shopId: string; fee: number } | null>({ url: '/trade/delivery' }),
+  checkout: (data: object) => request<string>({ url: '/trade/checkout', method: 'POST', data }),
+  act: (scope: 'mine' | 'shop', id: string, action: string, note: string) =>
+    request<void>({ url: '/trade/' + scope + '/' + id, method: 'POST', data: { action, note } }),
+}

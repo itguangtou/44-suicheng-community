@@ -1,0 +1,34 @@
+<app-navbar title="{{scope === 'mine' ? '合付订单详情' : '门店订单'}}" back="{{true}}" theme="light" fallbackUrl="/pages/profile/profile" />
+<view class="personal">
+  <view class="card empty link" wx:if="{{failed}}" bindtap="onShow">加载失败，点击重试</view>
+  <view class="card empty" wx:elif="{{!rows.length}}">{{busy ? '加载中…' : '暂无订单'}}</view>
+  <view class="card" wx:elif="{{scope === 'mine'}}">
+    <view class="heading">合计 ¥{{rows[0].totalText}}</view>
+    <view class="hint">订单号 {{rows[0].tradeId}}</view>
+    <view class="hint">{{rows[0].created}} · {{rows.length}} 家商户</view>
+    <view class="hint" wx:if="{{rows[0].state === 'unpaid'}}">付款截止 {{rows[0].expires}}。微信支付尚未开通，当前未扣款，超时自动关单。</view>
+  </view>
+  <view class="card" wx:for="{{rows}}" wx:key="id">
+    <view class="between"><text class="heading">{{item.shop}}</text><text class="badge">{{item.label}}</text></view>
+    <view class="hint">{{item.recipient}}　{{item.phone}}　{{item.delivery === 'pickup' ? '到店自提' : item.address}}</view>
+    <view wx:if="{{item.remark}}" class="hint">{{item.remark}}</view>
+    <view class="line" wx:for="{{item.lines}}" wx:for-item="line" wx:key="id">
+      <image style="width:88rpx;height:88rpx;border-radius:14rpx" src="{{line.cover}}" mode="aspectFill" />
+      <text class="flex1">{{line.name}} × {{line.qty}}</text>¥{{line.priceText}}
+    </view>
+    <view class="between line">配送费 ¥{{item.feeText}}<text>小计 ¥{{item.amountText}}</text></view>
+    <view class="hint" wx:for="{{item.events}}" wx:for-item="event" wx:key="index">{{event.time}}　{{event.text}}</view>
+    <view class="hint" wx:if="{{item.deadline}}">处理截止 {{item.deadline}}</view>
+    <view class="actions" wx:if="{{scope === 'mine'}}">
+      <navigator class="link" wx:if="{{item.state === 'completed' && !item.reviewed}}" url="/subpackages/mall_pkg/review/review?real=1&id={{item.id}}">去评价</navigator>
+      <text class="link" wx:if="{{item.state === 'delivering' || item.state === 'delivered'}}" bindtap="act" data-id="{{item.id}}" data-action="refund" data-label="申请售后">申请售后</text>
+      <text class="link" wx:if="{{item.state === 'delivered'}}" bindtap="act" data-id="{{item.id}}" data-action="confirm" data-label="确认收货">确认收货</text>
+    </view>
+    <view class="actions" wx:else>
+      <text class="link" wx:if="{{item.state === 'pending'}}" bindtap="act" data-id="{{item.id}}" data-action="accept" data-label="确认接单">接单</text>
+      <text class="link" wx:if="{{item.state === 'accepted'}}" bindtap="act" data-id="{{item.id}}" data-action="start" data-label="开始履约">开始履约</text>
+      <text class="link" wx:if="{{item.state === 'delivering'}}" bindtap="act" data-id="{{item.id}}" data-action="deliver" data-label="标记已交付">标记已交付</text>
+      <text class="link" wx:if="{{item.state === 'refunding'}}" bindtap="act" data-id="{{item.id}}" data-action="agree" data-label="同意退款">同意退款</text>
+    </view>
+  </view>
+</view>

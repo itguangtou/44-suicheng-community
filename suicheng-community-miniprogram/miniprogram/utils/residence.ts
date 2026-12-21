@@ -1,0 +1,11 @@
+import { houseApi } from '../api/modules/house'
+import { userStore } from '../store/userStore'
+
+export async function myResidence() {
+  const token = userStore.token
+  if (!token) return
+  const rows = await houseApi.listMyHouses()
+  if (token !== userStore.token) return
+  const main = rows.find(h => h.isMain) || rows[0]
+  return { main, count: rows.length }
+}

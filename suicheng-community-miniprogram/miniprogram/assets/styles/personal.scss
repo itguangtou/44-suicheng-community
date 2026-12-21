@@ -1,0 +1,12 @@
+.personal { padding: 8rpx 0 calc(64rpx + env(safe-area-inset-bottom)); font-size: 28rpx; color: #202b38; }
+.personal .heading { font-size: 32rpx; font-weight: 600; margin-bottom: 18rpx; }
+.personal .hint { color: #65758a; line-height: 1.65; font-size: 25rpx; margin: 14rpx 0; }
+.personal .line { display: flex; align-items: center; gap: 20rpx; padding: 24rpx 0; border-bottom: 1rpx solid #edf0f5; }
+.personal input { flex: 1; min-width: 0; font-size: 28rpx; height: 52rpx; }
+.personal .link { color: #156dd3; padding: 14rpx 0; }
+.personal .actions { display:flex; align-items:center; gap:30rpx; justify-content:flex-end; margin-top:10rpx; }
+.personal .danger { color: #c33838; }
+.personal .primary { background:#1677ff; color:white; font-size:30rpx; border-radius:20rpx; line-height:90rpx; margin:32rpx 24rpx 0; }
+.personal .primary[disabled] { opacity: .5; }
+.personal .badge { display:inline-block; background:#eaf4ff; color:#126ac7; font-size:23rpx; padding:4rpx 14rpx; border-radius:10rpx; margin-right:12rpx; }
+.personal .empty { text-align:center; padding:64rpx 28rpx; }

@@ -1,0 +1,134 @@
+<script setup lang="ts">
+import { computed, ref, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { http } from '@/utils/http'
+
+const props = defineProps<{ section: 'orders' | 'settlements' | 'reviews' }>()
+const titles = { orders: '合付订单与售后仲裁', settlements: '分账复核', reviews: '评价跟进' }
+const states: Record<string,string> = {
+  unpaid: '待付款', pending: '待接单', accepted: '已接单', delivering: '履约中', delivered: '待确认',
+  completed: '已完成', closed: '已关闭', refunding: '售后中', refund_pending: '待原路退款', arbitrating: '待仲裁', refunded: '已退款',
+}
+interface Row {
+  id: string
+  shop: string
+  orderId?: string
+  tradeId?: string
+  state?: string
+  stars?: number
+  content?: string
+}
+interface Shop { id: string | number; shop: string; status: string }
+const data = ref<Row[]>([])
+const shops = ref<Shop[]>([])
+const shop = ref('')
+const rule = ref({ rateBps: 0, thresholdFen: 0, feeIncluded: false })
+const query = ref('')
+const pending = ref(false)
+const page = ref(1)
+const form = ref(false)
+const url = '/operations/' + props.section
+const money = (n: number) => (n / 100).toFixed(2)
+const rows = computed(() => data.value.filter(r => {
+  if (![r.shop,r.orderId,r.tradeId,r.id,r.content].some(v => v?.includes(query.value.trim()))) return false
+  if (!pending.value) return true
+  return props.section === 'orders' ? r.state === 'arbitrating' : props.section === 'reviews' ? (r.stars || 0) <= 2 : r.state === 'pending'
+}))
+async function reload() {
+  data.value = await http.get<Row[]>(url)
+  if (props.section === 'settlements') {
+    const list = await http.get<Shop[]>('/operations/shops')
+    shops.value = list.filter(s => s.status === 'approved')
+  }
+  page.value = 1
+}
+onMounted(reload)
+async function handle(id: string, approve: boolean) {
+  const title = props.section === 'reviews' ? '评价跟进' : approve ? '支持业主退款' : '驳回售后'
+  const res = await ElMessageBox.prompt('请填写处理依据和结果',title,{
+    inputValidator: (v: string) => !!v?.trim() && v.length <= 180 || '请填写 1 至 180 字',
+  }).catch(() => null)
+  if (!res) return
+  await http.put(url+'/'+id,{ approve,note:res.value.trim() })
+  await reload()
+}
+async function contract() {
+  await http.put('/operations/contract',{ ...rule.value,shopId:shop.value })
+  form.value = false
+  ElMessage.success('合同参数已保存')
+}
+async function generate() {
+  await http.post(url+'/'+shop.value)
+  await reload()
+}
+async function approveBill(id: string) {
+  if (!await ElMessageBox.confirm('确认完成内部对账？本操作不会实际划款。','复核结算单').catch(() => false)) return
+  await http.put(url+'/'+id)
+  await reload()
+}
+</script>
+
+<template>
+  <el-card>
+    <template #header>
+      <div class="flex flex-wrap items-center gap-3">
+        <strong>{{ titles[section] }}</strong>
+        <el-input v-model="query" clearable placeholder="商户或单号" style="width:230px" @input="page=1" />
+        <el-checkbox v-model="pending" @change="page=1">{{ section==='reviews' ? '只看低分' : section==='orders' ? '只看待仲裁' : '只看待复核' }}</el-checkbox>
+        <el-button @click="reload">刷新</el-button>
+      </div>
+    </template>
+    <div v-if="section==='settlements'" class="mb-4 flex items-center gap-3">
+      <el-select v-model="shop" placeholder="选择已入驻门店" style="width:210px">
+        <el-option v-for="s in shops" :key="s.id" :label="s.shop" :value="String(s.id)" />
+      </el-select>
+      <el-button :disabled="!shop" @click="form=true">设置合同参数</el-button>
+      <el-button :disabled="!shop" type="primary" @click="generate">生成 T+7 结算单</el-button>
+      <span>仅内部对账，未发起真实分账</span>
+    </div>
+    <el-table :data="rows.slice((page-1)*15,page*15)" border max-height="540">
+      <el-table-column prop="shop" label="商家" min-width="130" />
+      <el-table-column :prop="section==='reviews' ? 'orderId' : 'id'" label="单号" min-width="170" show-overflow-tooltip />
+      <template v-if="section==='reviews'">
+        <el-table-column prop="stars" label="评分" width="72" />
+        <el-table-column prop="tags" label="标签" />
+        <el-table-column prop="content" label="评价内容" min-width="160" />
+        <el-table-column prop="reply" label="商家回复" />
+        <el-table-column prop="handling" label="跟进记录" />
+        <el-table-column label="操作"><template #default="{row}"><el-button link @click="handle(row.orderId,false)">跟进</el-button></template></el-table-column>
+      </template>
+      <template v-else>
+        <el-table-column prop="created" label="创建时间" min-width="170" />
+        <el-table-column label="金额（元）"><template #default="{row}">{{money(row.amount)}}</template></el-table-column>
+        <template v-if="section==='orders'">
+          <el-table-column prop="tradeId" label="合付单号" show-overflow-tooltip />
+          <el-table-column label="状态"><template #default="{row}">{{ states[row.state] }}</template></el-table-column>
+          <el-table-column prop="reason" label="售后原因" min-width="150" />
+          <el-table-column label="处理" width="170"><template #default="{row}">
+            <template v-if="row.state==='arbitrating'">
+              <el-button link @click="handle(row.id,true)">支持退款</el-button>
+              <el-button link @click="handle(row.id,false)">驳回</el-button>
+            </template>
+          </template></el-table-column>
+        </template>
+        <template v-else>
+          <el-table-column label="服务费"><template #default="{row}">{{money(row.commission)}}</template></el-table-column>
+          <el-table-column label="商户应得"><template #default="{row}">{{money(row.amount-row.commission)}}</template></el-table-column>
+          <el-table-column label="复核"><template #default="{row}">
+            <el-button v-if="row.state==='pending'" link @click="approveBill(row.id)">确认复核</el-button>
+            <span v-else>已复核</span>
+          </template></el-table-column>
+        </template>
+      </template>
+    </el-table>
+    <el-pagination class="mt-4" v-model:current-page="page" :page-size="15" :total="rows.length" layout="total,prev,pager,next" />
+    <el-dialog v-model="form" title="更新所选门店合同参数" width="480px">
+      <el-form label-width="180px">
+        <el-form-item label="服务费率（100 代表 1%）"><el-input-number v-model="rule.rateBps" :min="0" :max="10000" :precision="0" /></el-form-item>
+        <el-form-item label="起结金额（分）"><el-input-number v-model="rule.thresholdFen" :min="0" :precision="0" /></el-form-item>
+        <el-form-item label="配送费计入服务费基数"><el-switch v-model="rule.feeIncluded" /></el-form-item>
+      </el-form>
+      <template #footer><el-button type="primary" @click="contract">确认更新</el-button></template>
+    </el-dialog>
+  </el-card>
+</template>
