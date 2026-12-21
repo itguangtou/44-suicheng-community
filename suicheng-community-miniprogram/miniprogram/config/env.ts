@@ -16,7 +16,7 @@ const ENV_MAP: Record<EnvType, EnvConfig> = {
   },
   PROD: {
     env: 'PROD',
-    baseUrl: 'https://api.example.com/api',
+    baseUrl: 'https://it-guangtou.xyz/api',
   },
 }
 

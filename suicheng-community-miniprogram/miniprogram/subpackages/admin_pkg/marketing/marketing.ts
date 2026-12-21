@@ -1,3 +1,5 @@
+import { marketing } from '../../../api/modules/marketing'
+import { userStore } from '../../../store/userStore'
 import { communityStore, yuan, yuanShort } from '../../../store/communityStore'
 import type { CouponGrantRecord, CouponItem, OwnerRecord, PromoItem } from '../../../types/entity'
 
@@ -124,10 +126,29 @@ Page({
     this.refresh()
   },
 
-  refresh() {
-    const perm = communityStore.marketingPermView()
-    const targets = communityStore.ownerTargets()
-    const coupons: CouponView[] = communityStore.data.coupons.map((c) => {
+  owners: [] as OwnerRecord[],
+  batchKey: '',
+  async refresh() {
+    const snapshot = await marketing.dashboard().catch(() => null)
+    if (!snapshot) return
+    this.owners = snapshot.owners
+    const { role, policy, used } = snapshot
+    const monthLeft = Math.max(0, policy.monthBudget - used)
+    const manager = role === 'manager'
+    const roles = this.data.perm.roles.map(r => ({ ...r, on: r.key === role }))
+    const perm = {
+      ...this.data.perm, ...policy, role, roles, roleName: roles.find(r => r.on)?.name || '',
+      approveCreate: true, monthUsed: used, monthLeft, monthLeftText: yuan(monthLeft),
+      monthUsedText: yuan(used), monthBudgetText: yuan(policy.monthBudget), approveAmountText: yuan(policy.approveAmount),
+      budgetRate: policy.monthBudget ? Math.round(used * 100 / policy.monthBudget) : 0,
+      canCreate: role !== 'service', canGrant: role !== 'service', canApprove: manager, canConfig: manager,
+    }
+    const summarize = (values: string[]) => [...new Set(values)].map(key => ({
+      key, name: key, count: values.filter(v => v === key).length,
+    }))
+    const targets = { total: this.owners.length, buildings: summarize(this.owners.map(o => o.building)),
+      tags: summarize(this.owners.reduce<string[]>((all,o) => all.concat(o.tags),[])) }
+    const coupons: CouponView[] = snapshot.coupons.map((c) => {
       const left = Math.max(0, c.total - c.issued)
       return {
         ...c,
@@ -143,12 +164,12 @@ Page({
       }
     })
 
-    const promos: PromoView[] = communityStore.data.promos.map((p) => ({
-      ...p,
+    const promos: PromoView[] = snapshot.promos.map((p) => ({
+      ...p, orders: 0, gmv: 0, couponUsed: 0,
       period: `${p.start} 至 ${p.end}`,
       statusText: p.status === 'on' ? '进行中' : p.status === 'pending' ? '待启动' : '已结束',
       budgetText: yuan(p.budget),
-      gmvText: yuan(p.gmv),
+      gmvText: yuan(p.gmv || 0),
     }))
 
     const onPromos = promos.filter((p) => p.status === 'on')
@@ -164,10 +185,10 @@ Page({
     )
 
     this.setData({
-      ownerCount: communityStore.data.owners.length,
+      ownerCount: snapshot.owners.length, community: userStore.communityName,
       coupons,
       promos,
-      records: communityStore.data.grants,
+      records: snapshot.records,
       sum: {
         issued: coupons.reduce((a, c) => a + c.issued, 0),
         pending: coupons.filter((c) => c.status === 'pending').length,
@@ -220,6 +241,7 @@ Page({
   },
 
   closeGrant() {
+    this.batchKey = ''
     this.setData({ showGrant: false })
   },
 
@@ -257,8 +279,10 @@ Page({
   },
 
   refreshOwnerList() {
-    const rows = communityStore.ownerList(this.data.ownerKeyword, this.data.ownerBuildingFilter).map((o) => ({
-      ...o,
+    const rows = this.owners.filter(o =>
+      (!this.data.ownerBuildingFilter || o.building === this.data.ownerBuildingFilter) &&
+      (o.name+o.phone+o.label).includes(this.data.ownerKeyword.trim())).map((o) => ({
+      ...o, tagNames: o.tags,
       checked: this.data.selectedIds.indexOf(o.id) > -1,
     }))
     this.setData({ ownerRows: rows, selectedCount: this.data.selectedIds.length })
@@ -324,11 +348,13 @@ Page({
     })
   },
 
-  confirmGrant() {
+  async confirmGrant() {
     if (!this.data.grantCoupon.id || this.data.grantCount <= 0) return
     const mode = this.data.grantMode
     const targetValue = mode === 'building' ? this.data.grantBuilding : mode === 'tag' ? this.data.grantTag : ''
-    const res = communityStore.grantCoupon({
+    if (!this.batchKey) this.batchKey = Date.now() + '-' + Math.random().toString(36).slice(2)
+    const count = await marketing.save('grant', {
+      key: this.batchKey,
       couponId: this.data.grantCoupon.id,
       targetType: mode,
       targetValue,
@@ -337,13 +363,11 @@ Page({
       perUser: this.data.grantPer,
       note: this.data.grantNote.trim(),
     })
-    if (!res.ok) {
-      wx.showToast({ title: res.msg || '发放失败', icon: 'none' })
-      return
-    }
+    this.batchKey = ''
+    this.batchKey = ''
     this.setData({ showGrant: false })
     this.refresh()
-    wx.showToast({ title: `成功发放 ${res.count} 张`, icon: 'success' })
+    wx.showToast({ title: `成功发放 ${count} 张`, icon: 'success' })
   },
 
   /* -------- 新建优惠券 -------- */
@@ -383,35 +407,26 @@ Page({
     this.setData({ form, formCost: yuan(cost), formNeedApprove: needApprove })
   },
 
-  saveCreate() {
-    const res = communityStore.createCoupon(this.data.form)
-    if (!res.ok) {
-      wx.showToast({ title: res.msg || '创建失败', icon: 'none' })
-      return
-    }
+  async saveCreate() {
+    const f = this.data.form
+    await marketing.save('vouchers', {
+      name: f.name.trim(), type: f.type, amount: Math.round(Number(f.amountYuan)*100),
+      threshold: Math.round(Number(f.thresholdYuan)*100), total: Number(f.total),
+      validDays: Number(f.validDays), perUser: f.perUser, desc: f.desc, status: 'pending',
+    })
     this.setData({ showCreate: false })
-    this.refresh()
-    wx.showToast({ title: res.needApprove ? '已提交审批' : '已发布生效', icon: 'success' })
+    await this.refresh()
+    wx.showToast({ title: '已提交审批', icon: 'success' })
   },
 
-  submitCoupon(e: WechatMiniprogram.BaseEvent) {
-    communityStore.submitCoupon(String(e.currentTarget.dataset.id))
-    this.refresh()
-    wx.showToast({ title: '已重提审核', icon: 'success' })
+  async change(id: string, action: string, note = '') {
+    await marketing.save('vouchers/' + id, { action, note }, 'PUT')
+    await this.refresh()
   },
+  submitCoupon(e: WechatMiniprogram.BaseEvent) { this.change(e.currentTarget.dataset.id, 'submit') },
+  removeCoupon(e: WechatMiniprogram.BaseEvent) { this.change(e.currentTarget.dataset.id, 'delete') },
+  toggleCoupon(e: WechatMiniprogram.BaseEvent) { this.change(e.currentTarget.dataset.id, 'toggle') },
 
-  removeCoupon(e: WechatMiniprogram.BaseEvent) {
-    communityStore.deleteCoupon(String(e.currentTarget.dataset.id))
-    this.refresh()
-    wx.showToast({ title: '已删除', icon: 'none' })
-  },
-
-  toggleCoupon(e: WechatMiniprogram.BaseEvent) {
-    communityStore.toggleCoupon(String(e.currentTarget.dataset.id))
-    this.refresh()
-  },
-
-  /* -------- 审批 -------- */
   openReview(e: WechatMiniprogram.BaseEvent) {
     const id = String(e.currentTarget.dataset.id)
     const pass = String(e.currentTarget.dataset.pass) === '1'
@@ -428,13 +443,10 @@ Page({
     this.setData({ reviewNote: e.detail.value })
   },
 
-  confirmReview() {
-    if (!this.data.reviewTarget.id) return
-    const res = communityStore.reviewCoupon(this.data.reviewTarget.id, this.data.reviewPass, this.data.reviewNote.trim())
-    if (!res.ok) {
-      wx.showToast({ title: res.msg || '操作失败', icon: 'none' })
-      return
-    }
+  async confirmReview() {
+    const id = this.data.reviewTarget.id
+    if (!id) return
+    await this.change(id, this.data.reviewPass ? 'approve' : 'reject', this.data.reviewNote.trim())
     this.setData({ showReview: false })
     this.refresh()
     wx.showToast({ title: this.data.reviewPass ? '已审批通过' : '已驳回', icon: 'success' })
@@ -486,66 +498,34 @@ Page({
     this.setData({ 'promoForm.type': String(e.currentTarget.dataset.type) })
   },
 
-  savePromo() {
+  async savePromo() {
     const f = this.data.promoForm
-    if (!f.name.trim() || !f.rule.trim()) {
-      wx.showToast({ title: '请填写活动名称与规则', icon: 'none' })
-      return
-    }
-    communityStore.upsertPromo(this.data.promoEditing, f)
+    await marketing.save('promos', { ...f, id: this.data.promoEditing, budget: Math.round(Number(f.budgetYuan)*100), status: 'pending' })
     this.setData({ showPromo: false })
     this.refresh()
-    wx.showToast({ title: '活动已保存', icon: 'success' })
   },
 
-  togglePromo(e: WechatMiniprogram.BaseEvent) {
-    communityStore.togglePromo(String(e.currentTarget.dataset.id))
+  async updatePromo(id: string, remove: boolean) {
+    const promo = this.data.promos.find(p => p.id === id)
+    if (!promo) return
+    if (remove && !(await wx.showModal({ title: '确定删除活动？' })).confirm) return
+    await marketing.save('promos', { ...promo, status: remove ? 'deleted' : promo.status === 'on' ? 'ended' : 'on' })
     this.refresh()
   },
-
-  deletePromo(e: WechatMiniprogram.BaseEvent) {
-    const ok = communityStore.deletePromo(String(e.currentTarget.dataset.id))
-    if (!ok) {
-      wx.showToast({ title: '进行中活动不可直接删除', icon: 'none' })
-      return
-    }
-    this.refresh()
-    wx.showToast({ title: '已删除活动', icon: 'none' })
+  togglePromo(e: WechatMiniprogram.BaseEvent) { this.updatePromo(e.currentTarget.dataset.id,false) },
+  deletePromo(e: WechatMiniprogram.BaseEvent) { this.updatePromo(e.currentTarget.dataset.id,true) },
+  async configure(key: string,value: boolean | number) {
+    if (!this.data.perm.canConfig) return
+    const { allowIndividual, grantLimit, approveAmount, monthBudget } = this.data.perm
+    await marketing.save('policy', { allowIndividual, grantLimit, approveAmount, monthBudget, [key]: value },'PUT')
+    await this.refresh()
   },
-
-  /* -------- 角色权限设置 -------- */
-  chooseRole(e: WechatMiniprogram.BaseEvent) {
-    communityStore.setMarketingRole(e.currentTarget.dataset.key as 'manager' | 'operator' | 'service')
-    this.refresh()
-    wx.showToast({ title: '已切换操作身份', icon: 'none' })
-  },
-
-  toggleSwitch(e: WechatMiniprogram.SwitchChange) {
-    if (!this.data.perm.canConfig) {
-      wx.showToast({ title: '仅物业经理可调整规则', icon: 'none' })
-      this.refresh()
-      return
-    }
-    const key = e.currentTarget.dataset.key as 'approveCreate' | 'allowIndividual'
-    communityStore.updateMarketingPerm(key, e.detail.value)
-    this.refresh()
-  },
-
-  chooseAmountLimit(e: WechatMiniprogram.BaseEvent) {
-    if (!this.data.perm.canConfig) {
-      wx.showToast({ title: '仅物业经理可调整规则', icon: 'none' })
-      return
-    }
-    communityStore.updateMarketingPerm('approveAmount', Number(e.currentTarget.dataset.v))
-    this.refresh()
-  },
-
-  chooseGrantLimit(e: WechatMiniprogram.BaseEvent) {
-    if (!this.data.perm.canConfig) {
-      wx.showToast({ title: '仅物业经理可调整规则', icon: 'none' })
-      return
-    }
-    communityStore.updateMarketingPerm('grantLimit', Number(e.currentTarget.dataset.v))
-    this.refresh()
+  toggleSwitch(e: WechatMiniprogram.SwitchChange) { this.configure('allowIndividual',e.detail.value) },
+  chooseAmountLimit(e: WechatMiniprogram.BaseEvent) { this.configure('approveAmount',Number(e.currentTarget.dataset.v)) },
+  chooseGrantLimit(e: WechatMiniprogram.BaseEvent) { this.configure('grantLimit',Number(e.currentTarget.dataset.v)) },
+  async budget() {
+    if (!this.data.perm.canConfig) return
+    const result = await wx.showModal({ title: '本月预算（元）', editable: true })
+    if (result.confirm && result.content?.trim()) this.configure('monthBudget',Math.round(Number(result.content)*100))
   },
 })

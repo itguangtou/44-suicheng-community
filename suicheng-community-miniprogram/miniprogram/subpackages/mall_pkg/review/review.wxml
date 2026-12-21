@@ -1,6 +1,6 @@
 <app-navbar title="订单评价" back="{{true}}" theme="light" fallbackUrl="/subpackages/mall_pkg/orders/orders" />
 
-<view class="review-page bottom-safe" wx:if="{{order}}">
+<view class="review-page bottom-safe" wx:if="{{real}}">
   <!-- 1. 商家与商品概览 -->
   <view class="card shop">
     <view class="shop-icon">
@@ -9,7 +9,7 @@
     <view class="flex1">
       <view class="shop-name">{{merchant.name}}</view>
       <view class="shop-items">
-        <text wx:for="{{order.items}}" wx:key="goodsId">{{item.name}}{{index < order.items.length - 1 ? '、' : ''}}</text>
+        <text wx:if="{{real}}">{{names}}</text>
       </view>
     </view>
   </view>
@@ -81,3 +81,4 @@
     </view>
   </view>
 </view>
+<view wx:else class="card">{{busy?"加载中…":"暂无可评价订单，请返回订单列表核对"}}</view>

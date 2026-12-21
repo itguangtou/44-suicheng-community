@@ -13,7 +13,7 @@
   </view>
 
   <view class="card nd-foot">
-    <view class="nd-sign">荷香东苑物业服务中心</view>
+    <view class="nd-sign">{{communityName}}物业服务中心</view>
     <view class="btn-mini btn-primary row nd-btn" bindtap="call">
       <t-icon name="call" size="28rpx" color="#ffffff" />
       <text>电话咨询物业</text>

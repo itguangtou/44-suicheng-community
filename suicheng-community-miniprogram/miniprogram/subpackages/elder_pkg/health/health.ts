@@ -1,172 +1,79 @@
-import { communityStore, nowText } from '../../../store/communityStore'
-import type { ElderHealthIndicator, ElderHealthState } from '../../../types/entity'
+import { care, type Profile, type Reading } from '../../../api/modules/care'
+import { userStore } from '../../../store/userStore'
 
-type HealthKey = ElderHealthIndicator['key']
-
-const KEY_HINT: Record<HealthKey, { ph: string; hint: string }> = {
-  bp: { ph: '如：132/82', hint: '格式：收缩压/舒张压，正常参考 < 140/90 mmHg' },
-  glu: { ph: '如：6.1', hint: '空腹参考值 3.9—6.1 mmol/L，高于 7.0 将触发提醒' },
-  hr: { ph: '如：72', hint: '静息心率参考 60—100 次/分' },
-  spo2: { ph: '如：97', hint: '正常参考 95%—100%，低于 95% 将触发提醒' },
-  temp: { ph: '如：36.5', hint: '正常参考 36.0—37.2 ℃' },
-}
-
-const ALERT_OPTS = ['已电话联系老人并确认状态平稳', '已预约护理员明天上门复测', '已预约社区医生随访']
-
-type HealthAlertItem = ElderHealthState['alerts'][number]
-
+const scopes = ['health','booking','confirm','contact']
+const labels = ['查看健康记录','代为预约','代确认（含高风险项目）','紧急联系人双确认']
 Page({
   data: {
-    elder: communityStore.data.elderProfile.elder,
-    measuredAt: '',
-    indicators: [] as ElderHealthIndicator[],
-    bp: [] as ElderHealthState['bp'],
-    plans: [] as ElderHealthState['plans'],
-    meds: [] as ElderHealthState['meds'],
-    medDone: 0,
-    openAlerts: [] as HealthAlertItem[],
-    weekly: communityStore.data.elderHealth.weekly,
-    authorize: communityStore.data.elderHealth.authorize,
-
-    showAdd: false,
-    addKey: 'bp' as HealthKey,
-    addKeyName: '血压',
-    addUnit: 'mmHg',
-    addPlaceholder: KEY_HINT.bp.ph,
-    addHint: KEY_HINT.bp.hint,
-    addValue: '',
-    nowText: '',
-
-    showAlert: false,
-    curAlert: {} as Partial<HealthAlertItem>,
-    alertOpts: ALERT_OPTS,
-    alertOpt: 0,
+    account: '', profile: null as Profile|null, rows: [] as Reading[], days: 7,
+    metrics: ['收缩压','舒张压','心率','血氧','血糖','体温'], metric: 0, value: '',
+    labels, scope: 0, delegate: '', grants: [] as Array<{delegate:string;scope:string;label:string}>,
+    busy: false, status: '', trend: [] as Array<{value:number;height:number}>,
   },
-
-  onShow() {
-    this.refresh()
+  id: '', version: 0,
+  onLoad(options) { this.id = options.id || '' },
+  onShow() { this.load() },
+  onHide() { this.clear() },
+  onUnload() { this.clear() },
+  clear() {
+    this.version++
+    this.setData({ profile:null, rows:[], grants:[], trend:[], value:'', delegate:'', account:'' })
   },
-
-  refresh() {
-    const h = communityStore.data.elderHealth
-    const openAlerts = h.alerts.filter((a) => !a.handled)
-    const medDone = h.meds.filter((m) => m.done).length
-    this.setData({
-      elder: communityStore.data.elderProfile.elder,
-      measuredAt: h.measuredAt,
-      indicators: h.indicators,
-      bp: h.bp,
-      plans: h.plans,
-      meds: h.meds,
-      medDone,
-      openAlerts,
-      weekly: h.weekly,
-      authorize: h.authorize,
-      nowText: nowText().slice(5, 16),
-    })
+  async load() {
+    const version = ++this.version
+    this.setData({ rows:[], trend:[], grants:[], profile:null, status:'加载中…' })
+    try {
+      const profile = (await care.profiles()).find(p => p.id === this.id)
+      if (version !== this.version) return
+      if (!profile) return this.setData({status:'未找到可访问的档案'})
+      this.setData({ profile, account:String(userStore.userInfo?.id || '') })
+      const grants = profile.userId ? await care.grants(this.id) : []
+      if (version !== this.version) return
+      this.setData({ grants:grants.map(g => ({...g,label:labels[scopes.indexOf(g.scope)]})) })
+      const rows = await care.readings(this.id,this.data.days)
+      if (version !== this.version) return
+      this.setData({rows,status:rows.length ? '' : '这段时间没有记录'})
+      this.draw()
+    } catch { if (version === this.version) this.setData({ status:'无法读取记录，请检查授权和网络' }) }
   },
-
-  openAdd() {
-    this.setData({ showAdd: true, addValue: '', nowText: nowText().slice(5, 16) })
+  draw() {
+    const list = this.data.rows.filter(r=>r.metric===this.data.metrics[this.data.metric]).slice(0,7).reverse()
+    const max = Math.max(1,...list.map(r=>r.value))
+    this.setData({trend:list.map(r=>({value:r.value,height:Math.round(110*r.value/max)}))})
   },
-
-  closeAdd() {
-    this.setData({ showAdd: false })
+  metric(e:WechatMiniprogram.PickerChange) { this.setData({metric:Number(e.detail.value)}); this.draw() },
+  scope(e:WechatMiniprogram.PickerChange) { this.setData({scope:Number(e.detail.value)}) },
+  period() { this.setData({days:this.data.days===7 ? 30 : 7}); this.load() },
+  async save(path:string,data:object,method:'PUT'|'POST'|'DELETE'='PUT') {
+    if (this.data.busy) return
+    this.setData({busy:true})
+    const version = this.version
+    try {
+      await care.write(path+'/'+this.id,data,method)
+      if (version===this.version) { this.setData({value:'',delegate:''}); await this.load() }
+    } finally { this.setData({busy:false}) }
   },
-
-  chooseKey(e: WechatMiniprogram.BaseEvent) {
-    const key = e.currentTarget.dataset.key as HealthKey
-    const ind = this.data.indicators.find((i) => i.key === key)
-    if (!ind) return
-    const cfg = KEY_HINT[key]
-    this.setData({
-      addKey: key,
-      addKeyName: ind.name,
-      addUnit: ind.unit,
-      addPlaceholder: cfg.ph,
-      addHint: cfg.hint,
-      addValue: '',
-    })
+  async consent(e:WechatMiniprogram.TouchEvent) {
+    const d = e.currentTarget.dataset
+    const scope = d.scope || scopes[this.data.scope]
+    const delegate = ['collect','property'].includes(scope) ? null : d.delegate || this.data.delegate
+    if (delegate!==null && !/^[1-9]\d{0,18}$/.test(delegate)) { wx.showToast({title:'请填写家属账号 ID',icon:'none'}); return }
+    const label = scope==='collect' ? '采集并保存健康记录' : scope==='property' ? '物业查看记录和提醒' : labels[scopes.indexOf(scope)]
+    if ((await wx.showModal({title:d.enabled?'确认授权':'确认撤销',content:(delegate?'账号 '+delegate+' · ':'')+label+
+      (scope==='collect'&&!d.enabled?'。同时关闭家属和物业的健康查看权限。':'')})).confirm)
+      await this.save('consent',{scope,delegate,enabled:d.enabled})
   },
-
-  onValue(e: WechatMiniprogram.Input) {
-    this.setData({ addValue: e.detail.value })
+  record() {
+    if (!Number(this.data.value)) return wx.showToast({title:'请填写测量值',icon:'none'})
+    return this.save('readings',{metric:this.data.metrics[this.data.metric],value:this.data.value},'POST')
   },
-
-  saveHealth() {
-    const res = communityStore.elderAddHealth(this.data.addKey, this.data.addValue.trim())
-    if (!res.ok) {
-      wx.showToast({ title: res.msg, icon: 'none' })
-      return
-    }
-    this.setData({ showAdd: false })
-    this.refresh()
-    wx.showToast({ title: res.msg, icon: 'none' })
+  async erase() {
+    if ((await wx.showModal({title:'清除全部健康记录？',content:'所有日期的测量和相关健康提醒将永久删除，授权与访问日志保留。',confirmText:'确认清除'})).confirm)
+      await this.save('readings',{},'DELETE')
   },
-
-  openAlert(e: WechatMiniprogram.BaseEvent) {
-    const id = String(e.currentTarget.dataset.id)
-    const a = this.data.openAlerts.find((x) => x.id === id)
-    if (!a) return
-    this.setData({ showAlert: true, curAlert: a, alertOpt: 0 })
-  },
-
-  closeAlert() {
-    this.setData({ showAlert: false })
-  },
-
-  chooseOpt(e: WechatMiniprogram.BaseEvent) {
-    this.setData({ alertOpt: Number(e.currentTarget.dataset.index) })
-  },
-
-  handleAlert() {
-    if (!this.data.curAlert.id) return
-    communityStore.elderHandleHealthAlert(this.data.curAlert.id, ALERT_OPTS[this.data.alertOpt])
-    this.setData({ showAlert: false })
-    this.refresh()
-    wx.showToast({ title: '已处理', icon: 'success' })
-  },
-
-  toggleMed(e: WechatMiniprogram.BaseEvent) {
-    communityStore.elderToggleMed(Number(e.currentTarget.dataset.index))
-    this.refresh()
-  },
-
-  exportWeekly() {
-    const w = this.data.weekly
-    wx.showModal({
-      title: `健康周报（${w.period}）`,
-      content: `${w.text}\n\n本周测量 ${w.measured} 次，异常 ${w.abnormal} 次，上门照护 ${w.visits} 次。`,
-      confirmText: '复制摘要',
-      cancelText: '关闭',
-      success: (res) => {
-        if (res.confirm) {
-          wx.setClipboardData({ data: `${this.data.elder.name}健康周报(${w.period})：${w.text}` })
-        }
-      },
-    })
-  },
-
-  toggleAuth(e: WechatMiniprogram.SwitchChange) {
-    const key = e.currentTarget.dataset.key as 'family' | 'property' | 'doctor'
-    communityStore.elderToggleAuth(key, e.detail.value)
-    this.refresh()
-    wx.showToast({ title: e.detail.value ? '已开启授权' : '已撤回该项授权', icon: 'none' })
-  },
-
-  revokeAll() {
-    wx.showModal({
-      title: '撤回全部授权',
-      content: '撤回后，家属、物业及家庭医生将不再能查看您的健康档案数据。',
-      confirmColor: '#dc2626',
-      success: (res) => {
-        if (!res.confirm) return
-        communityStore.elderToggleAuth('family', false)
-        communityStore.elderToggleAuth('property', false)
-        communityStore.elderToggleAuth('doctor', false)
-        this.refresh()
-        wx.showToast({ title: '已全部撤回', icon: 'none' })
-      },
-    })
+  async copy() {
+    if (!(await wx.showModal({title:'复制到剪贴板？',content:'健康记录涉及个人隐私，请妥善保管。'})).confirm) return
+    const rows = await care.readings(this.id,this.data.days)
+    if (this.data.profile?.userId && rows.length) wx.setClipboardData({data:rows.map(r=>[r.time,r.metric,r.value].join('\t')).join('\n')})
   },
 })

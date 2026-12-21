@@ -26,6 +26,17 @@ mybatis-plus:
       logic-not-delete-value: 0
   configuration:
     map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+# 开发环境日志配置（打开业务debug与SQL语句打印，方便联调）
+logging:
+  level:
+    root: info
+    com.itguangtou: debug
+    com.itguangtou.mapper: debug
+    org.springframework.web: info
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
 
 # 微信小程序配置
 wechat:

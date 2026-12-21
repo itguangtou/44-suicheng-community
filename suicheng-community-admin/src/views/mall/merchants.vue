@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ShopApplications from "./ShopApplications.vue"
 import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import KpiStrip, { type KpiItem } from '@/components/business/KpiStrip.vue'
@@ -64,6 +65,7 @@ function resetSearch() {
 
 <template>
   <div class="flex h-full flex-col gap-4 overflow-hidden">
+    <div><ShopApplications /> <span class="text-sm text-gray-500">下方为演示台账，入驻申请独立审核</span></div>
     <KpiStrip :items="kpis" :cols="4" />
 
     <NoticeBanner

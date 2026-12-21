@@ -1,82 +1,163 @@
-<app-navbar title="我的房屋" back="{{true}}" theme="light" fallbackUrl="/pages/profile/profile" />
+<app-navbar title="我的房屋与家人" back="{{true}}" theme="light" fallbackUrl="/pages/profile/profile" />
 
 <view class="house-page bottom-safe">
-  <!-- 1. 隐私与核验说明 -->
   <view class="note-box h-tip">
     <t-icon name="lock-on" size="30rpx" color="#1677ff" />
-    <text class="flex1">房屋绑定需经物业核对台账后生效，您的房号及账单数据仅用于本小区物业服务。</text>
+    <text class="flex1" wx:if="{{approvedHouses.length > 0}}">支持多小区多房屋绑定，经物业核验通过后即可开通对应小区的缴费、报修与便民服务。</text>
+    <text class="flex1" wx:else>选择所属小区与房号提交绑定，经物业核验通过后，账号身份将自动升级为认证业主。</text>
   </view>
 
-  <!-- 2. 房屋卡片列表 -->
-  <view class="card h-card" wx:for="{{houses}}" wx:key="id">
-    <view class="h-head">
-      <view class="h-icon">
-        <t-icon name="home" size="38rpx" color="#1677ff" />
-      </view>
-      <view class="flex1">
-        <view class="row h-name-row">
-          <text class="h-name">{{item.name}}</text>
-          <text class="tag tag-owner" wx:if="{{item.main}}">默认</text>
+  <!-- 我的房屋（仅已认证） -->
+  <block wx:if="{{approvedHouses.length > 0}}">
+    <view class="section-head">
+      <text class="section-title">我的房屋</text>
+      <text class="section-count">（{{approvedHouses.length}}）</text>
+    </view>
+    <view class="card h-card" wx:for="{{approvedHouses}}" wx:key="id">
+      <view class="h-head">
+        <view class="h-icon">
+          <t-icon name="home" size="38rpx" color="#1677ff" />
         </view>
-        <view class="h-meta tabular">{{item.area}}㎡ · {{item.type}}</view>
+        <view class="flex1">
+          <view class="row h-name-row">
+            <text class="h-name ellipsis">{{item.fullRoom}}</text>
+            <text class="tag tag-owner" wx:if="{{item.isMain}}">默认</text>
+          </view>
+          <view class="h-meta tabular">{{item.area}}㎡ · {{item.relation}} · {{item.name}}</view>
+        </view>
+        <view class="tag {{item.statusClass}}">{{item.statusText}}</view>
       </view>
-      <view class="tag {{item.status === 'approved' ? 'tag-owner' : 'tag-warn'}}">{{item.statusText}}</view>
-    </view>
 
-    <view class="h-foot">
-      <text class="h-foot-tip" wx:if="{{item.status === 'approved'}}">已开通缴费、报修与便民市集服务</text>
-      <text class="h-foot-tip" wx:else>物业核对中，预计 1 个工作日内完成</text>
-      <text class="h-set" wx:if="{{item.status === 'approved' && !item.main}}" data-id="{{item.id}}" bindtap="setMain">
-        设为默认
-      </text>
+      <view class="h-foot">
+        <text class="h-foot-tip">
+          {{item.validUntil ? ('租期至 ' + item.validUntil) : '已开通缴费、报修与便民服务'}}
+        </text>
+        <view class="h-ops">
+          <text class="h-set" wx:if="{{!item.isMain}}" data-id="{{item.id}}" bindtap="setMain">
+            设为默认
+          </text>
+          <text class="h-set h-perm" wx:if="{{item.canFamilyPerm}}" data-id="{{item.id}}" bindtap="openPermModal">
+            家属授权
+          </text>
+        </view>
+      </view>
     </view>
-  </view>
+  </block>
 
-  <!-- 3. 绑定入口按钮 -->
+  <!-- 申请记录（审核中 / 已驳回） -->
+  <block wx:if="{{applyRecords.length > 0}}">
+    <view class="section-head">
+      <text class="section-title">申请记录</text>
+      <text class="section-count">（{{applyRecords.length}}）</text>
+    </view>
+    <view class="card h-card" wx:for="{{applyRecords}}" wx:key="id">
+      <view class="h-head">
+        <view class="h-icon">
+          <t-icon name="home" size="38rpx" color="#1677ff" />
+        </view>
+        <view class="flex1">
+          <view class="row h-name-row">
+            <text class="h-name ellipsis">{{item.fullRoom}}</text>
+          </view>
+          <view class="h-meta tabular">{{item.area}}㎡ · {{item.relation}} · {{item.name}}</view>
+        </view>
+        <view class="tag {{item.statusClass}}">{{item.statusText}}</view>
+      </view>
+
+      <view class="h-foot">
+        <text class="h-foot-tip h-reject flex1" wx:if="{{item.authStatus === 'rejected'}}">
+          驳回原因：{{item.auditRemark || item.rejectReason || '信息有误'}}
+        </text>
+        <text class="h-foot-tip flex1" wx:else>物业核对中，预计 1 个工作日内完成</text>
+
+        <view class="h-ops">
+          <text
+            class="h-set h-del"
+            data-id="{{item.id}}"
+            data-status="{{item.authStatus}}"
+            bindtap="removeRecord"
+          >
+            {{item.authStatus === 'pending' ? '撤回' : '删除'}}
+          </text>
+          <text
+            class="h-set h-resubmit"
+            wx:if="{{item.authStatus === 'rejected'}}"
+            data-id="{{item.id}}"
+            bindtap="openResubmit"
+          >
+            修改重提
+          </text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <empty-state
+    wx:if="{{approvedHouses.length === 0 && applyRecords.length === 0 && !loading}}"
+    icon="home"
+    text="暂未绑定房屋"
+    subText="请点击下方按钮选择房号并上传材料提交物业审核"
+  />
+
   <view class="add-btn row" bindtap="openForm">
     <t-icon name="add" size="34rpx" color="#1677ff" />
     <text>申请绑定新房屋</text>
   </view>
 
-  <!-- 4. 绑定须知 -->
   <view class="card h-note">
     <view class="h-note-title">绑定须知</view>
-    <view class="h-note-item">1. 请填写与不动产权证或购房合同一致的楼栋、单元与房号；</view>
-    <view class="h-note-item">2. 家属、租户绑定需由业主本人确认，租户退租后绑定权限自动收回；</view>
-    <view class="h-note-item">3. 提交后由物业管理人员核对房屋台账。</view>
+    <view class="h-note-item">1. 请选择本小区房号并上传不动产权证、购房合同或租赁合同照片；</view>
+    <view class="h-note-item">2. 家属/监护人可进一步配置代订代付、健康简报查看及养老服务双确认授权；</view>
+    <view class="h-note-item">3. 物业审核通过后，小程序账户自动升级为已认证业主。</view>
   </view>
 
-  <!-- 5. 绑定新房屋弹层 -->
   <view class="sheet-mask" wx:if="{{showForm}}" bindtap="closeForm"></view>
   <view class="sheet-panel" wx:if="{{showForm}}">
     <view class="sheet-head">
-      <view class="sheet-title">绑定新房屋</view>
+      <view class="sheet-title">{{editingMemberId ? '修改并重新提交' : '绑定新房屋'}}</view>
       <view class="sheet-close" bindtap="closeForm">
         <t-icon name="close" size="34rpx" color="#6b7280" />
       </view>
     </view>
-    <view class="sheet-body">
-      <block wx:if="{{needIdentity}}">
-        <view class="form-label">实名姓名</view>
-        <input class="form-input" placeholder="用于核对业主台账" placeholder-class="ph" value="{{realName}}" bindinput="onRealName" />
-
-        <view class="form-label mt-20">身份证号</view>
-        <input class="form-input" maxlength="18" placeholder="请输入15或18位身份证号" placeholder-class="ph" value="{{idCard}}" bindinput="onIdCard" />
-
-        <view class="form-label mt-20">联系电话</view>
-        <view class="phone-row">
-          <input class="form-input flex1" type="number" maxlength="11" placeholder="请输入11位手机号" placeholder-class="ph" value="{{phone}}" bindinput="onPhone" />
-          <button class="wx-phone-btn" open-type="getPhoneNumber" bindgetphonenumber="onGetPhone">微信授权</button>
+    <scroll-view scroll-y class="sheet-body sheet-scroll">
+      <view class="form-label">所属小区</view>
+      <picker
+        mode="selector"
+        range="{{communities}}"
+        range-key="name"
+        value="{{communityIndex}}"
+        bindchange="onCommunityChange"
+      >
+        <view class="form-input picker-row">
+          <text class="ellipsis">{{selectedCommunityName || '请选择所属小区'}}</text>
+          <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
         </view>
-      </block>
+      </picker>
 
-      <view class="form-label {{needIdentity ? 'mt-20' : ''}}">房号</view>
-      <input class="form-input" placeholder="如：5栋1单元702室" placeholder-class="ph" value="{{houseName}}" bindinput="onName" />
+      <view class="form-label mt-20">选择楼栋 / 单元 / 房号</view>
+      <picker
+        mode="multiSelector"
+        range="{{multiRange}}"
+        value="{{multiIndex}}"
+        bindcolumnchange="onMultiColumnChange"
+        bindchange="onMultiChange"
+      >
+        <view class="form-input picker-row">
+          <text class="ellipsis">{{selectedHouseLabel || '请选择楼栋 / 单元 / 房号'}}</text>
+          <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+        </view>
+      </picker>
 
-      <view class="form-label mt-20">建筑面积（㎡）</view>
-      <input class="form-input" type="digit" placeholder="如：89" placeholder-class="ph" value="{{area}}" bindinput="onArea" />
+      <view class="form-label mt-20">申请人姓名</view>
+      <input class="form-input" placeholder="请输入姓名" placeholder-class="ph" value="{{applicantName}}" bindinput="onNameInput" />
 
-      <view class="form-label mt-20">身份类型</view>
+      <view class="form-label mt-20">联系电话</view>
+      <view class="phone-row">
+        <input class="form-input flex1" type="number" maxlength="11" placeholder="请输入11位手机号" placeholder-class="ph" value="{{phone}}" bindinput="onPhoneInput" />
+        <button class="wx-phone-btn" open-type="getPhoneNumber" bindgetphonenumber="onGetPhone">微信授权</button>
+      </view>
+
+      <view class="form-label mt-20">与房屋关系</view>
       <view class="chips">
         <view
           class="chip {{typeIndex === index ? 'on' : ''}}"
@@ -86,9 +167,47 @@
           bindtap="onType"
         >{{item}}</view>
       </view>
+
+      <view class="form-label mt-20">材料说明</view>
+      <input class="form-input" placeholder="如：购房合同、身份证照片已上传" placeholder-class="ph" value="{{certInfo}}" bindinput="onCertInfoInput" />
+
+      <view class="form-label mt-20">佐证材料照片（最多3张）</view>
+      <view class="cert-grid">
+        <view class="cert-thumb" wx:for="{{certPreviewUrls}}" wx:key="*this">
+          <image class="cert-img" src="{{item}}" mode="aspectFill" data-url="{{item}}" bindtap="previewCert" />
+          <view class="cert-del" data-index="{{index}}" catchtap="removeCert">×</view>
+        </view>
+        <view class="cert-add" wx:if="{{certUrls.length < 3}}" bindtap="chooseCertImage">
+          <t-icon name="add" size="36rpx" color="#9ca3af" />
+          <text>上传照片</text>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="sheet-foot">
+      <button class="btn-primary submit-btn" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submit">提交物业审核</button>
+    </view>
+  </view>
+
+  <!-- 家属授权弹窗 -->
+  <view class="sheet-mask" wx:if="{{showPermModal}}" bindtap="closePermModal"></view>
+  <view class="sheet-panel" wx:if="{{showPermModal}}">
+    <view class="sheet-head">
+      <view class="sheet-title">家属授权权限设置</view>
+      <view class="sheet-close" bindtap="closePermModal">
+        <t-icon name="close" size="34rpx" color="#6b7280" />
+      </view>
+    </view>
+    <view class="sheet-body">
+      <view class="perm-item" wx:for="{{permOptions}}" wx:key="key" data-key="{{item.key}}" bindtap="togglePerm">
+        <view class="flex1">
+          <view class="perm-name">{{item.label}}</view>
+          <view class="perm-desc">{{item.desc}}</view>
+        </view>
+        <view class="perm-check {{item.checked ? 'on' : ''}}">{{item.checked ? '✓' : ''}}</view>
+      </view>
     </view>
     <view class="sheet-foot">
-      <view class="btn-primary submit-btn" bindtap="submit">提交物业审核</view>
+      <button class="btn-primary submit-btn" bindtap="savePerms">保存授权设置</button>
     </view>
   </view>
 </view>

@@ -9,8 +9,8 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://127.0.0.1:3306/suicheng_community?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
-    username: suicheng_prod
-    password: suicheng_prod_password
+    username: suicheng_community
+    password: 12345678
   servlet:
     multipart:
       max-file-size: 10MB
@@ -26,6 +26,23 @@ mybatis-plus:
       logic-not-delete-value: 0
   configuration:
     map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+# 生产环境日志配置（降噪并按文件滚动落盘）
+logging:
+  level:
+    root: warn
+    com.itguangtou: info
+    com.itguangtou.mapper: warn
+  file:
+    name: ../logs/server.log
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      max-history: 30
+      total-size-cap: 2GB
+  pattern:
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{40} - %msg%n"
 
 # 微信小程序配置
 wechat:

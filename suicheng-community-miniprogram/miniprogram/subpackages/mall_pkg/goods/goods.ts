@@ -1,3 +1,5 @@
+import { operations } from '../../../api/modules/operations'
+import { catalog } from '../../../api/modules/catalog'
 import { cartStore } from '../../../store/cartStore'
 import { communityStore, yuan } from '../../../store/communityStore'
 import { navigateTo } from '../../../utils/router'
@@ -16,7 +18,7 @@ Page({
   data: {
     goods: null as GoodsItem | null,
     merchant: {} as Partial<MerchantItem>,
-    score: '5.0',
+    score: '—',
     reviews: [] as ReviewView[],
     cartCount: 0,
     priceText: '0.00',
@@ -30,33 +32,25 @@ Page({
   },
 
   onShow() {
-    this.refresh()
+    catalog.load().catch(() => []).then(() => this.refresh())
   },
 
-  refresh() {
-    const g = communityStore.goodsById(this.goodsId)
+  async refresh() {
+    const g = catalog.rows.find(row => row.id === this.goodsId)
     if (!g) {
+      this.setData({goods:null,reviews:[]})
       wx.showToast({ title: '商品不存在或已下架', icon: 'none' })
       return
     }
-    const m = communityStore.merchantById(g.merchantId) || {}
-    const sc = communityStore.merchantScore(g.merchantId)
-    const reviews: ReviewView[] = communityStore.data.reviews
-      .filter((r) => r.merchantId === g.merchantId)
-      .slice(0, 2)
-      .map((r) => ({
-        id: r.id,
-        score: r.score,
-        content: r.content,
-        user: r.anonymous ? '匿名业主' : r.user,
-        time: r.time.slice(0, 10),
-        tags: r.tags,
-      }))
-
+    const m = { id: g.merchantId, name: g.shop }
+    const rows=await operations.storefront(g.merchantId).catch(()=>[])
+    const reviews:ReviewView[]=rows.slice(0,2).map((r,i)=>({
+      id:String(i),score:r.stars,content:r.content,user:'已购业主',time:r.time.slice(0,10),tags:r.tags.split(/[,，、]/).filter(Boolean),
+    }))
     this.setData({
-      goods: g,
+      goods: { ...g, status: 'on' },
       merchant: m,
-      score: sc.score.toFixed(1),
+      score: rows.length ? (rows.reduce((s,r)=>s+r.stars,0)/rows.length).toFixed(1) : '—',
       reviews,
       cartCount: cartStore.totalCount,
       priceText: yuan(g.price),
@@ -65,14 +59,14 @@ Page({
   },
 
   addCart() {
-    if (!this.goodsId) return
+    if (!this.data.goods?.stock) return
     communityStore.addCart(this.goodsId, 1)
-    this.refresh()
+    this.setData({cartCount:cartStore.totalCount})
     wx.showToast({ title: '已加入购物车', icon: 'none', duration: 900 })
   },
 
   buyNow() {
-    if (!this.goodsId) return
+    if (!this.data.goods?.stock) return
     communityStore.addCart(this.goodsId, 1)
     navigateTo('/subpackages/mall_pkg/cart/cart?direct=1')
   },

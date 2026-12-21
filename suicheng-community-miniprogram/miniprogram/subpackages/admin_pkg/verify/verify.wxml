@@ -1,25 +1,29 @@
 <app-navbar title="房屋审核" back="{{true}}" theme="admin" fallbackUrl="/subpackages/admin_pkg/home/home" />
 
 <view class="a-page bottom-safe">
-  <!-- 1. 审核概要头 -->
   <view class="v-head">
-    <view class="v-head-title tabular">待审核 {{pending.length}} 户</view>
+    <view class="v-head-title tabular">当前筛选共 {{total}} 条</view>
     <view class="v-head-sub">请核对产权人姓名、房号与证件台账，驳回需写明理由</view>
   </view>
 
+  <view class="card">
+    <input placeholder="搜索姓名或电话，按搜索键确认" confirm-type="search" bindconfirm="search" />
+    <view class="v-ops">
+      <view wx:for="{{filters}}" wx:key="key" class="btn-mini {{filter === item.key ? 'btn-admin' : 'btn-line'}}" bindtap="select" data-key="{{item.key}}">{{item.name}}</view>
+    </view>
+  </view>
   <view class="a-list">
-    <!-- 2. 待审核房屋 -->
     <view class="card" wx:for="{{pending}}" wx:key="id">
       <view class="between pb-12">
-        <text class="v-room">{{item.name}}</text>
+        <text class="v-room">{{item.fullRoom}}</text>
         <text class="tag tag-warn">{{item.statusText}}</text>
       </view>
       <view class="v-info">
-        <view class="v-kv"><text class="v-k">申请人</text><text class="v-v">{{item.applyName || '业主'}} · {{item.relation || item.type}}</text></view>
-        <view class="v-kv"><text class="v-k">联系电话</text><text class="v-v tabular">{{item.applyPhone || '—'}}</text></view>
-        <view class="v-kv"><text class="v-k">建筑面积</text><text class="v-v tabular">{{item.area}} ㎡ · {{item.type}}</text></view>
-        <view class="v-kv"><text class="v-k">提交材料</text><text class="v-v">{{item.cert || '房产资料已提交'}}</text></view>
-        <view class="v-kv"><text class="v-k">申请时间</text><text class="v-v tabular">{{item.applyTime || '—'}}</text></view>
+        <view class="v-kv"><text class="v-k">申请人</text><text class="v-v">{{item.name}} · {{item.relation}}</text></view>
+        <view class="v-kv"><text class="v-k">联系电话</text><text class="v-v tabular">{{item.phone || '—'}}</text></view>
+        <view class="v-kv"><text class="v-k">建筑面积</text><text class="v-v tabular">{{item.area || 0}} ㎡</text></view>
+        <view class="v-kv"><text class="v-k">提交材料</text><text class="v-v">{{item.certInfo || '房产资料已提交'}}</text></view>
+        <view class="v-kv"><text class="v-k">申请时间</text><text class="v-v tabular">{{item.applyTimeText}}</text></view>
       </view>
       <view class="v-ops">
         <view class="btn-mini btn-line" data-id="{{item.id}}" bindtap="doReject">驳回</view>
@@ -28,41 +32,44 @@
     </view>
 
     <empty-state
-      wx:if="{{pending.length === 0}}"
+      wx:if="{{total === 0}}"
       icon="verify"
-      text="暂无待审核房屋认证"
-      subText="新的房屋绑定申请将出现在此处"
+      text="暂无匹配记录"
+      subText="请尝试其他筛选条件"
     />
 
-    <!-- 3. 已认证列表 -->
-    <view class="section-head">
+    <view class="section-head" wx:if="{{approved.length}}">
       <view class="section-title tabular">已认证房屋（{{approved.length}}）</view>
     </view>
 
     <view class="card card-tight" wx:if="{{approved.length > 0}}">
       <view class="v-line" wx:for="{{approved}}" wx:key="id">
         <view class="flex1">
-          <view class="v-line-name">{{item.name}}</view>
-          <view class="v-line-sub tabular">{{item.area}}㎡ · {{item.type}} · {{item.applyName || '业主'}}</view>
+          <view class="v-line-name">{{item.fullRoom}}</view>
+          <view class="v-line-sub tabular">{{item.area || 0}}㎡ · {{item.relation}} · {{item.name}}</view>
         </view>
         <text class="tag tag-owner">{{item.statusText}}</text>
       </view>
     </view>
 
-    <!-- 4. 已驳回列表 -->
     <block wx:if="{{rejected.length > 0}}">
-      <view class="section-head">
+      <view class="section-head" wx:if="{{approved.length}}">
         <view class="section-title tabular">已驳回（{{rejected.length}}）</view>
       </view>
       <view class="card card-tight">
         <view class="v-line" wx:for="{{rejected}}" wx:key="id">
           <view class="flex1">
-            <view class="v-line-name">{{item.name}}</view>
+            <view class="v-line-name">{{item.fullRoom}}</view>
             <view class="v-line-sub">{{item.rejectReason || '信息有误已驳回'}}</view>
           </view>
           <text class="tag tag-danger">{{item.statusText}}</text>
         </view>
       </view>
     </block>
+  </view>
+  <view class="card between" wx:if="{{total > 20}}">
+    <button size="mini" disabled="{{current <= 1}}" data-step="-1" bindtap="turn">上一页</button>
+    第 {{current}} 页
+    <button size="mini" disabled="{{current * 20 >= total}}" data-step="1" bindtap="turn">下一页</button>
   </view>
 </view>

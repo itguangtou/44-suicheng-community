@@ -36,7 +36,7 @@
       <view class="fee-btn" bindtap="goFee">立即缴费</view>
     </view>
     <view class="fee-foot" bindtap="goFee">
-      <text>{{feeCount}} 笔待缴账单 · 2026年10月</text>
+      <text>{{feeTotal === '—' ? '查看物业账单' : feeCount + ' 笔待缴账单'}}</text>
       <view class="fee-foot-arrow">
         <text>缴费明细</text>
         <t-icon name="chevron-right" size="26rpx" color="#1677ff" />

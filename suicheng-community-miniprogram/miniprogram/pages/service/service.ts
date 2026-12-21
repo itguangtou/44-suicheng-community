@@ -1,11 +1,16 @@
-import { communityApi } from '../../api/modules/community'
-import { orderApi } from '../../api/modules/order'
+import { fees } from '../../api/modules/fees'
+import { userStore } from '../../store/userStore'
+import { myResidence } from '../../utils/residence'
+import { repairsApi } from '../../api/modules/repairs'
+import { uploadFile } from '../../api/request'
+import { care, homeServices } from '../../api/modules/care'
+import dayjs from 'dayjs'
 import { communityStore, yuan } from '../../store/communityStore'
 import { navigateTo } from '../../utils/router'
 
 const REPAIR_TYPES = ['水电', '门窗', '公共照明', '电梯', '管道疏通', '其他']
 const EXPECT_OPTIONS = ['2小时内上门', '今天下午 14:00—18:00', '明天上午 09:00—12:00', '周末任意时段']
-const BOOK_SLOTS = ['今天 14:00—16:00', '今天 16:00—18:00', '明天 09:00—11:00', '明天 14:00—16:00']
+const BOOK_SLOTS = ['明天 09:00', '明天 14:00', '后天 09:00', '后天 14:00']
 
 interface ServiceCardItem {
   id: string
@@ -44,6 +49,7 @@ Page({
     slotIndex: 0,
     bookRemark: '',
     house: { name: '' },
+    feeError: false,
     bills: [] as BillViewItem[],
     checked: [] as string[],
     unpaidTotal: '0.00',
@@ -51,6 +57,7 @@ Page({
     allChecked: false,
     showPay: false,
     payList: [] as Array<{ id: string; item: string; note: string; amount: string }>,
+    submittingRepair: false,
     repairTypes: REPAIR_TYPES,
     repairArea: 'indoor' as 'indoor' | 'public',
     repairType: '水电',
@@ -73,6 +80,10 @@ Page({
     this.syncTabBar(this.data.showBooking || this.data.showPay)
     this.setData({ tab: communityStore.serviceTab || 'homeService' })
     this.refresh()
+    this.setData({ house: { name: '' } })
+    myResidence().then(result => {
+      this.setData({ house: { name: result?.main?.fullRoom || '' } })
+    }).catch(() => {})
   },
 
   onHide() {
@@ -80,52 +91,20 @@ Page({
   },
 
   refresh() {
-    const s = communityStore.data
-    const services: ServiceCardItem[] = s.services.map((it) => ({
-      id: it.id,
-      name: it.name,
-      desc: it.desc,
-      tag: it.tag,
-      icon: it.icon,
-      cover: it.cover || communityStore.coverOf(it.id),
-      dur: it.dur,
-      sold: it.sold,
-      priceText: it.price === 0 ? '业主免费' : `¥${yuan(it.price)}`,
-      price: it.price,
-    }))
-
-    const bills: BillViewItem[] = s.bills
-      .filter((b) => b.mine)
-      .map((b) => ({
-        id: b.id,
-        item: b.item,
-        note: b.note,
-        cycleText: b.cycleText,
-        amount: yuan(b.amount),
-        amountNum: b.amount,
-        status: b.status,
-        statusText: b.status === 'paid' ? '已缴' : '待缴',
-        on: false,
-      }))
-
-    const unpaidSum = bills.reduce((sum, b) => (b.status === 'unpaid' ? sum + b.amountNum : sum), 0)
-    const repairs = s.repairs.map((r) => ({
-      id: r.id,
-      areaText: r.areaText,
-      type: r.type,
-      desc: r.desc,
-      statusText: r.statusText,
-      createTime: r.createTime,
-    }))
-
+    this.loadFees()
+    this.loadRepairs()
+    if (userStore.isLoggedIn) {
+      homeServices().then(services => this.setData({ services })).catch(() => {})
+      care.visits().then(list => {
+        const waiting = list.filter(v => v.state === 'delivered')
+        this.setData({
+          pendingConfirm: waiting.filter(v => !v.profileId).length,
+          elderPending: waiting.filter(v => v.profileId).length,
+        })
+      }).catch(() => {})
+    }
     this.setData({
-      services,
-      bills,
-      repairs,
-      pendingConfirm: s.orders.filter((o) => o.type === 'service' && o.status === 'delivered').length,
-      elderPending: s.elderOrders.filter((o) => o.status === 'delivered').length,
-      house: communityStore.mainHouse(),
-      unpaidTotal: yuan(unpaidSum),
+      services: [], pendingConfirm: 0, elderPending: 0,
       checked: [],
       allChecked: false,
       checkedTotal: '0.00',
@@ -161,27 +140,24 @@ Page({
     this.setData({ bookRemark: e.detail.value })
   },
 
-  confirmBook() {
+  async confirmBook() {
     if (this.data.paying) return
-    const svc = this.data.current
     this.setData({ paying: true })
-    wx.showLoading({ title: '提交预约中' })
-    setTimeout(() => {
-      wx.hideLoading()
-      const order = orderApi.createOrder({
-        type: 'service',
-        merchantId: 'm3',
-        items: [{ goodsId: svc.id, name: svc.name, price: svc.price, qty: 1, cat: '上门服务', cover: svc.cover }],
-        deliveryFee: 0,
-        discount: 0,
-        delivery: `上门服务 · ${this.data.slots[this.data.slotIndex]}`,
-        address: this.data.house.name,
-        remark: this.data.bookRemark,
-      })
-      this.setData({ paying: false, showBooking: false })
-      this.syncTabBar(false)
-      navigateTo(`/subpackages/mall_pkg/order/order?id=${order.id}&paid=1`)
-    }, 500)
+    try {
+      const home = await myResidence()
+      if (!home?.main || home.main.fullRoom !== this.data.house.name) {
+        wx.showToast({ title: '请核对已认证主房屋', icon: 'none' })
+        return
+      }
+      const index = this.data.slotIndex
+      const slot = dayjs().add(index < 2 ? 1 : 2,'day').format('YYYY-MM-DD') + (index%2 ? 'T14:00:00' : 'T09:00:00')
+      await care.write('visits', {
+        itemId: this.data.current.id, houseId: home.main.id, slot, remark: this.data.bookRemark,
+      },'POST')
+      this.closeBooking()
+      this.goServiceOrders()
+    } catch { /* 请求层提示 */ }
+    finally { this.setData({ paying: false }) }
   },
 
   toggleBill(e: WechatMiniprogram.TouchEvent) {
@@ -240,29 +216,24 @@ Page({
     }
   },
 
+  async loadFees() {
+    const token = userStore.token
+    this.setData({ bills: [], unpaidTotal: '0.00', feeError: false })
+    if (!token) return
+    try {
+      const rows = await fees.mine()
+      if (userStore.token !== token) return
+      const bills: BillViewItem[] = rows.map(b => ({
+        id: b.id, item: b.item, note: b.room + ' · ' + b.cycleText + (b.urged && b.status === 'unpaid' ? ' · 请及时缴费' : ''),
+        cycleText: b.cycleText, amount: yuan(b.amount), amountNum: b.amount, status: b.status,
+        statusText: b.status === 'paid' ? '已缴' : '待缴', on: false,
+      }))
+      this.setData({ bills, unpaidTotal: yuan(rows.reduce((n,b) => n + (b.status === 'unpaid' ? b.amount : 0), 0)) })
+    } catch { this.setData({ feeError: true }) }
+  },
+
   confirmPay() {
-    if (this.data.paying || !this.data.payList.length) return
-    this.setData({ paying: true })
-    wx.showLoading({ title: '正在支付' })
-    setTimeout(() => {
-      wx.hideLoading()
-      const record = communityApi.payBills(this.data.checked)
-      this.setData({ paying: false, showPay: false })
-      this.syncTabBar(false)
-      this.refresh()
-      if (!record) return
-      wx.showModal({
-        title: '缴费成功',
-        content: `已缴纳 ¥${yuan(record.amount)}\n收据号：${record.receiptNo}\n可在「缴费记录与电子收据」中查看明细。`,
-        cancelText: '返回',
-        confirmText: '查看收据',
-        success(res) {
-          if (res.confirm) {
-            navigateTo('/subpackages/community_pkg/feeRecord/feeRecord')
-          }
-        },
-      })
-    }, 500)
+    wx.showModal({ title: '暂未开通线上缴费', content: '本次未扣款，请联系物业服务中心。', showCancel: false })
   },
 
   goFeeRecord() {
@@ -274,7 +245,7 @@ Page({
   },
 
   goServiceOrders() {
-    navigateTo('/subpackages/mall_pkg/orders/orders?filter=serving')
+    navigateTo('/subpackages/elder_pkg/records/records?regular=1')
   },
 
   setArea(e: WechatMiniprogram.TouchEvent) {
@@ -314,21 +285,43 @@ Page({
     this.setData({ photoUrls: next })
   },
 
-  submitRepair() {
+  async loadRepairs() {
+    const token = userStore.token
+    this.setData({ repairs: [] })
+    if (!token) return
+    try {
+      const repairs = await repairsApi.list('mine')
+      if (token === userStore.token) this.setData({ repairs })
+    } catch { /* 请求层提示 */ }
+  },
+
+  async submitRepair() {
+    if (this.data.submittingRepair) return
     if (!this.data.repairDesc.trim()) {
       wx.showToast({ title: '请填写故障描述', icon: 'none' })
       return
     }
-    communityApi.submitRepair({
-      area: this.data.repairArea,
-      type: this.data.repairType,
-      desc: this.data.repairDesc.trim(),
-      expect: this.data.expects[this.data.expectIndex],
-      photoUrls: this.data.photoUrls,
-    })
-    this.setData({ repairDesc: '', photoUrls: [] })
-    this.refresh()
-    wx.showToast({ title: '报修已提交', icon: 'success' })
+    this.setData({ submittingRepair: true })
+    try {
+      const residence = await myResidence()
+      if (!residence?.main) {
+        wx.showToast({ title: '请先认证报修房屋', icon: 'none' })
+        return
+      }
+      const photoUrls = []
+      for (const file of this.data.photoUrls) {
+        const photo = await uploadFile('/common/upload', file)
+        photoUrls.push(photo.url)
+      }
+      await repairsApi.submit({
+        houseId: residence.main.id, area: this.data.repairArea, type: this.data.repairType,
+        desc: this.data.repairDesc.trim(), expect: this.data.expects[this.data.expectIndex], photoUrls,
+      })
+      this.setData({ repairDesc: '', photoUrls: [] })
+      await this.loadRepairs()
+      wx.showToast({ title: '报修已提交', icon: 'success' })
+    } catch { wx.showToast({ title: '未能提交，请重试', icon: 'none' }) }
+    finally { this.setData({ submittingRepair: false }) }
   },
 
   openRepair(e: WechatMiniprogram.TouchEvent) {

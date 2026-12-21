@@ -1,19 +1,20 @@
-import { communityStore } from '../../../store/communityStore'
+import { userStore } from '../../../store/userStore'
+import { notices } from '../../../api/modules/notices'
 import type { NoticeItem } from '../../../types/entity'
 
 Page({
   data: {
+    communityName: userStore.communityName,
     notice: null as NoticeItem | null,
   },
 
   noticeId: '',
 
-  onLoad(query: Record<string, string | undefined>) {
+  async onLoad(query: Record<string, string | undefined>) {
     this.noticeId = query.id || ''
-    const n = communityStore.data.notices.find((item) => item.id === this.noticeId)
+    await notices.read(this.noticeId).catch(() => {})
+    const n = (await notices.list().catch(() => [])).find((item) => item.id === this.noticeId)
     if (n) {
-      n.read += 1
-      communityStore.persist()
       this.setData({ notice: { ...n } })
     }
   },

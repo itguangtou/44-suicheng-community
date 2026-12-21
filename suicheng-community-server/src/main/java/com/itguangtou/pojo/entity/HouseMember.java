@@ -85,9 +85,19 @@ public class HouseMember {
     private String rejectReason;
 
     /**
+     * 审批意见（通过备注或驳回原因）
+     */
+    private String auditRemark;
+
+    /**
      * 家属授权权限标识（逗号分隔）
      */
     private String authPerms;
+
+    /**
+     * 审核人ID
+     */
+    private Long auditorId;
 
     /**
      * 审核员姓名

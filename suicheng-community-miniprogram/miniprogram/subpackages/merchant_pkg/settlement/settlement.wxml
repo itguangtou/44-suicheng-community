@@ -1,95 +1,11 @@
-<app-navbar title="对账结算" back="{{true}}" theme="merchant" fallbackUrl="/pages/profile/profile" />
-
-<view class="s-page tab-safe">
-  <!-- 1. 可提现余额头部 -->
-  <view class="s-hero">
-    <view class="s-label">可提现结算金额（元）</view>
-    <view class="s-balance tabular">¥ {{balance}}</view>
-    <view class="s-actions">
-      <view class="s-btn ghost" bindtap="toggleRule">结算规则</view>
-      <view class="s-btn main" bindtap="withdraw">申请提现</view>
-    </view>
-    <view class="s-bank">收款账户：{{merchant.bank || '暂未绑定银行账户'}}</view>
+<app-navbar title="对账结算" back="{{true}}" theme="merchant" fallbackUrl="/subpackages/merchant_pkg/home/home"/>
+<view class="tab-safe">
+  <view class="card">订单完成 7 天后按合同计算服务费，达到起结金额后由物业生成结算单。复核状态仅代表内部确认。</view>
+  <view wx:if="{{!rows.length}}" class="card" bindtap="onShow">{{busy?'加载中…':failed?'点击重试':'暂无结算单'}}</view>
+  <view wx:for="{{rows}}" wx:key="id" class="card">
+    <view class="between"><text class="section-title">应得 ¥{{item.net}}</text>{{item.state==='pending'?'待复核':'已复核，待分账'}}</view>
+    <view class="note-box">{{item.created}} · 成交 ¥{{item.gross}} · 服务费 ¥{{item.cost}}</view>
+    <text user-select>{{item.id}}</text>
   </view>
-
-  <!-- 2. 结算规则面板 -->
-  <view class="card rule-card" wx:if="{{showRule}}">
-    <view class="rule-title">商户结算规则说明</view>
-    <view class="rule-row"><text>平台服务费率</text><text class="strong tabular">{{rateText}}</text></view>
-    <view class="rule-row"><text>结算触发条件</text><text>业主确认收货 / 服务完成</text></view>
-    <view class="rule-row"><text>结算周期</text><text>订单完成后 T+7 生成结算单</text></view>
-    <view class="rule-row"><text>起结金额门槛</text><text class="tabular">¥{{minSettleText}}</text></view>
-    <view class="rule-row"><text>退款订单处理</text><text>原路退回，不计入应结总额</text></view>
-    <view class="rule-row"><text>结算通道</text><text>微信商户号对公/结算银行卡</text></view>
-  </view>
-
-  <!-- 3. 待结算订单汇总 -->
-  <view class="card">
-    <view class="between">
-      <view class="t-md strong">待结算明细</view>
-      <text class="t-xs muted tabular">{{pendingCount}} 笔已完结订单</text>
-    </view>
-
-    <view class="pend-row">
-      <view class="pend-item">
-        <view class="pend-num tabular">¥{{pendingGross}}</view>
-        <view class="pend-label">成交总额</view>
-      </view>
-      <view class="pend-item">
-        <view class="pend-num warn tabular">-¥{{pendingCommission}}</view>
-        <view class="pend-label">平台服务费</view>
-      </view>
-      <view class="pend-item">
-        <view class="pend-num green tabular">¥{{pendingNet}}</view>
-        <view class="pend-label">应结净额</view>
-      </view>
-    </view>
-
-    <view class="po-list" wx:if="{{pendingOrders.length}}">
-      <view class="po-item" wx:for="{{pendingOrders}}" wx:key="id">
-        <view class="flex1">
-          <view class="po-no tabular">{{item.no}}</view>
-          <view class="po-time tabular">{{item.time}}</view>
-        </view>
-        <view class="po-right">
-          <view class="po-amount tabular">¥{{item.amount}}</view>
-          <view class="po-fee tabular">服务费 -¥{{item.commission}}</view>
-        </view>
-      </view>
-    </view>
-
-    <view class="gen-btn {{canSettle ? 'btn-merchant' : 'off'}}" bindtap="generate">
-      {{canSettle ? '生成本期结算单' : '满 ¥' + minSettleText + ' 可申请生成'}}
-    </view>
-  </view>
-
-  <!-- 4. 历史结算单 -->
-  <view class="section-head">
-    <view class="section-title">历史结算单</view>
-    <view class="section-more tabular">{{records.length}} 期</view>
-  </view>
-
-  <view class="card rec-card" wx:for="{{records}}" wx:key="id" data-id="{{item.id}}" bindtap="openRecord">
-    <view class="between">
-      <view class="rec-period">{{item.period}}</view>
-      <text class="tag {{item.status === 'paid' ? 'tag-owner' : 'tag-warn'}}">{{item.statusText}}</text>
-    </view>
-    <view class="rec-main">
-      <view class="rec-net tabular">¥{{item.net}}</view>
-      <view class="rec-detail tabular">成交 ¥{{item.gross}} · 服务费 -¥{{item.commission}} · {{item.orderCount}} 笔</view>
-    </view>
-    <view class="rec-foot tabular">
-      <text>生成 {{item.createTime}}</text>
-      <text wx:if="{{item.paidTime}}">打款 {{item.paidTime}}</text>
-    </view>
-  </view>
-
-  <empty-state
-    wx:if="{{records.length === 0}}"
-    icon="wallet"
-    text="暂无结算记录"
-    subText="订单确认完成且满起结金额后可生成结算单"
-  />
 </view>
-
-<role-tabbar role="merchant" active="settlement" />
+<role-tabbar role="merchant" active="settlement"/>

@@ -17,6 +17,7 @@ import com.itguangtou.pojo.entity.SysUser;
 import com.itguangtou.pojo.vo.SysUserVo;
 import com.itguangtou.service.SysUserService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -25,6 +26,7 @@ import java.util.List;
 /**
  * PC管理后台员工账号服务实现类
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> implements SysUserService {
@@ -75,6 +77,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         String rawPwd = StrUtil.blankToDefault(dto.getPassword(), "123456");
         sysUser.setPassword(passwordEncoder.encode(rawPwd));
         save(sysUser);
+        log.info("新增PC员工账号成功, sysUserId={}, username={}, role={}", sysUser.getId(), username, sysUser.getRoleCode());
         return toSysUserVo(sysUser);
     }
 
@@ -89,6 +92,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         }
         sysUser.setStatus(status);
         updateById(sysUser);
+        log.info("变更PC员工账号状态, sysUserId={}, username={}, status={}", id, sysUser.getUsername(), status);
     }
 
     @Override

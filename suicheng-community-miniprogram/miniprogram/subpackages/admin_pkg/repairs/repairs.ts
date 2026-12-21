@@ -1,4 +1,4 @@
-import { communityStore } from '../../../store/communityStore'
+import { repairsApi } from '../../../api/modules/repairs'
 import type { RepairItem } from '../../../types/entity'
 
 const TABS = [
@@ -25,8 +25,8 @@ Page({
     this.refresh()
   },
 
-  refresh() {
-    const all = communityStore.data.repairs
+  async refresh() {
+    const all = await repairsApi.list('desk').catch(() => [])
     const active = this.data.active
     const count = {
       pending: all.filter((r) => r.status === 'pending').length,
@@ -55,41 +55,34 @@ Page({
     this.setData({ active: e.currentTarget.dataset.key as 'pending' | 'serving' | 'completed' }, () => this.refresh())
   },
 
-  onDispatch(e: WechatMiniprogram.BaseEvent) {
-    const id = String(e.currentTarget.dataset.id)
-    const workers = communityStore.workers()
-    wx.showActionSheet({
-      itemList: workers.map((w) => `${w.name}（${w.skill} · 在手 ${w.load} 单）`),
-      success: (res) => {
-        const chosen = workers[res.tapIndex]
-        if (!chosen) return
-        const r = communityStore.dispatchRepair(id, chosen.name)
-        if (!r.ok) {
-          wx.showToast({ title: r.msg || '派单失败', icon: 'none' })
-          return
-        }
-        this.refresh()
-        wx.showToast({ title: `已指派给${chosen.name}`, icon: 'success' })
-      },
-    })
+  async action(id: string, action: string, data: object = {}) {
+    try {
+      await repairsApi.act('desk', id, action, data)
+      await this.refresh()
+    } catch { /* 请求层提示 */ }
   },
 
-  onUrge(e: WechatMiniprogram.BaseEvent) {
-    communityStore.urgeRepair(String(e.currentTarget.dataset.id))
-    this.refresh()
-    wx.showToast({ title: '已向师傅发送催办', icon: 'none' })
-  },
-
-  onFinish(e: WechatMiniprogram.BaseEvent) {
+  async onDispatch(e: WechatMiniprogram.BaseEvent) {
     const id = String(e.currentTarget.dataset.id)
+    const workers = await repairsApi.workers().catch(() => [])
+    if (!workers.length) {
+      wx.showToast({ title: '请先在后台登记维修人员', icon: 'none' })
+      return
+    }
+    this.setData({ workers, dispatchId: id })
+  },
+  pick(e: WechatMiniprogram.BaseEvent) {
+    const { id, worker } = e.currentTarget.dataset
+    this.setData({ dispatchId: '' })
+    this.action(id, 'assign', { workerId: worker })
+  },
+  process(e: WechatMiniprogram.BaseEvent) {
+    const { id, action, title } = e.currentTarget.dataset
+    const editable = action !== 'urge' && action !== 'arrive'
     wx.showModal({
-      title: '确认完工',
-      content: '确认该报修已维修完毕并回访正常？',
-      success: (res) => {
-        if (!res.confirm) return
-        communityStore.finishRepair(id, '现场维修验收合格，已完工')
-        this.refresh()
-        wx.showToast({ title: '工单已完工', icon: 'success' })
+      title, editable, placeholderText: '填写处理记录',
+      success: res => {
+        if (res.confirm && (!editable || res.content?.trim())) this.action(id, action, { note: res.content })
       },
     })
   },

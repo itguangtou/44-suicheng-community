@@ -6,11 +6,13 @@ import com.itguangtou.handler.Result;
 import com.itguangtou.interceptor.RequireLogin;
 import com.itguangtou.interceptor.RequireSysPerm;
 import com.itguangtou.pojo.dto.HouseMemberDto;
+import com.itguangtou.pojo.vo.HouseAuditLogVo;
 import com.itguangtou.pojo.vo.HouseMemberVo;
 import com.itguangtou.service.HouseMemberService;
 import com.itguangtou.utils.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -76,19 +78,43 @@ public class HouseMemberController {
     @RequireSysPerm("verify")
     @PutMapping("/approve/{id}")
     public Result<Void> approve(@PathVariable Long id, @RequestBody(required = false) HouseMemberDto dto) {
-        String auditorName = UserContext.require().getDisplayName();
-        log.info("PC端通过房屋认证审核, memberId={}, auditor={}", id, auditorName);
-        houseMemberService.approve(id, dto != null ? dto : new HouseMemberDto(), auditorName);
+        UserContext.LoginUser current = UserContext.require();
+        log.info("PC端通过房屋认证审核, memberId={}, auditorId={}, auditor={}", id, current.getUserId(), current.getDisplayName());
+        houseMemberService.approve(id, dto != null ? dto : new HouseMemberDto(), current.getUserId(), current.getDisplayName());
         return Result.ok();
     }
 
     @RequireSysPerm("verify")
     @PutMapping("/reject/{id}")
     public Result<Void> reject(@PathVariable Long id, @RequestBody HouseMemberDto dto) {
-        String auditorName = UserContext.require().getDisplayName();
-        log.info("PC端驳回房屋认证审核, memberId={}, auditor={}", id, auditorName);
-        houseMemberService.reject(id, dto, auditorName);
+        UserContext.LoginUser current = UserContext.require();
+        log.info("PC端驳回房屋认证审核, memberId={}, auditorId={}, auditor={}", id, current.getUserId(), current.getDisplayName());
+        houseMemberService.reject(id, dto, current.getUserId(), current.getDisplayName());
         return Result.ok();
+    }
+
+    @RequireLogin(userType = SecurityConstants.USER_TYPE_MP)
+    @PutMapping("/resubmit/{id}")
+    public Result<HouseMemberVo> resubmit(@PathVariable Long id, @RequestBody HouseMemberDto dto) {
+        Long userId = UserContext.requireMpUserId();
+        log.info("小程序修改并重新提交房屋认证申请, userId={}, memberId={}", userId, id);
+        return Result.ok(houseMemberService.resubmit(userId, id, dto));
+    }
+
+    @RequireLogin(userType = SecurityConstants.USER_TYPE_MP)
+    @DeleteMapping("/{id}")
+    public Result<Void> removeApplication(@PathVariable Long id) {
+        Long userId = UserContext.requireMpUserId();
+        log.info("小程序撤回/删除房屋认证申请, userId={}, memberId={}", userId, id);
+        houseMemberService.removeApplication(userId, id);
+        return Result.ok();
+    }
+
+    @RequireSysPerm("verify")
+    @GetMapping("/{id}/logs")
+    public Result<List<HouseAuditLogVo>> listAuditLogs(@PathVariable Long id) {
+        log.debug("PC端查询房屋认证审核流程流水, memberId={}", id);
+        return Result.ok(houseMemberService.listAuditLogs(id));
     }
 
     @RequireLogin

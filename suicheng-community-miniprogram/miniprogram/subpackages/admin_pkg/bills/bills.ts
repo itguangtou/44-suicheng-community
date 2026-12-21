@@ -1,6 +1,5 @@
-import { communityStore, yuan } from '../../../store/communityStore'
-import type { DunningLog } from '../../../store/communityStore'
-import type { BillItem } from '../../../types/entity'
+import { fees, type Fee } from '../../../api/modules/fees'
+import { yuan } from '../../../store/communityStore'
 
 const TABS = [
   { key: 'unpaid', name: '待缴账单' },
@@ -8,7 +7,7 @@ const TABS = [
   { key: 'all', name: '全部账单' },
 ] as const
 
-interface BillRowView extends BillItem {
+interface BillRowView extends Fee {
   statusText: string
   amountText: string
   isChecked: boolean
@@ -18,26 +17,40 @@ Page({
   data: {
     tabs: TABS,
     active: 'unpaid' as 'unpaid' | 'paid' | 'all',
-    sum: communityStore.billSummary(),
+    sum: { rate: 0 },
     sumText: { unpaid: '0.00', paid: '0.00', total: '0.00' },
     checked: [] as string[],
     allChecked: false,
     totalCheckedText: '0.00',
     list: [] as BillRowView[],
-    dunnings: [] as Array<DunningLog & { text: string }>,
+    dunnings: [] as Array<{ id: string; time: string; text: string; channel: string }>,
   },
 
-  onShow() {
+  rows: [] as Fee[],
+  async onShow() {
+    this.rows = []
+    this.setData({ checked: [], dunnings: [] })
     this.refresh()
+    try {
+      this.rows = await fees.ledger()
+      this.refresh()
+      const history = await fees.history()
+      this.setData({ dunnings: history.map((d,i) => ({
+        id: String(i), time: d.time, text: d.room + ' · ' + d.item, channel: d.note,
+      })) })
+    } catch { /* 请求层提示 */ }
   },
 
   refresh() {
-    const sum = communityStore.billSummary()
+    const totalAmount = this.rows.reduce((n,b) => n+b.amount,0)
+    const paidAmount = this.rows.reduce((n,b) => n+(b.status === 'paid' ? b.amount : 0),0)
+    const sum = { totalAmount, paidAmount, unpaidAmount: totalAmount-paidAmount,
+      rate: totalAmount ? Math.round(paidAmount*1000/totalAmount)/10 : 0 }
     const active = this.data.active
     const checked = this.data.checked.filter((id) =>
-      communityStore.data.bills.some((b) => b.id === id && b.status === 'unpaid'),
+      this.rows.some((b) => b.id === id && b.status === 'unpaid'),
     )
-    const filtered = communityStore.data.bills.filter((b) => (active === 'all' ? true : b.status === active))
+    const filtered = this.rows.filter((b) => (active === 'all' ? true : b.status === active))
     const unpaidIds = filtered.filter((b) => b.status === 'unpaid').map((b) => b.id)
 
     const list: BillRowView[] = filtered.map((b) => ({
@@ -47,7 +60,7 @@ Page({
       isChecked: checked.indexOf(b.id) > -1,
     }))
 
-    const checkedTotal = communityStore.data.bills
+    const checkedTotal = this.rows
       .filter((b) => checked.indexOf(b.id) > -1)
       .reduce((a, b) => a + b.amount, 0)
 
@@ -62,10 +75,6 @@ Page({
       allChecked: unpaidIds.length > 0 && unpaidIds.every((id) => checked.indexOf(id) > -1),
       totalCheckedText: yuan(checkedTotal),
       list,
-      dunnings: communityStore.data.dunnings.map((d) => ({
-        ...d,
-        text: `向 ${d.count} 户催缴 ${d.cycle}（¥${yuan(d.amount)}）`,
-      })),
     })
   },
 
@@ -88,32 +97,23 @@ Page({
     this.setData({ checked: next }, () => this.refresh())
   },
 
-  urgeOne(e: WechatMiniprogram.BaseEvent) {
-    const id = String(e.currentTarget.dataset.id)
-    communityStore.urgeBills([id])
-    this.refresh()
-    wx.showToast({ title: '已发送缴费提醒', icon: 'success' })
-  },
-
-  urgeBatch() {
-    if (!this.data.checked.length) {
-      wx.showToast({ title: '请先勾选待催缴账单', icon: 'none' })
+  urgeOne(e: WechatMiniprogram.BaseEvent) { this.follow([String(e.currentTarget.dataset.id)]) },
+  urgeBatch() { this.follow(this.data.checked) },
+  async follow(ids: string[]) {
+    if (!ids.length) {
+      wx.showToast({ title: '请先勾选账单', icon: 'none' })
       return
     }
-    const n = communityStore.urgeBills(this.data.checked)
-    this.setData({ checked: [] }, () => this.refresh())
-    wx.showToast({ title: `已向 ${n} 户发送催缴提醒`, icon: 'success' })
+    const res = await wx.showModal({ title: '登记催缴跟进', editable: true, placeholderText: '请填写跟进内容' })
+    if (!res.confirm || !res.content?.trim()) return
+    try {
+      await fees.follow(ids, res.content.trim())
+      await this.onShow()
+      wx.showToast({ title: '已登记', icon: 'success' })
+    } catch { /* 请求层提示 */ }
   },
-
   showBill(e: WechatMiniprogram.BaseEvent) {
-    const id = String(e.currentTarget.dataset.id)
-    const b = this.data.list.find((x) => x.id === id)
-    if (!b) return
-    wx.showModal({
-      title: `${b.room} 账单`,
-      content: `业主：${b.owner}\n账期：${b.cycleText}\n项目：${b.item}\n金额：¥${b.amountText}\n说明：${b.note}`,
-      showCancel: false,
-      confirmText: '知道了',
-    })
+    const b = this.rows.find(row => row.id === String(e.currentTarget.dataset.id))
+    if (b) wx.showModal({ title: b.room, content: [b.cycleText,b.item,'¥'+yuan(b.amount),b.receiptNo || '待缴'].join('\n'), showCancel: false })
   },
 })

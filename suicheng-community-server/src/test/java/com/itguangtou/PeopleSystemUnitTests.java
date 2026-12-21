@@ -1,8 +1,11 @@
 package com.itguangtou;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.itguangtou.config.StringToEnumConverterFactory;
 import com.itguangtou.constant.SecurityConstants;
+import com.itguangtou.enums.AuthStatusEnum;
 import com.itguangtou.enums.EnableStatusEnum;
+import com.itguangtou.enums.HouseRelationEnum;
 import com.itguangtou.enums.MpRoleEnum;
 import com.itguangtou.enums.SysRoleEnum;
 import com.itguangtou.exception.BusinessException;
@@ -160,5 +163,16 @@ class PeopleSystemUnitTests {
         assertThrows(BusinessException.class, () -> roleService.updateRolePerm(dto));
         assertNotNull(dto.getRoleCode());
         assertFalse("manager".isEmpty());
+    }
+
+    @Test
+    void queryParamEnumConverterMatchesJsonValueAndEnumName() {
+        StringToEnumConverterFactory factory = new StringToEnumConverterFactory();
+        assertEquals(AuthStatusEnum.PENDING, factory.getConverter(AuthStatusEnum.class).convert("pending"));
+        assertEquals(AuthStatusEnum.APPROVED, factory.getConverter(AuthStatusEnum.class).convert("APPROVED"));
+        assertEquals(HouseRelationEnum.TENANT, factory.getConverter(HouseRelationEnum.class).convert("租户"));
+        assertEquals(SysRoleEnum.MANAGER, factory.getConverter(SysRoleEnum.class).convert("manager"));
+        assertEquals(EnableStatusEnum.ENABLED, factory.getConverter(EnableStatusEnum.class).convert("enabled"));
+        assertEquals(MpRoleEnum.OWNER, factory.getConverter(MpRoleEnum.class).convert("owner"));
     }
 }

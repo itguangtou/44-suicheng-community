@@ -1,173 +1,67 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
-import KpiStrip, { type KpiItem } from '@/components/business/KpiStrip.vue'
-import NoticeBanner from '@/components/business/NoticeBanner.vue'
-import PageSearchCard from '@/components/business/PageSearchCard.vue'
-import PageTableCard from '@/components/business/PageTableCard.vue'
-import { useTablePagination } from '@/composables/web/useTablePagination'
-import { useAdminDataStore } from '@/store/modules/adminData'
-import type { ElderAlertRow } from '@/types/admin'
+import { onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { http } from '@/utils/http'
+import { profiles, type Profile } from './care'
 
-const store = useAdminDataStore()
-
-const query = reactive({
-  keyword: '',
-  level: '',
-  status: '',
-})
-
-const filtered = computed(() =>
-  store.elderAlerts.filter((a) => {
-    if (query.level && a.level !== query.level) return false
-    if (query.status && a.status !== query.status) return false
-    if (query.keyword.trim() && !a.elderName.includes(query.keyword.trim()) && !a.detail.includes(query.keyword.trim())) return false
-    return true
-  }),
-)
-
-const { page, pageSize, total, list, resetPage } = useTablePagination(filtered, 8)
-
-const kpis = computed<KpiItem[]>(() => [
-  { label: '待处置告警', value: `${store.elderAlerts.filter((a) => a.status === 'pending').length} 起`, sub: '要求 5 分钟内接警回拨', icon: 'bell', tone: 'danger' },
-  { label: '本周体征录入总数', value: '64 次', sub: '含血压/血糖/心率/血氧', icon: 'pulse', tone: 'primary' },
-  { label: '定制监测计划', value: `${store.elderArchives.length} 份`, sub: '按基础慢病风险定制', icon: 'clipboard', tone: 'info' },
-  { label: '告警闭环处置率', value: '100%', sub: '每次随访均需填报结论', icon: 'check' },
-])
-
-const monitorPlans = [
-  { elder: '陈奶奶', room: '1栋2单元302室', items: '每日早晚血压 + 每周三血氧', doctor: '社区家庭医生林主任', status: '执行中' },
-  { elder: '张大爷', room: '3栋2单元501室', items: '每周2次空腹血糖 + 血压记录', doctor: '社区家庭医生林主任', status: '执行中' },
-]
-
-const handleVisible = ref(false)
-const planVisible = ref(false)
-const activeAlert = ref<ElderAlertRow | null>(null)
-const handleNote = ref('')
-
-function openHandle(raw: unknown) {
-  activeAlert.value = raw as ElderAlertRow
-  handleNote.value = ''
-  handleVisible.value = true
+interface Alert { id:string; name:string; room:string; note:string; time:string; resolution:string }
+interface Reading { metric:string; value:number; flagged:boolean; time:string }
+const people=ref<Profile[]>([]), alerts=ref<Alert[]>([]), rows=ref<Reading[]>([])
+const who=ref(''), days=ref(7)
+const metric=ref('心率'), lo=ref<number>(), hi=ref<number>()
+let version=0
+function clear() { version++; rows.value=[] }
+async function load() {
+  clear()
+  who.value=''
+  alerts.value=[]
+  people.value=[]
+  alerts.value=await http.get<Alert[]>('/care/alerts')
+  people.value=(await profiles()).filter(p=>p.collect&&p.share)
 }
-
-function submitHandle() {
-  if (!activeAlert.value || !handleNote.value.trim()) {
-    ElMessage.warning('请填写接警处置与随访结论')
-    return
-  }
-  store.handleElderAlert(activeAlert.value.id, handleNote.value.trim())
-  handleVisible.value = false
-  ElMessage.success('已完结告警处置并写入健康档案')
+onMounted(load)
+async function read() {
+  clear()
+  const request=version
+  const list=await http.get<Reading[]>('/care/archive/'+who.value,{days:days.value})
+  if (version===request) rows.value=list
 }
-
-function resetSearch() {
-  query.keyword = ''
-  query.level = ''
-  query.status = ''
-  resetPage()
+async function handle(id:string) {
+  const result=await ElMessageBox.prompt('填写处置结果','事件处置',{inputPattern:/\S/}).catch(()=>null)
+  if (!result) return
+  await http.put('/care/alerts/'+id,{note:result.value})
+  await load()
+}
+async function save() {
+  if (lo.value==null || hi.value==null || lo.value>=hi.value) return ElMessage.warning('请核对上下限')
+  await http.put('/care/limit',{metric:metric.value,lo:lo.value,hi:hi.value})
+  ElMessage.success('提醒范围已保存')
 }
 </script>
-
 <template>
-  <div class="flex h-full flex-col gap-4 overflow-hidden">
-    <KpiStrip :items="kpis" :cols="4" />
-
-    <NoticeBanner
-      type="info"
-      title="医疗合规与数据边界"
-      text="体征监测预警仅用于居家日常风险早筛与物业紧急联动核实，不替代正规医院临床诊断；出现持续异常须同步建议家属送医。"
-    />
-
-    <PageSearchCard title="健康告警检索" @search="resetPage" @reset="resetSearch">
-      <el-form :inline="true" :model="query" class="flex flex-wrap items-center">
-        <el-form-item label="长者/详情">
-          <el-input v-model="query.keyword" placeholder="长者姓名 / 告警详情" clearable style="width: 190px" />
-        </el-form-item>
-        <el-form-item label="告警级别">
-          <el-select v-model="query.level" placeholder="全部级别" clearable style="width: 120px">
-            <el-option label="紧急" value="紧急" />
-            <el-option label="关注" value="关注" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="处置状态">
-          <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 120px">
-            <el-option label="待接警" value="pending" />
-            <el-option label="已闭环" value="resolved" />
-          </el-select>
-        </el-form-item>
-      </el-form>
-    </PageSearchCard>
-
-    <PageTableCard
-      v-model:page="page"
-      v-model:page-size="pageSize"
-      title="健康监测超阈与 SOS 预警台账"
-      :total="total"
-    >
-      <template #actions>
-        <el-button @click="planVisible = true">定制监测计划</el-button>
-        <el-button @click="store.simulateAlert(); ElMessage.warning('已模拟触发一条体征超阈预警')">模拟新增预警</el-button>
-      </template>
-
-      <el-table :data="list" height="100%" border>
-        <el-table-column prop="elderName" label="长者" width="88" />
-        <el-table-column prop="room" label="房号" width="136" />
-        <el-table-column prop="alertType" label="预警来源" width="96" align="center" />
-        <el-table-column label="级别" width="76" align="center">
-          <template #default="{ row }">
-            <el-tag :type="row.level === '紧急' ? 'danger' : 'warning'" size="small">{{ row.level }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="detail" label="异常指标 / 触发说明" min-width="220" />
-        <el-table-column prop="targetNotify" label="推送对象" min-width="180" show-overflow-tooltip />
-        <el-table-column label="触发时间" width="142">
-          <template #default="{ row }"><span class="tabular">{{ row.createTime }}</span></template>
-        </el-table-column>
-        <el-table-column label="状态" width="88" align="center">
-          <template #default="{ row }">
-            <el-tag :type="row.status === 'pending' ? 'danger' : 'success'" size="small">
-              {{ row.status === 'pending' ? '待接警' : '已处置' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="110" fixed="right" align="center">
-          <template #default="{ row }">
-            <el-button
-              v-if="row.status === 'pending'"
-              link
-              type="danger"
-              @click="openHandle(row)"
-            >
-              接警处置
-            </el-button>
-            <span v-else class="text-xs text-[#6b7280]" :title="row.handleNote">已归档</span>
-          </template>
-        </el-table-column>
-      </el-table>
-    </PageTableCard>
-
-    <el-dialog v-model="planVisible" title="长者定制健康监测计划表" width="680px">
-      <el-table :data="monitorPlans" size="small" border>
-        <el-table-column prop="elder" label="长者" width="90" />
-        <el-table-column prop="room" label="房号" width="145" />
-        <el-table-column prop="items" label="监测频次与指标" min-width="190" />
-        <el-table-column prop="doctor" label="责任家庭医生" width="150" />
-        <el-table-column prop="status" label="状态" width="84" align="center" />
-      </el-table>
-    </el-dialog>
-
-    <el-dialog v-model="handleVisible" title="异常预警接警处置" width="440px">
-      <div v-if="activeAlert" class="space-y-3">
-        <div class="rounded bg-[#fef2f2] p-3 text-xs text-[#991b1b]">
-          {{ activeAlert.elderName }}（{{ activeAlert.room }}）：{{ activeAlert.detail }}
-        </div>
-        <el-input v-model="handleNote" type="textarea" :rows="3" placeholder="记录电话回访、上门核实及通知家属情况" />
-      </div>
-      <template #footer>
-        <el-button @click="handleVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitHandle">确认处置完结</el-button>
-      </template>
-    </el-dialog>
-  </div>
+  <el-card>
+    <template #header><el-space>事件处置<el-button @click="load">刷新授权与事件</el-button></el-space></template>
+    <el-table :data="alerts" stripe>
+      <el-table-column prop="time" label="发生时间" width="190"/><el-table-column prop="name" label="姓名"/>
+      <el-table-column prop="room" label="房屋"/><el-table-column prop="note" label="事项" min-width="200"/>
+      <el-table-column label="结果"><template #default="{row}"><span v-if="row.resolution">{{row.resolution}}</span><el-button v-else type="primary" link @click="handle(row.id)">登记处置</el-button></template></el-table-column>
+    </el-table>
+  </el-card>
+  <el-card style="margin-top:16px">
+    <template #header>经本人授权的健康记录 · 查询将留痕</template>
+    <el-space wrap>
+      <el-select v-model="who" filterable placeholder="选择档案" style="width:240px" @change="clear"><el-option v-for="p in people" :key="p.id" :label="p.name+' · '+p.room" :value="p.id!"/></el-select>
+      <el-radio-group v-model="days" @change="clear"><el-radio :value="7">近 7 天</el-radio><el-radio :value="30">近 30 天</el-radio></el-radio-group>
+      <el-button :disabled="!who" @click="read">查询</el-button><el-button @click="clear">清屏</el-button>
+    </el-space>
+    <el-table :data="rows" max-height="360"><el-table-column prop="time" label="记录时间"/><el-table-column prop="metric" label="指标"/><el-table-column prop="value" label="测量值"/><el-table-column label="提示"><template #default="{row}">{{row.flagged?'超出配置范围':'—'}}</template></el-table-column></el-table>
+  </el-card>
+  <el-card style="margin-top:16px">
+    <template #header>设置小区提醒范围 · 仅对后续记录生效</template>
+    <el-space wrap>
+      <el-select v-model="metric" style="width:140px" @change="lo=undefined;hi=undefined"><el-option v-for="m in ['收缩压','舒张压','心率','血氧','血糖','体温']" :key="m" :value="m"/></el-select>
+      <el-input-number v-model="lo" placeholder="下限"/>至<el-input-number v-model="hi" placeholder="上限"/>
+      <el-button type="primary" @click="save">保存范围</el-button>
+    </el-space>
+  </el-card>
 </template>

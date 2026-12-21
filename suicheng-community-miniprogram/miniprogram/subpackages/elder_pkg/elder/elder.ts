@@ -1,183 +1,52 @@
-import { communityStore, yuanShort } from '../../../store/communityStore'
+import { serviceDesk } from '../../../utils/hotline'
+import { care, type Item, type Profile } from '../../../api/modules/care'
 import { navigateTo } from '../../../utils/router'
-import type { ElderOrderItem, ElderServiceCategory } from '../../../types/entity'
-
-interface ElderServiceView extends ElderServiceCategory {
-  softBg: string
-  tagClass: string
-  fromText: string
-}
-
-interface ActiveOrderView extends ElderOrderItem {
-  subsidyText: string
-  payText: string
-}
 
 Page({
   data: {
-    elder: communityStore.data.elderProfile.elder,
-    avatarChar: '陈',
-    actAs: 'family' as 'self' | 'family',
-    authScopeText: '',
-    subsidy: {
-      name: '',
-      org: '',
-      validTo: '',
-      rule: '',
-      monthlyText: '0',
-      usedText: '0',
-      leftText: '0',
-      perOrderText: '0',
-      percent: 0,
-    },
-    pending: 0,
-    services: [] as ElderServiceView[],
-    activeOrders: [] as ActiveOrderView[],
-    health: {
-      measuredAt: '',
-      alertTodo: 0,
-      items: [] as Array<{ key: string; name: string; latest: string; unit: string; warn: boolean; statusText: string }>,
-      weekPeriod: '',
-      weekMeasured: 0,
-      weekVisits: 0,
-    },
-    sos: communityStore.data.elderProfile.sos,
-    showRule: false,
-    showTrace: false,
-    trace: {} as Partial<ElderOrderItem>,
+    profiles: [] as Profile[],
+    current: null as Profile | null,
+    services: [] as Array<Item & { fromText: string; color: string; icon: string; desc: string; tag: string; softBg: string; tagClass: string }>,
+    hotline: '', pending: 0, loading: true, error: false,
   },
-
-  onShow() {
-    this.refresh()
+  items: [] as Item[],
+  async onShow() {
+    this.setData({hotline:''})
+    serviceDesk().then(d=>this.setData({hotline:d?.phone||''}))
+    const before = this.data.current?.id
+    this.setData({ loading: true, error: false, current: null, profiles: [] })
+    try {
+      const [profiles,items,visits] = await Promise.all([care.profiles(),care.items(),care.visits()])
+      this.items = items
+      this.setData({ profiles, pending: visits.filter(v => v.profileId && v.state === 'delivered').length })
+      this.select(profiles.find(p => p.id === before) || profiles[0])
+    } catch { this.setData({ error: true }) }
+    finally { this.setData({ loading: false }) }
   },
-
-  refresh() {
-    const profile = communityStore.data.elderProfile
-    const elder = profile.elder
-    const sub = elder.subsidy
-    const left = Math.max(0, sub.monthly - sub.used)
-    const percent = sub.monthly ? Math.min(100, Math.round((sub.used / sub.monthly) * 100)) : 0
-
-    const services: ElderServiceView[] = communityStore.elderServices().map((svc) => {
-      const prices = svc.items.map((x) => x.price).filter((p) => p > 0)
-      const minP = prices.length ? Math.min(...prices) : 0
-      return {
-        ...svc,
-        softBg: svc.id === 'E05' ? '#fef2f2' : svc.id === 'E04' || svc.id === 'E06' ? '#fef3c7' : '#e8f3ef',
-        tagClass: svc.tag === '政府补贴' ? 'tag-elder' : svc.tag === '含高风险' ? 'tag-danger' : 'tag-admin',
-        fromText: minP > 0 ? `¥${yuanShort(minP)}起` : '免费评估',
-      }
-    })
-
-    const allOrders = communityStore.data.elderOrders
-    const activeOrders: ActiveOrderView[] = allOrders
-      .filter((o) => o.status !== 'completed')
-      .map((o) => ({
-        ...o,
-        subsidyText: yuanShort(o.subsidy),
-        payText: yuanShort(o.pay),
-      }))
-    const pending = allOrders.filter((o) => o.status === 'delivered').length
-    const h = communityStore.data.elderHealth
-
-    this.setData({
-      elder,
-      avatarChar: elder.name ? elder.name.slice(0, 1) : '陈',
-      actAs: communityStore.elderActAs || 'family',
-      authScopeText: profile.scope.join('、'),
-      subsidy: {
-        name: sub.name,
-        org: sub.org,
-        validTo: sub.validTo,
-        rule: sub.rule,
-        monthlyText: yuanShort(sub.monthly),
-        usedText: yuanShort(sub.used),
-        leftText: yuanShort(left),
-        perOrderText: yuanShort(sub.perOrder),
-        percent,
-      },
-      pending,
-      services,
-      activeOrders,
-      health: {
-        measuredAt: h.measuredAt,
-        alertTodo: h.alertTodo,
-        items: h.indicators.slice(0, 3),
-        weekPeriod: h.weekly.period,
-        weekMeasured: h.weekly.measured,
-        weekVisits: h.weekly.visits,
-      },
-      sos: profile.sos,
-    })
+  select(profile?: Profile) {
+    if (!profile) return
+    const services = this.items.filter(i => i.category !== '上门服务' && i.levels.split(',').includes(profile.ability)).map(i => ({
+      ...i, color: i.risky ? '#b45309' : '#1b6b56', icon: i.category === '助餐' ? 'rice' : 'heart',
+      softBg: i.risky ? '#fff5de' : '#e8f3ef', tag: i.risky ? '双确认' : i.category, tagClass: i.risky ? 'tag-danger' : 'tag-elder',
+      desc: i.category + ' · ' + i.minutes + ' 分钟', fromText: i.price ? '¥'+(i.price/100).toFixed(2) : '免费',
+    }))
+    this.setData({ current: profile, services })
   },
-
-  switchAct(e: WechatMiniprogram.BaseEvent) {
-    const act = e.currentTarget.dataset.act as 'self' | 'family'
-    communityStore.elderActAs = act
-    this.setData({ actAs: act })
+  change(e: WechatMiniprogram.PickerChange) { this.select(this.data.profiles[Number(e.detail.value)]) },
+  goBooking(e: WechatMiniprogram.TouchEvent) {
+    navigateTo('/subpackages/elder_pkg/booking/booking?profile='+this.data.current?.id+'&id='+e.currentTarget.dataset.id)
   },
-
-  callElder() {
-    wx.makePhoneCall({ phoneNumber: this.data.elder.phone }).catch(() => undefined)
+  goHealth() { navigateTo('/subpackages/elder_pkg/health/health?id='+this.data.current?.id) },
+  goRecords() { navigateTo('/subpackages/elder_pkg/records/records?profile='+this.data.current?.id) },
+  dial() {
+    if (this.data.hotline) wx.makePhoneCall({phoneNumber:this.data.hotline}).catch(()=>{})
   },
-
-  showSubsidyRule() {
-    this.setData({ showRule: true })
-  },
-
-  closeRule() {
-    this.setData({ showRule: false })
-  },
-
-  goBooking(e: WechatMiniprogram.BaseEvent) {
-    navigateTo(`/subpackages/elder_pkg/booking/booking?id=${e.currentTarget.dataset.id}`)
-  },
-
-  goHealth() {
-    navigateTo('/subpackages/elder_pkg/health/health')
-  },
-
-  goRecords() {
-    navigateTo('/subpackages/elder_pkg/records/records')
-  },
-
-  goConfirm(e: WechatMiniprogram.BaseEvent) {
-    navigateTo(`/subpackages/elder_pkg/records/records?tab=delivered&confirm=${e.currentTarget.dataset.id}`)
-  },
-
-  urgeDispatch(e: WechatMiniprogram.BaseEvent) {
-    const id = String(e.currentTarget.dataset.id)
-    communityStore.elderUrgeConfirm(id)
-    wx.showToast({ title: '已提醒物业客服尽快派单', icon: 'none' })
-  },
-
-  openTrace(e: WechatMiniprogram.BaseEvent) {
-    const id = String(e.currentTarget.dataset.id)
-    const o = communityStore.data.elderOrders.find((x) => x.id === id)
-    if (!o) return
-    this.setData({ showTrace: true, trace: o })
-  },
-
-  closeTrace() {
-    this.setData({ showTrace: false })
-  },
-
-  sos() {
-    wx.showModal({
-      title: '确认一键应急呼叫',
-      content: '点击呼叫将通知荷香东苑物业值班室并同步紧急联系人。',
-      confirmText: '立即呼叫',
-      confirmColor: '#dc2626',
-      success: (res) => {
-        if (!res.confirm) return
-        communityStore.elderSos()
-        wx.showToast({ title: '已触发值班接警', icon: 'success' })
-        wx.makePhoneCall({ phoneNumber: this.data.sos.phone }).catch(() => undefined)
-      },
-    })
-  },
-
-  showAuth() {
-    navigateTo('/subpackages/elder_pkg/health/health')
+  async sos() {
+    const profile = this.data.current
+    if (!profile || !(await wx.showModal({ title: '登记物业求助', content: '将登记求助请求，需等待物业查看。紧急情况请直接拨打当地紧急服务电话。' })).confirm) return
+    try {
+      await care.write('sos/'+profile.id, {}, 'POST')
+      wx.showToast({ title: '已登记，待物业响应', icon: 'none' })
+    } catch { wx.showToast({ title: '登记失败，请直接电话联系', icon: 'none' }) }
   },
 })

@@ -1,6 +1,13 @@
-import { communityStore, yuan } from '../../../store/communityStore'
+import { request } from '../../../api/request'
+import { userStore } from '../../../store/userStore'
+const yuan=(amount:number)=>(amount/100).toFixed(2)
 import { navigateTo } from '../../../utils/router'
 
+const empty = {
+  community:'',operator:'',role:'',todayOrders:0,todayGmv:0,feeRate:0,unpaidAmount:0,unpaidCount:0,
+  pendingVerify:0,pendingRepairs:0,arbitrating:0,pendingSettleCount:0,pendingSettle:0,
+  pending:0,serving:0,delivered:0,alertsTodo:0,
+}
 const QUICK_ENTRIES = [
   { name: '工单派单', icon: 'tools', url: '/subpackages/admin_pkg/repairs/repairs' },
   { name: '费用催缴', icon: 'bill', url: '/subpackages/admin_pkg/bills/bills' },
@@ -14,8 +21,8 @@ const QUICK_ENTRIES = [
 
 Page({
   data: {
-    ov: communityStore.adminOverview(),
-    elder: communityStore.elderStats(),
+    ov: empty, busy:true, failed:false,
+    elder: {pending:0, delivered:0, alertsTodo:0},
     elderServing: 0,
     gmvText: '0.00',
     unpaidText: '0.00',
@@ -29,14 +36,17 @@ Page({
     this.refresh()
   },
 
-  refresh() {
-    const ov = communityStore.adminOverview()
-    const elder = communityStore.elderStats()
+  async refresh() {
+    this.setData({ busy:true, failed:false })
+    const result=await request<Partial<typeof empty>>({url:'/overview'}).catch(()=>null)
+    if (!result) { this.setData({failed:true,busy:false}); return }
+    const ov={...empty,...result,community:userStore.communityName,operator:userStore.userInfo?.name||'',role:userStore.userInfo?.roleLabel||'物业'}
+    const elder={pending:ov.pending,delivered:ov.delivered,alertsTodo:ov.alertsTodo}
     const totalTodos = ov.pendingRepairs + ov.pendingVerify + ov.arbitrating + ov.pendingSettleCount
     this.setData({
       ov,
       elder,
-      elderServing: elder.serving + elder.accepted,
+      elderServing:ov.serving, busy:false,
       gmvText: yuan(ov.todayGmv),
       unpaidText: yuan(ov.unpaidAmount),
       settleText: yuan(ov.pendingSettle),

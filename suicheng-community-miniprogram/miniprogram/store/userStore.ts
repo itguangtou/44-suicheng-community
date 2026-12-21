@@ -1,3 +1,4 @@
+import { cartStore } from './cartStore'
 import { action, observable } from 'mobx-miniprogram'
 import type { UserProfile } from '../types/entity'
 import { storage } from '../utils/storage'
@@ -35,6 +36,7 @@ export const userStore = observable({
     token: string,
     userInfo: UserProfile,
   ) {
+    if (this.userInfo?.id !== userInfo.id) cartStore.clear()
     this.token = token
     this.userInfo = userInfo
     this.manualLoggedOut = false
@@ -80,6 +82,7 @@ export const userStore = observable({
   }),
 
   logout: action(function (this: { token: string; userInfo: UserProfile | null; manualLoggedOut: boolean }) {
+    cartStore.clear()
     this.token = ''
     this.userInfo = null
     this.manualLoggedOut = true

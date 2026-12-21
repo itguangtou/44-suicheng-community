@@ -149,6 +149,8 @@ export interface OrderItem {
   createTime: string
   delivery: string
   address: string
+  recipient?: string
+  phone?: string
   remark: string
   timeline: TimelineItem[]
 }

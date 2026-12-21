@@ -1,4 +1,4 @@
-import { communityStore } from '../../../store/communityStore'
+import { notices } from '../../../api/modules/notices'
 import { navigateTo } from '../../../utils/router'
 
 const TYPES = ['全部', '停水停电', '缴费提醒', '安全检查', '社区活动']
@@ -25,9 +25,9 @@ Page({
     this.refresh()
   },
 
-  refresh() {
+  async refresh() {
     const active = this.data.active
-    const list: NoticeView[] = communityStore.data.notices
+    const list: NoticeView[] = (await notices.list().catch(() => []))
       .filter((n) => active === '全部' || n.type === active)
       .map((n) => ({
         id: n.id,

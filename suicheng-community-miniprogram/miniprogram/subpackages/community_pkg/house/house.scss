@@ -103,11 +103,18 @@
 .submit-btn {
   width: 100%;
   height: 84rpx;
-  line-height: 84rpx;
-  text-align: center;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: $radius-full;
   font-size: 28rpx;
   font-weight: 600;
+
+  &::after {
+    border: none;
+  }
 }
 
 .phone-row {
@@ -131,4 +138,139 @@
   &::after {
     border: none;
   }
+}
+
+.h-ops {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  flex-shrink: 0;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  margin: 20rpx 24rpx 12rpx;
+}
+
+.section-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.section-count {
+  font-size: 24rpx;
+  color: $text-muted;
+}
+
+.h-del {
+  color: #6b7280;
+}
+
+.h-resubmit {
+  color: $owner-primary;
+  font-weight: 600;
+}
+
+.h-perm {
+  color: #0e8a5f;
+}
+
+.h-reject {
+  color: #dc2626;
+}
+
+.sheet-scroll {
+  max-height: 62vh;
+}
+
+.picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cert-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.cert-thumb,
+.cert-add {
+  position: relative;
+  width: 152rpx;
+  height: 152rpx;
+  border-radius: $radius-md;
+  overflow: hidden;
+  border: 1rpx solid #e5e7eb;
+}
+
+.cert-img {
+  width: 100%;
+  height: 100%;
+}
+
+.cert-del {
+  position: absolute;
+  top: 6rpx;
+  right: 6rpx;
+  width: 36rpx;
+  height: 36rpx;
+  line-height: 34rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  font-size: 24rpx;
+}
+
+.cert-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  background: #f9fafb;
+  color: #6b7280;
+  font-size: 22rpx;
+  border-style: dashed;
+}
+
+.perm-item {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid $divider;
+}
+
+.perm-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.perm-desc {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: $text-muted;
+}
+
+.perm-check {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 10rpx;
+  border: 2rpx solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 24rpx;
+}
+
+.perm-check.on {
+  background: #0e8a5f;
+  border-color: #0e8a5f;
 }

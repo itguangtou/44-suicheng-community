@@ -1,15 +1,31 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { computed, reactive, ref, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import KpiStrip, { type KpiItem } from '@/components/business/KpiStrip.vue'
 import NoticeBanner from '@/components/business/NoticeBanner.vue'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
 import { useTablePagination } from '@/composables/web/useTablePagination'
-import { fenToYuan, useAdminDataStore } from '@/store/modules/adminData'
-import type { BillRow } from '@/types/admin'
+import { fenToYuan } from '@/store/modules/adminData'
+import { http } from '@/utils/http'
+interface BillRow {
+  id: string
+  room: string
+  owner: string
+  item: string
+  amount: number
+  cycleText: string
+  status: string
+  receiptNo: string
+  urged: boolean
+}
 
-const store = useAdminDataStore()
+const bills = ref<BillRow[]>([])
+async function reload() {
+  bills.value = await http.get<BillRow[]>('/fees/ledger')
+  selectedIds.value = []
+}
+onMounted(reload)
 
 const query = reactive({
   cycle: '',
@@ -19,16 +35,22 @@ const query = reactive({
 
 const selectedIds = ref<string[]>([])
 const genVisible = ref(false)
-const refVisible = ref(false)
-const genCycle = ref('2026-11')
+const item = ref('物业费')
+const amount = ref(0)
+const genCycle = ref('')
+const byArea = ref(false)
+interface Charge {houseId:string;room:string;amount:number}
+const preview = ref<Charge[]>([])
+const quoted = ref({cycle:'',item:'',amount:0,byArea:false})
+const saving = ref(false)
 
 const filtered = computed(() =>
-  store.bills.filter((b) => {
-    if (query.cycle && b.cycle !== query.cycle) return false
+  bills.value.filter((b) => {
+    if (query.cycle && b.cycleText !== query.cycle) return false
     if (query.status && b.status !== query.status) return false
     if (query.keyword.trim()) {
       const kw = query.keyword.trim()
-      if (!b.room.includes(kw) && !b.ownerName.includes(kw) && !b.item.includes(kw)) return false
+      if (!b.room.includes(kw) && !b.owner.includes(kw) && !b.item.includes(kw)) return false
     }
     return true
   }),
@@ -36,41 +58,67 @@ const filtered = computed(() =>
 
 const { page, pageSize, total, list, resetPage } = useTablePagination(filtered, 8)
 
-const receivable = computed(() => store.bills.reduce((s, b) => s + b.amount, 0))
-const paidSum = computed(() => store.bills.filter((b) => b.status === 'paid').reduce((s, b) => s + b.amount, 0))
+const receivable = computed(() => bills.value.reduce((s, b) => s + b.amount, 0))
+const paidSum = computed(() => bills.value.filter((b) => b.status === 'paid').reduce((s, b) => s + b.amount, 0))
 const unpaidSum = computed(() => receivable.value - paidSum.value)
 const rate = computed(() => (receivable.value ? ((paidSum.value / receivable.value) * 100).toFixed(1) : '0.0'))
 
 const kpis = computed<KpiItem[]>(() => [
-  { label: '应收总额', value: `¥${fenToYuan(receivable.value)}`, sub: `${store.bills.length} 笔账单`, icon: 'receipt' },
+  { label: '应收总额', value: `¥${fenToYuan(receivable.value)}`, sub: `${bills.value.length} 笔账单`, icon: 'receipt' },
   { label: '已收金额', value: `¥${fenToYuan(paidSum.value)}`, sub: `实缴率 ${rate.value}%`, icon: 'check', tone: 'primary' },
-  { label: '待收欠费', value: `¥${fenToYuan(unpaidSum.value)}`, sub: `未缴 ${store.bills.filter((b) => b.status === 'unpaid').length} 笔`, icon: 'warn', tone: 'danger' },
-  { label: '电子收据累计', value: `${store.bills.filter((b) => b.receiptNo).length} 张`, sub: '缴费成功后自动签发', icon: 'report', tone: 'info' },
+  { label: '待收欠费', value: `¥${fenToYuan(unpaidSum.value)}`, sub: `未缴 ${bills.value.filter((b) => b.status === 'unpaid').length} 笔`, icon: 'warn', tone: 'danger' },
+  { label: '电子收据累计', value: `${new Set(bills.value.map(b => b.receiptNo).filter(Boolean)).size} 张`, sub: '缴费成功后自动签发', icon: 'report', tone: 'info' },
 ])
-
-const todayPaidRows = computed(() => store.bills.filter((b) => b.status === 'paid').slice(0, 5))
 
 function onSelectionChange(rows: BillRow[]) {
   selectedIds.value = rows.filter((r) => r.status === 'unpaid').map((r) => r.id)
 }
 
-function batchDun() {
-  if (!selectedIds.value.length) {
-    ElMessage.warning('请先在列表勾选待缴账单')
-    return
-  }
-  store.dunBill(selectedIds.value)
-  ElMessage.success(`已向 ${selectedIds.value.length} 笔未缴账单发送微信+短信催缴提醒`)
+async function batchDun(ids: string[]) {
+  if (!ids.length) return ElMessage.warning('请先勾选未缴账单')
+  const r = await ElMessageBox.prompt('请填写跟进方式和结果', '登记催缴', {
+    inputValidator: (s: string) => !!s?.trim() && s.length <= 200 || '请输入 1 至 200 字',
+  }).catch(() => null)
+  if (!r) return
+  await http.post('/fees/follow', { ids, note: r.value.trim() })
+  ElMessage.success('已记录跟进')
+  await reload()
 }
 
-function confirmGenerate() {
-  const count = store.generateMonthlyBills(genCycle.value)
-  genVisible.value = false
-  if (count === 0) {
-    ElMessage.info(`账期 ${genCycle.value} 已存在出账记录`)
-  } else {
-    ElMessage.success(`已批量生成 ${genCycle.value} 账期 ${count} 笔账单`)
-  }
+async function correct(row:BillRow) {
+  const input=await ElMessageBox.prompt(row.room+' · '+row.item+' · 原金额 ¥'+fenToYuan(row.amount),'更正未缴金额（元）',{
+    inputPattern:/^\d{1,7}(\.\d{1,2})?$/,inputErrorMessage:'请输入金额，最多两位小数',
+  }).catch(()=>null)
+  if (!input) return
+  const amount=Math.round(Number(input.value)*100)
+  if (!amount || amount===row.amount) return ElMessage.warning('请填写有效的新金额')
+  const reason=await ElMessageBox.prompt('更正为 ¥'+fenToYuan(amount)+'，请填写原因','确认更正',{
+    inputValidator:(value:string)=>!!value?.trim() && value.length<=200 || '请输入 1 至 200 字',
+  }).catch(()=>null)
+  if (!reason) return
+  await http.put('/fees/'+row.id+'/amount',{previous:row.amount,amount,reason:reason.value})
+  await reload()
+}
+
+async function confirmGenerate() {
+  const body={cycle:genCycle.value,item:item.value.trim(),amount:Math.round(amount.value*100),byArea:byArea.value}
+  if (!body.cycle || !body.item || !body.amount) return ElMessage.warning('请填写账期、科目和金额')
+  saving.value=true
+  try {
+    quoted.value=body
+    preview.value=await http.post<Charge[]>('/fees/issue?preview=true',body)
+    if (!preview.value.length) ElMessage.info('没有需要新增的账单')
+  } finally {saving.value=false}
+}
+
+async function issue() {
+  saving.value=true
+  try {
+    const created=await http.post<Charge[]>('/fees/issue?preview=false',{...quoted.value,expected:preview.value})
+    genVisible.value=false
+    ElMessage.success('已生成 '+created.length+' 笔账单')
+    await reload()
+  } finally {saving.value=false;preview.value=[]}
 }
 
 function resetSearch() {
@@ -87,8 +135,8 @@ function resetSearch() {
 
     <NoticeBanner
       type="success"
-      title="资金路径说明"
-      text="物业费直缴至建宁城投物业企业收款账户，不经第三方商城资金池；系统自动对账并签发电子收据，支持微信支付与线下对公转账核销。"
+      title="账单说明"
+      text="本页按房屋、账期、科目出账。催缴记录同步至小程序账单，未接入短信服务。"
     />
 
     <PageSearchCard title="账单筛选查询" @search="resetPage" @reset="resetSearch">
@@ -98,8 +146,7 @@ function resetSearch() {
         </el-form-item>
         <el-form-item label="账期">
           <el-select v-model="query.cycle" placeholder="全部账期" clearable style="width: 130px">
-            <el-option label="2026-10" value="2026-10" />
-            <el-option label="2026-11" value="2026-11" />
+            <el-option v-for="cycle in [...new Set(bills.map(b => b.cycleText))]" :key="cycle" :label="cycle" :value="cycle" />
           </el-select>
         </el-form-item>
         <el-form-item label="缴费状态">
@@ -119,20 +166,18 @@ function resetSearch() {
       :total="total"
     >
       <template #actions>
-        <el-button @click="refVisible = true">收费标准与流水</el-button>
-        <el-button @click="ElMessage.success('已导出当前筛选流水 CSV')">导出流水</el-button>
-        <el-button @click="ElMessage.success('微信商户对账完成，无异常差错流水')">支付对账</el-button>
-        <el-button type="warning" plain @click="batchDun">批量催缴</el-button>
+        <el-button @click="reload">刷新</el-button>
+        <el-button type="warning" plain @click="batchDun(selectedIds)">批量催缴</el-button>
         <el-button type="primary" @click="genVisible = true">生成月度账单</el-button>
       </template>
 
       <el-table :data="list" height="100%" border @selection-change="onSelectionChange">
         <el-table-column type="selection" width="46" align="center" />
-        <el-table-column prop="cycle" label="账期" width="88" align="center" />
+        <el-table-column prop="cycleText" label="账期" width="88" align="center" />
         <el-table-column prop="room" label="房号" min-width="145" />
-        <el-table-column prop="ownerName" label="业主" width="98" />
+        <el-table-column prop="owner" label="业主" width="98" />
         <el-table-column prop="item" label="收费项目" min-width="150" />
-        <el-table-column prop="formula" label="计费公式" min-width="140" show-overflow-tooltip />
+        <el-table-column prop="payTime" label="入账时间" min-width="140" show-overflow-tooltip />
         <el-table-column label="应缴金额" width="104" align="right">
           <template #default="{ row }">
             <span class="tabular font-semibold text-[#111827]">¥{{ fenToYuan(row.amount) }}</span>
@@ -147,14 +192,14 @@ function resetSearch() {
         <el-table-column label="催缴/收据" min-width="125">
           <template #default="{ row }">
             <span v-if="row.receiptNo" class="tabular text-xs text-[#0e8a5f]">收据 {{ row.receiptNo }}</span>
-            <span v-else class="tabular text-xs text-[#8c959f]">已催 {{ row.dunCount }} 次</span>
+            <span v-else class="tabular text-xs text-[#8c959f]">{{ row.urged ? '已跟进' : '未跟进' }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="130" fixed="right" align="center">
           <template #default="{ row }">
             <template v-if="row.status === 'unpaid'">
-              <el-button link type="warning" @click="store.dunBill([row.id]); ElMessage.success(`已催缴 ${row.room}`)">催缴</el-button>
-              <el-button link type="primary" @click="store.markBillPaid(row.id); ElMessage.success('已线下核销')">核销</el-button>
+              <el-button link type="warning" @click="batchDun([row.id])">跟进</el-button>
+              <el-button link type="primary" @click="correct(row as BillRow)">纠错</el-button>
             </template>
             <span v-else class="text-xs text-[#8c959f]">已入账</span>
           </template>
@@ -162,59 +207,25 @@ function resetSearch() {
       </el-table>
     </PageTableCard>
 
-    <el-dialog v-model="refVisible" title="收费标准与近期已入账收款流水" width="760px">
-      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <div>
-          <div class="mb-2.5 text-[13px] font-semibold text-[#111827]">小区现行收费标准明细</div>
-          <div class="space-y-2.5 rounded-md border border-[#eef0f3] bg-[#fafafb] p-3.5 text-[13px] text-[#4b5563]">
-            <div class="flex justify-between border-b border-[#eef0f3] pb-2">
-              <span>住宅日常物业管理费</span>
-              <span class="tabular font-medium text-[#111827]">2.00 元 / ㎡ · 月</span>
-            </div>
-            <div class="flex justify-between border-b border-[#eef0f3] pb-2">
-              <span>底层沿街商铺物业费</span>
-              <span class="tabular font-medium text-[#111827]">4.50 元 / ㎡ · 月</span>
-            </div>
-            <div class="flex justify-between border-b border-[#eef0f3] pb-2">
-              <span>地下车库固定车位管理费</span>
-              <span class="tabular font-medium text-[#111827]">50.00 元 / 车位 · 月</span>
-            </div>
-            <div class="flex justify-between">
-              <span>电梯运行公摊电费</span>
-              <span class="tabular font-medium text-[#111827]">按楼层梯度分摊</span>
-            </div>
-          </div>
-        </div>
-        <div>
-          <div class="mb-2.5 text-[13px] font-semibold text-[#111827]">近期已入账收款流水</div>
-          <el-table :data="todayPaidRows" size="small" border>
-            <el-table-column prop="room" label="房号" min-width="110" />
-            <el-table-column prop="payChannel" label="渠道" min-width="115" show-overflow-tooltip />
-            <el-table-column label="实收" width="84" align="right">
-              <template #default="{ row }">
-                <span class="tabular font-semibold text-[#0e8a5f]">¥{{ fenToYuan(row.amount) }}</span>
-              </template>
-            </el-table-column>
-          </el-table>
-        </div>
-      </div>
-    </el-dialog>
-
-    <el-dialog v-model="genVisible" title="批量生成月度物业费账单" width="420px">
-      <el-form label-width="96px">
-        <el-form-item label="目标账期">
-          <el-select v-model="genCycle" class="w-full">
-            <el-option label="2026-11" value="2026-11" />
-            <el-option label="2026-12" value="2026-12" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="计费范围">
-          <span class="text-xs text-[#6b7280]">按在册房屋建筑面积及绑定车位自动试算</span>
-        </el-form-item>
+    <el-dialog v-model="genVisible" title="小区月度出账" width="520px" @closed="preview=[]">
+      <el-form v-if="!preview.length" label-width="135px" :disabled="saving">
+        <el-form-item label="目标账期"><el-date-picker v-model="genCycle" type="month" value-format="YYYY-MM" /></el-form-item>
+        <el-form-item label="收费科目"><el-input v-model="item" maxlength="60" /></el-form-item>
+        <el-form-item label="按建筑面积计费"><el-switch v-model="byArea"/></el-form-item>
+        <el-form-item :label="byArea?'每平方米（元）':'每户金额（元）'"><el-input-number v-model="amount" :min="0" :precision="2" /></el-form-item>
       </el-form>
+      <template v-else>
+        <p>{{quoted.cycle}} · {{quoted.item}} · {{quoted.byArea?'每平方米':'每户'}} ¥{{fenToYuan(quoted.amount)}}</p>
+        <el-table :data="preview" max-height="300">
+          <el-table-column prop="room" label="房屋"/>
+          <el-table-column label="应缴金额"><template #default="{row}">¥{{fenToYuan(row.amount)}}</template></el-table-column>
+        </el-table>
+        <p>跳过已出账房屋。新增 {{preview.length}} 笔，合计 ¥{{fenToYuan(preview.reduce((s,r)=>s+r.amount,0))}}</p>
+      </template>
       <template #footer>
         <el-button @click="genVisible = false">取消</el-button>
-        <el-button type="primary" @click="confirmGenerate">立即生成</el-button>
+        <el-button v-if="preview.length" type="primary" :loading="saving" @click="issue">确认出账</el-button>
+        <el-button v-else type="primary" :loading="saving" @click="confirmGenerate">出账预览</el-button>
       </template>
     </el-dialog>
   </div>

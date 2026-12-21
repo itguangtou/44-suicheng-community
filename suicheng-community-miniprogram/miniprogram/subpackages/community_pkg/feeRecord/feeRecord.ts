@@ -1,4 +1,5 @@
-import { communityStore, yuan } from '../../../store/communityStore'
+import { fees, type Fee } from '../../../api/modules/fees'
+import { yuan } from '../../../store/communityStore'
 
 interface FeeRecordView {
   id: string
@@ -16,21 +17,26 @@ Page({
     total: '0.00',
   },
 
-  onShow() {
-    let total = 0
-    const list: FeeRecordView[] = communityStore.data.feeRecords.map((r) => {
-      total += r.amount
-      return {
-        id: r.id,
-        cycleText: r.cycleText,
-        items: r.items,
-        amount: yuan(r.amount),
-        payTime: r.payTime,
-        method: r.method,
-        receiptNo: r.receiptNo,
+  async onShow() {
+    this.setData({ list: [], total: '0.00' })
+    try {
+      const rows = await fees.mine()
+      const groups = new Map<string, Fee[]>()
+      let total = 0
+      for (const b of rows) {
+        if (!b.receiptNo) continue
+        total += b.amount
+        const items = groups.get(b.receiptNo) || []
+        items.push(b)
+        groups.set(b.receiptNo, items)
       }
-    })
-    this.setData({ list, total: yuan(total) })
+      const list = Array.from(groups.entries()).map(([id, items]) => ({
+        id, receiptNo: id, cycleText: [...new Set(items.map(b => b.cycleText))].join('、'),
+        items: items.map(b => b.room + ' ' + b.item + ' ¥' + yuan(b.amount)).join('、'),
+        amount: yuan(items.reduce((n,b) => n+b.amount,0)), method: items[0].method, payTime: items[0].payTime,
+      }))
+      this.setData({ list, total: yuan(total) })
+    } catch { /* 请求层提示 */ }
   },
 
   openReceipt(e: WechatMiniprogram.BaseEvent) {
@@ -53,14 +59,6 @@ Page({
   },
 
   applyInvoice() {
-    wx.showModal({
-      title: '申请电子发票',
-      content: '物业费电子发票将在 3 个工作日内开具，并发送至您预留的手机号。确认申请？',
-      success: (res) => {
-        if (res.confirm) {
-          wx.showToast({ title: '已提交开票申请', icon: 'success' })
-        }
-      },
-    })
+    wx.showToast({ title: '电子发票暂未开通，请联系物业', icon: 'none' })
   },
 })

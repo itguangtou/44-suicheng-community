@@ -1,7 +1,13 @@
+import { marketing } from '../../../api/modules/marketing'
+import type { MyCouponItem } from '../../../types/entity'
+import { trade } from '../../../api/modules/trade'
+import { catalog } from '../../../api/modules/catalog'
+import { personalApi, type Address } from '../../../api/modules/personal'
+import { myResidence } from '../../../utils/residence'
 import { authApi } from '../../../api/modules/auth'
 import { communityStore, yuan } from '../../../store/communityStore'
 import { userStore } from '../../../store/userStore'
-import { navigateTo, redirectTo, switchTab } from '../../../utils/router'
+import { redirectTo, switchTab } from '../../../utils/router'
 
 interface CartViewItem {
   goodsId: string
@@ -23,6 +29,9 @@ Page({
     checkedCount: 0,
     goodsAmount: '0.00',
     discount: '0.00',
+    voucherId: '',
+    voucherNames: ['不使用优惠券'],
+    voucherIndex: 0,
     deliveryFee: '0.00',
     payAmount: '0.00',
     rawPay: 0,
@@ -33,17 +42,56 @@ Page({
     userName: '',
     userPhone: '',
     roleBadgeText: '未登录',
-    hasDiscount: false,
+    deliveryAvailable: false,
+    shippingPrice: '',
+    shopTotals: [] as Array<{ name: string; amount: string }>,
     paying: false,
   },
 
+  wallet: [] as MyCouponItem[],
+  eligible: [] as MyCouponItem[],
   directOpen: false,
+  rule: null as { shopId: string; fee: number } | null,
+  submission: { fingerprint: '', key: '' },
+  account: '',
+  edited: false,
+
+  useAddress(row: Address) {
+    this.edited = true
+    this.setData({ address: row.detail, userName: row.recipient, userPhone: row.phone })
+  },
+
+  async loadAddress() {
+    const token = userStore.token
+    if (this.account !== token) {
+      this.account = token
+      this.edited = false
+      this.setData({ address: '', userName: '', userPhone: '' })
+    }
+    if (!token || this.edited) return
+    const profile = userStore.userInfo
+    this.setData({ userName: profile?.name || '', userPhone: profile?.phone || '', address: profile?.address || '' })
+    try {
+      const rows = await personalApi.addresses()
+      if (token !== userStore.token || this.edited) return
+      const preferred = rows.find(r => r.primary)
+      if (preferred) this.useAddress(preferred)
+      else if (!profile?.address) {
+        const home = await myResidence()
+        if (home?.main && !this.edited) this.setData({ address: home.main.fullRoom })
+      }
+    } catch { /* 可以手动填写 */ }
+  },
 
   onLoad(query: Record<string, string | undefined>) {
     this.directOpen = query.direct === '1'
   },
 
-  onShow() {
+  async onShow() {
+    this.loadAddress()
+    await catalog.load().catch(() => [])
+    this.wallet = userStore.token ? await marketing.wallet().catch(() => []) : []
+    this.rule = userStore.token ? await trade.rule().catch(() => null) : null
     this.refresh()
     if (this.directOpen && this.data.checkedCount > 0) {
       this.directOpen = false
@@ -52,7 +100,6 @@ Page({
   },
 
   refresh() {
-    const mainHouse = communityStore.mainHouse()
     const items: CartViewItem[] = communityStore.cartDetailed().map((i) => ({
       goodsId: i.goodsId,
       name: i.name,
@@ -72,11 +119,13 @@ Page({
       : '未登录'
     this.setData({
       items,
-      address: realUser?.address || (mainHouse ? mainHouse.name : userStore.communityName || '荷香东苑'),
-      userName: realUser ? realUser.name : '请先微信登录',
-      userPhone: realUser ? realUser.phone : '',
       roleBadgeText,
     })
+    this.calc()
+  },
+
+  pickVoucher(e: WechatMiniprogram.PickerChange) {
+    this.setData({ voucherId: this.eligible[Number(e.detail.value)-1]?.id || '' })
     this.calc()
   },
 
@@ -89,19 +138,41 @@ Page({
         count += i.qty
       }
     })
-    const hasDiscount = amount >= 5000
-    const discount = hasDiscount ? 1000 : 0
-    const fee = this.data.deliveryType === 'delivery' && amount > 0 ? 200 : 0
+    this.eligible = this.wallet.filter(c => c.type === 'mall' && c.status === 'usable' && c.threshold <= amount && c.amount < amount)
+    const voucherIndex = this.eligible.findIndex(c => c.id === this.data.voucherId) + 1
+    const voucher = this.eligible[voucherIndex - 1]
+    const discount = voucher?.amount || 0
+    const byShop = new Map<string,number>()
+    for (const i of this.data.items.filter(item => item.checked)) {
+      byShop.set(i.merchantId,(byShop.get(i.merchantId) || 0)+i.priceNum*i.qty)
+    }
+    const deliveryAvailable = !!this.rule && byShop.has(this.rule.shopId)
+    const deliveryType = deliveryAvailable ? this.data.deliveryType : 'pickup'
+    const fee = deliveryType === 'delivery' ? this.rule?.fee || 0 : 0
+    let cumulative = 0
+    let applied = 0
+    const shopTotals = Array.from(byShop).sort(([a],[b]) => Number(a)-Number(b)).map(([id,subtotal]) => {
+      cumulative += subtotal
+      const target = cumulative === amount ? discount : Math.floor(cumulative * discount / amount)
+      const share = target - applied
+      applied = target
+      return {
+      name: catalog.rows.find(r => r.merchantId === id)?.shop || '商品已下架',
+      amount: yuan(subtotal - share + (this.rule?.shopId === id ? fee : 0)),
+      }
+    })
     const pay = Math.max(amount + fee - discount, 0)
 
     this.setData({
+      voucherNames: ['不使用优惠券', ...this.eligible.map(c => c.name + ' -¥' + yuan(c.amount))],
+      voucherId: voucher?.id || '', voucherIndex,
       checkedCount: count,
       goodsAmount: yuan(amount),
       discount: yuan(discount),
       deliveryFee: yuan(fee),
       payAmount: yuan(pay),
       rawPay: pay,
-      hasDiscount,
+      shopTotals, deliveryAvailable, deliveryType, shippingPrice: yuan(this.rule?.fee || 0),
     })
   },
 
@@ -144,7 +215,14 @@ Page({
   },
 
   goHouses() {
-    navigateTo('/subpackages/community_pkg/house/house')
+    if (!userStore.isLoggedIn) {
+      wx.showToast({ title: '请先登录', icon: 'none' })
+      return
+    }
+    wx.navigateTo({
+      url: '/subpackages/community_pkg/address/address?choose=1',
+      events: { address: (row: Address) => this.useAddress(row) },
+    })
   },
 
   openCheckout() {
@@ -166,10 +244,12 @@ Page({
   },
 
   onAddress(e: WechatMiniprogram.Input) {
+    this.edited = true
     this.setData({ address: e.detail.value })
   },
 
   onPhone(e: WechatMiniprogram.Input) {
+    this.edited = true
     this.setData({ userPhone: e.detail.value })
   },
 
@@ -198,41 +278,34 @@ Page({
       wx.showToast({ title: '请授权或填写11位联系电话', icon: 'none' })
       return
     }
-    if (userStore.isLoggedIn && (phone !== (userStore.userInfo?.phone || '') || addr !== (userStore.userInfo?.address || ''))) {
-      try {
-        await authApi.updateProfile({ phone, address: addr || undefined })
-      } catch {
-        return
-      }
+    if (!userStore.token || !this.data.userName.trim()) {
+      wx.showToast({ title: '请登录并填写收货人', icon: 'none' })
+      return
     }
-
+    if (checked.some(i => !i.merchantId)) {
+      wx.showToast({ title: '请移除已下架商品', icon: 'none' })
+      return
+    }
+    const data = {
+      voucherId: this.data.voucherId || undefined,
+      items: checked.map(i => ({ id: i.goodsId, qty: i.qty })),
+      delivery: this.data.deliveryType, recipient: this.data.userName.trim(), phone,
+      address: addr, amount: this.data.rawPay, remark: this.data.remark,
+    }
+    const fingerprint = JSON.stringify(data)
+    if (fingerprint !== this.submission.fingerprint) {
+      this.submission = { fingerprint, key: Date.now() + '-' + Math.random().toString(36).slice(2) }
+    }
     this.setData({ paying: true })
-    setTimeout(() => {
-      const fee = this.data.deliveryType === 'delivery' ? 200 : 0
-      const goodsTotal = checked.reduce((sum, i) => sum + i.price * i.qty, 0)
-      const discount = goodsTotal >= 5000 ? 1000 : 0
-      const order = communityStore.createOrder({
-        type: 'goods',
-        merchantId: checked[0].merchantId,
-        items: checked.map((i) => ({
-          goodsId: i.goodsId,
-          name: i.name,
-          price: i.price,
-          qty: i.qty,
-          cat: i.cat,
-          cover: i.cover,
-        })),
-        deliveryFee: fee,
-        discount,
-        delivery: this.data.deliveryType === 'delivery' ? '物业送货上门' : '到店自提',
-        address: this.data.address,
-        remark: this.data.remark,
-      })
-
-      checked.forEach((i) => communityStore.setCartQty(i.goodsId, 0))
-      this.setData({ paying: false, showCheckout: false })
-      wx.showToast({ title: '下单成功', icon: 'success' })
-      redirectTo(`/subpackages/mall_pkg/order/order?id=${order.id}&paid=1`)
-    }, 500)
+    try {
+      const id = await trade.checkout({ ...data, key: this.submission.key })
+      checked.forEach(i => communityStore.setCartQty(i.goodsId, 0))
+      redirectTo('/subpackages/mall_pkg/trade/trade?id=' + id)
+    } catch { /* 失败时保留勾选和请求编号 */ }
+    finally { this.setData({ paying: false }) }
+  },
+  onRecipient(e: WechatMiniprogram.Input) {
+    this.edited = true
+    this.setData({ userName: e.detail.value })
   },
 })

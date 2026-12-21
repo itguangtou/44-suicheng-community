@@ -1,4 +1,4 @@
-import { communityStore } from '../../../store/communityStore'
+import { notices } from '../../../api/modules/notices'
 import type { NoticeItem } from '../../../types/entity'
 
 const TYPES = ['停水停电', '缴费提醒', '安全检查', '社区活动']
@@ -24,8 +24,8 @@ Page({
     this.refresh()
   },
 
-  refresh() {
-    const list: NoticeAdminView[] = communityStore.data.notices.map((n) => ({
+  async refresh() {
+    const list: NoticeAdminView[] = (await notices.list().catch(() => [])).map((n) => ({
       ...n,
       readText: `${Math.min(100, Math.round(((n.read || 0) / (n.total || 1)) * 100))}%`,
     }))
@@ -52,7 +52,7 @@ Page({
     this.setData({ 'form.top': e.detail.value })
   },
 
-  submit() {
+  async submit() {
     const f = this.data.form
     if (!f.title.trim()) {
       wx.showToast({ title: '请填写公告标题', icon: 'none' })
@@ -62,7 +62,7 @@ Page({
       wx.showToast({ title: '请填写公告正文', icon: 'none' })
       return
     }
-    communityStore.addNotice({
+    await notices.save({
       title: f.title.trim(),
       type: TYPES[f.typeIndex],
       content: f.content.trim(),

@@ -1,4 +1,10 @@
+import { callService } from '../../utils/hotline'
+import { homeServices } from '../../api/modules/care'
+import { notices } from '../../api/modules/notices'
+import { catalog } from '../../api/modules/catalog'
+import { fees } from '../../api/modules/fees'
 import { authApi } from '../../api/modules/auth'
+import { myResidence } from '../../utils/residence'
 import { cartStore } from '../../store/cartStore'
 import { communityStore, yuan } from '../../store/communityStore'
 import { userStore } from '../../store/userStore'
@@ -88,8 +94,8 @@ Page({
     quick: QUICK_ENTRIES,
     banners: HOME_BANNERS,
     bannerIndex: 0,
-    communityName: '荷香东苑',
-    houseTitle: '荷香东苑 · 点击微信登录',
+    communityName: '',
+    houseTitle: '绥城智慧社区 · 点击微信登录',
     roleBadgeText: '未登录',
     isLoggedIn: false,
     showAuthModal: false,
@@ -103,18 +109,27 @@ Page({
       tabBar.setData({ selected: 0 })
     }
     if (userStore.isLoggedIn) {
-      authApi.getMe(true).then(() => this.refresh()).catch(() => {})
+      authApi.getMe(true).then(() => this.syncMyHouse()).catch(() => {})
+      this.syncMyHouse()
     } else if (!userStore.manualLoggedOut && !this.autoLoginTried) {
       this.autoLoginTried = true
-      authApi.wxLogin(true).then(() => this.refresh()).catch(() => {})
+      authApi.wxLogin(true).then(() => { this.refresh(); this.syncMyHouse() }).catch(() => {})
     }
     this.refresh()
   },
 
   refresh() {
-    const unpaid = communityStore.unpaidBills()
-    const total = unpaid.reduce((sum, b) => sum + b.amount, 0)
-    const goods = communityStore.data.goods
+    const token = userStore.token
+    if (token) notices.list().then(rows => {
+      if (rows.length && token === userStore.token) this.setData({ notice: rows[0] })
+    }).catch(() => {})
+    if (token) fees.mine(true).then(rows => {
+      if (userStore.token !== token) return
+      const unpaid = rows.filter(b => b.status === 'unpaid')
+      this.setData({ feeCount: unpaid.length, feeTotal: yuan(unpaid.reduce((n,b) => n+b.amount,0)) })
+    }).catch(() => {})
+    catalog.load().catch(() => []).then(rows => {
+      const goods = rows
       .filter((g) => g.status === 'on')
       .slice(0, 6)
       .map((g) => ({
@@ -127,23 +142,18 @@ Page({
         price: yuan(g.price),
         unit: g.unit,
       }))
-    const services = communityStore.data.services.slice(0, 4).map((s) => ({
-      id: s.id,
-      name: s.name,
-      tag: s.tag,
-      icon: s.icon,
-      cover: s.cover || communityStore.coverOf(s.id),
-      desc: s.desc,
-      price: s.price === 0 ? '免费' : `¥${yuan(s.price)}`,
-      sold: s.sold,
-    }))
+      this.setData({ goods })
+    })
+    if (token) homeServices().then(list => {
+      if (token === userStore.token) this.setData({ services: list.slice(0,4).map(s => ({ ...s, price: s.priceText })) })
+    }).catch(() => {})
     const isLoggedIn = userStore.isLoggedIn
-    const communityName = userStore.communityName || '荷香东苑'
     const realUser = isLoggedIn ? userStore.userInfo : null
-    const mainHouse = communityStore.mainHouse()
+    const communityName = isLoggedIn && realUser?.verified ? (userStore.communityName || '') : ''
+    const mainHouse = { name: '查看我的房屋' }
     const houseTitle = isLoggedIn
-      ? (realUser?.verified ? mainHouse.name : (userStore.needCompleteProfile ? `${communityName} · 点击授权头像昵称` : `${communityName} · 待房屋认证`))
-      : `${communityName} · 点击微信登录`
+      ? (realUser?.verified ? mainHouse.name : (userStore.needCompleteProfile ? '绥城智慧社区 · 点击授权头像昵称' : '待房屋认证 · 点击选择小区'))
+      : '绥城智慧社区 · 点击微信登录'
     const roleBadgeText = isLoggedIn
       ? (realUser?.roleLabel || (realUser?.verified ? '已认证业主' : '未认证用户'))
       : '未登录'
@@ -153,14 +163,34 @@ Page({
       houseTitle,
       roleBadgeText,
       isLoggedIn,
-      feeTotal: isLoggedIn ? yuan(total) : '0.00',
-      feeCount: isLoggedIn ? unpaid.length : 0,
+      feeTotal: isLoggedIn ? '—' : '0.00',
+      feeCount: 0,
       cartCount: cartStore.totalCount,
-      notice: communityStore.data.notices[0] || { id: '', title: '暂无公告' },
-      goods,
-      services,
+      notice: { id: '', title: '暂无公告' },
+      services: [],
       communityName,
     })
+  },
+
+  async syncMyHouse() {
+    if (!userStore.isLoggedIn) return
+    try {
+      const result = await myResidence()
+      if (!result) return
+      const main = result.main
+      if (main) {
+        const commName = main.communityName || (main.fullRoom ? main.fullRoom.split(' ')[0] : '')
+        this.setData({
+          communityName: commName,
+          house: { name: main.fullRoom },
+          houseTitle: main.fullRoom,
+        })
+      } else {
+        this.refresh()
+      }
+    } catch {
+      this.refresh()
+    }
   },
 
   async ensureAuth(): Promise<boolean> {
@@ -211,7 +241,7 @@ Page({
       return
     }
     if (key === 'manager') {
-      wx.makePhoneCall({ phoneNumber: '0598-3980000' }).catch(() => {})
+      callService()
       return
     }
     if (key === 'charging') {

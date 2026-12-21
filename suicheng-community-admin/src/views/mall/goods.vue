@@ -1,13 +1,39 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
-import { ElMessage } from 'element-plus'
+import { computed, reactive, onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import NoticeBanner from '@/components/business/NoticeBanner.vue'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
 import { useTablePagination } from '@/composables/web/useTablePagination'
-import { fenToYuan, useAdminDataStore } from '@/store/modules/adminData'
+import { fenToYuan } from '@/store/modules/adminData'
 
-const store = useAdminDataStore()
+import { http } from '@/utils/http'
+interface Product {
+  id: string
+  name: string
+  shop: string
+  cat: string
+  status: string
+}
+const labels: Record<string, string> = { on: '在售', off: '商家下架', rejected: '驳回', pending: '待复核' }
+const products = ref<Product[]>([])
+async function reload() {
+  products.value = await http.get<Product[]>('/catalog/review')
+}
+onMounted(reload)
+async function review(id: string, approve: boolean) {
+  let reason = ''
+  if (!approve) {
+    const answer = await ElMessageBox.prompt('请输入驳回原因', '驳回商品', {
+      inputValidator: (s: string) => !!s?.trim() && s.length <= 200 || '请填写 1 至 200 字',
+    }).catch(() => null)
+    if (!answer) return
+    reason = answer.value.trim()
+  }
+  await http.put('/catalog/review/' + id, { approve, reason })
+  ElMessage.success('复核结果已保存')
+  await reload()
+}
 
 const query = reactive({
   keyword: '',
@@ -15,13 +41,11 @@ const query = reactive({
   compliance: '',
 })
 
-const warningItems = computed(() => store.goods.filter((g) => g.compliance !== 'pass'))
-
 const filtered = computed(() =>
-  store.goods.filter((g) => {
-    if (query.category && g.category !== query.category) return false
-    if (query.compliance && g.compliance !== query.compliance) return false
-    if (query.keyword.trim() && !g.name.includes(query.keyword.trim()) && !g.merchantName.includes(query.keyword.trim())) return false
+  products.value.filter((g) => {
+    if (query.category && g.cat !== query.category) return false
+    if (query.compliance && g.status !== query.compliance) return false
+    if (query.keyword.trim() && !g.name.includes(query.keyword.trim()) && !g.shop.includes(query.keyword.trim())) return false
     return true
   }),
 )
@@ -38,19 +62,7 @@ function resetSearch() {
 
 <template>
   <div class="flex h-full flex-col gap-4 overflow-hidden">
-    <NoticeBanner
-      type="info"
-      title="商品监管职责边界"
-      text="商品日常上新、价格与库存由入驻商家在商家端自主维护；物业仅保留合规抽检与违规商品强制下架权限，不代商家编辑商品。"
-    />
-
-    <NoticeBanner
-      v-if="warningItems.length > 0"
-      type="warning"
-      title="待整改预警"
-      :text="`当前发现 ${warningItems.length} 件存在标签/资质瑕疵或已强制下架的商品（如「${warningItems[0].name}」），请及时复查处置。`"
-    />
-
+    <NoticeBanner type="info" title="商品复核" text="商家新增和编辑的商品均须复核。通过后业主可在商城查看。" />
     <PageSearchCard title="商品合规检索" @search="resetPage" @reset="resetSearch">
       <el-form :inline="true" :model="query" class="flex flex-wrap items-center">
         <el-form-item label="商品/商家">
@@ -58,14 +70,12 @@ function resetSearch() {
         </el-form-item>
         <el-form-item label="所属分类">
           <el-select v-model="query.category" placeholder="全部分类" clearable style="width: 130px">
-            <el-option v-for="c in ['社区食堂', '生鲜果蔬', '日用百货']" :key="c" :label="c" :value="c" />
+            <el-option v-for="c in ['熟食热菜','生鲜蔬果','时令水果','粮油调味','日用百货']" :key="c" :label="c" :value="c" />
           </el-select>
         </el-form-item>
         <el-form-item label="合规状态">
           <el-select v-model="query.compliance" placeholder="全部状态" clearable style="width: 130px">
-            <el-option label="合规通过" value="pass" />
-            <el-option label="待整改预警" value="warning" />
-            <el-option label="已强制下架" value="blocked" />
+            <el-option v-for="(text,key) in labels" :key="key" :label="text" :value="key" />
           </el-select>
         </el-form-item>
       </el-form>
@@ -74,57 +84,38 @@ function resetSearch() {
     <PageTableCard
       v-model:page="page"
       v-model:page-size="pageSize"
-      title="在售商品合规抽检台账"
+      title="商品审核台账"
       :total="total"
     >
       <template #actions>
-        <el-button type="primary" @click="ElMessage.success('已发起全量在售商品标签与保质期随机抽检')">发起抽检</el-button>
+        <el-button @click="reload">刷新</el-button>
       </template>
 
       <el-table :data="list" height="100%" border>
         <el-table-column prop="name" label="商品名称" min-width="180" />
-        <el-table-column prop="merchantName" label="所属商家" min-width="140" />
-        <el-table-column prop="category" label="分类" width="96" align="center" />
+        <el-table-column prop="shop" label="所属商家" min-width="140" />
+        <el-table-column prop="cat" label="分类" width="96" align="center" />
         <el-table-column label="售价" width="96" align="right">
           <template #default="{ row }"><span class="tabular font-medium">¥{{ fenToYuan(row.price) }}</span></template>
         </el-table-column>
-        <el-table-column label="在架状态" width="90" align="center">
-          <template #default="{ row }">
-            <el-tag :type="row.onShelf ? 'success' : 'info'" size="small">{{ row.onShelf ? '上架中' : '已下架' }}</el-tag>
+        <el-table-column prop="desc" label="描述" min-width="150" />
+        <el-table-column prop="stock" label="库存" width="80" />
+        <el-table-column label="图片" width="90">
+          <template #default="{row}">
+            <el-image v-if="row.cover.startsWith('/api/')" :src="row.cover" :preview-src-list="[row.cover]" preview-teleported style="width:56px;height:56px" />
+            <span v-else>预设图</span>
           </template>
         </el-table-column>
-        <el-table-column label="合规检查结论" min-width="200">
-          <template #default="{ row }">
-            <el-tag v-if="row.compliance === 'pass'" type="success" size="small">合规正常</el-tag>
-            <div v-else class="flex items-center gap-1.5 text-xs">
-              <el-tag :type="row.compliance === 'warning' ? 'warning' : 'danger'" size="small">
-                {{ row.compliance === 'warning' ? '需整改' : '已下架' }}
-              </el-tag>
-              <span class="truncate text-[#6b7280]" :title="row.reason">{{ row.reason }}</span>
-            </div>
-          </template>
+        <el-table-column label="状态" width="100">
+          <template #default="{row}">{{ labels[row.status] }}</template>
         </el-table-column>
-        <el-table-column label="最近抽检" width="106" align="center">
-          <template #default="{ row }"><span class="tabular">{{ row.lastChecked }}</span></template>
-        </el-table-column>
-        <el-table-column label="操作" width="130" fixed="right" align="center">
-          <template #default="{ row }">
-            <el-button
-              v-if="row.onShelf"
-              link
-              type="danger"
-              @click="store.toggleGoodsShelf(row.id, false, '抽检不合格，强制下架'); ElMessage.warning(`已强制下架「${row.name}」`)"
-            >
-              强制下架
-            </el-button>
-            <el-button
-              v-else
-              link
-              type="primary"
-              @click="store.toggleGoodsShelf(row.id, true); ElMessage.success(`已恢复「${row.name}」上架`)"
-            >
-              复核恢复
-            </el-button>
+        <el-table-column label="复核" min-width="140">
+          <template #default="{row}">
+            <template v-if="row.status === 'pending'">
+              <el-button link type="primary" @click="review(row.id,true)">通过</el-button>
+              <el-button link type="danger" @click="review(row.id,false)">驳回</el-button>
+            </template>
+            <span v-else>{{ row.reason }}</span>
           </template>
         </el-table-column>
       </el-table>

@@ -1,15 +1,23 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { houseApi, type HouseImportReport, type HouseKpiVo, type HouseVo } from '@/api/modules/house'
 import KpiStrip, { type KpiItem } from '@/components/business/KpiStrip.vue'
-import NoticeBanner from '@/components/business/NoticeBanner.vue'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
-import { useTablePagination } from '@/composables/web/useTablePagination'
-import { fenToYuan, useAdminDataStore } from '@/store/modules/adminData'
-import type { HouseRow } from '@/types/admin'
+import { fenToYuan } from '@/store/modules/adminData'
 
-const store = useAdminDataStore()
+const loading = ref(false)
+const list = ref<HouseVo[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = ref(8)
+const kpiData = ref<HouseKpiVo>({
+  totalCount: 0,
+  approvedCount: 0,
+  unverifiedCount: 0,
+  totalArrearsFen: 0,
+})
 
 const query = reactive({
   keyword: '',
@@ -18,66 +26,46 @@ const query = reactive({
   onlyArrears: false,
 })
 
-const filtered = computed(() =>
-  store.houses.filter((h) => {
-    if (query.keyword.trim()) {
-      const kw = query.keyword.trim()
-      if (!h.room.includes(kw) && !h.ownerName.includes(kw) && !h.phone.includes(kw)) return false
-    }
-    if (query.building && h.building !== query.building) return false
-    if (query.authStatus && h.authStatus !== query.authStatus) return false
-    if (query.onlyArrears && h.arrears <= 0) return false
-    return true
-  }),
-)
-
-const { page, pageSize, total, list, resetPage } = useTablePagination(filtered, 8)
-
 const kpis = computed<KpiItem[]>(() => [
-  { label: '在册房屋总数', value: `${store.houses.length} 户`, sub: '含住宅及底层商铺', icon: 'home', tone: 'default' },
-  { label: '已通过认证', value: `${store.houses.filter((h) => h.authStatus === 'approved').length} 户`, sub: '可正常线上缴费与报修', icon: 'check', tone: 'primary' },
-  { label: '待审核 / 未认证', value: `${store.houses.filter((h) => h.authStatus !== 'approved').length} 户`, sub: '需管家协助核验产权', icon: 'verify', tone: 'warning' },
-  { label: '当前户均欠费总额', value: `¥${fenToYuan(store.houses.reduce((s, h) => s + h.arrears, 0))}`, sub: '实时同步物业账单模块', icon: 'receipt', tone: 'danger' },
+  { label: '在册房屋总数', value: `${kpiData.value.totalCount} 户`, sub: '含住宅及底层商铺', icon: 'home', tone: 'default' },
+  { label: '已通过认证', value: `${kpiData.value.approvedCount} 户`, sub: '可正常线上缴费与报修', icon: 'check', tone: 'primary' },
+  { label: '待审核 / 未认证', value: `${kpiData.value.unverifiedCount} 户`, sub: '需管家协助核验产权', icon: 'verify', tone: 'warning' },
+  { label: '当前欠费总额', value: `¥${fenToYuan(kpiData.value.totalArrearsFen)}`, sub: '实时同步房屋台账余额', icon: 'receipt', tone: 'danger' },
 ])
 
-const detailVisible = ref(false)
-const currentHouse = ref<HouseRow | null>(null)
-const addVisible = ref(false)
-const addForm = reactive({
-  room: '',
-  building: '3栋',
-  area: 108,
-  type: '业主' as HouseRow['type'],
-  ownerName: '',
-  phone: '',
-  authStatus: 'approved' as HouseRow['authStatus'],
-})
-
-function openDetail(raw: unknown) {
-  currentHouse.value = raw as HouseRow
-  detailVisible.value = true
+async function loadKpi() {
+  try {
+    kpiData.value = await houseApi.getKpi(1)
+  } catch {
+    // http 拦截器已提示
+  }
 }
 
-function submitAdd() {
-  if (!addForm.room.trim() || !addForm.ownerName.trim()) {
-    ElMessage.warning('请填写完整房号与产权人姓名')
-    return
+async function loadList() {
+  loading.value = true
+  try {
+    const res = await houseApi.pageHouses({
+      communityId: 1,
+      current: page.value,
+      size: pageSize.value,
+      keyword: query.keyword.trim() || undefined,
+      building: query.building || undefined,
+      authStatus: query.authStatus || undefined,
+      onlyArrears: query.onlyArrears ? true : undefined,
+    })
+    list.value = res.records || []
+    total.value = res.total || 0
+  } finally {
+    loading.value = false
   }
-  store.addHouse({
-    room: addForm.room.includes('荷香东苑') ? addForm.room.trim() : `荷香东苑 ${addForm.room.trim()}`,
-    building: addForm.building,
-    area: Number(addForm.area) || 100,
-    type: addForm.type,
-    ownerName: addForm.ownerName.trim(),
-    phone: addForm.phone.trim() || '138****0000',
-    authStatus: addForm.authStatus,
-    arrears: 0,
-  })
-  addVisible.value = false
-  addForm.room = ''
-  addForm.ownerName = ''
-  addForm.phone = ''
-  ElMessage.success('已新增房屋档案')
+}
+
+function handleSearch() {
+  if (page.value !== 1) {
+    page.value = 1
+  } else {
+    loadList()
+  }
 }
 
 function resetSearch() {
@@ -85,15 +73,155 @@ function resetSearch() {
   query.building = ''
   query.authStatus = ''
   query.onlyArrears = false
-  resetPage()
+  handleSearch()
 }
 
-function downloadTemplate() {
-  ElMessage.success('已生成「荷香东苑房屋批量导入模板.xlsx」（演示触发）')
+watch([page, pageSize], () => {
+  loadList()
+})
+
+onMounted(() => {
+  loadKpi()
+  loadList()
+})
+
+const detailVisible = ref(false)
+const currentHouse = ref<HouseVo | null>(null)
+const formVisible = ref(false)
+const isEditMode = ref(false)
+const submitting = ref(false)
+const importVisible = ref(false)
+const importing = ref(false)
+const selectedFile = ref<File | null>(null)
+const importReport = ref<HouseImportReport | null>(null)
+
+async function downloadTemplate() {
+  try {
+    const blob = await houseApi.downloadImportTemplate()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = '房屋台账批量导入模板.xlsx'
+    link.click()
+    URL.revokeObjectURL(url)
+    ElMessage.success('模板下载成功')
+  } catch {
+    // http 拦截器已提示
+  }
 }
 
-function batchImport() {
-  ElMessage.info('请上传填好房号、面积与业主手机号的标准 Excel 模板（演示占位）')
+function openImport() {
+  selectedFile.value = null
+  importReport.value = null
+  importVisible.value = true
+}
+
+function onFileChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  selectedFile.value = input.files?.[0] || null
+  importReport.value = null
+}
+
+async function submitImport() {
+  if (!selectedFile.value) {
+    ElMessage.warning('请先选择 .xlsx 或 .xls 文件')
+    return
+  }
+  importing.value = true
+  try {
+    const report = await houseApi.importExcel(selectedFile.value, 1)
+    importReport.value = report
+    ElMessage.success(`导入完成：成功 ${report.successCount} 条，跳过 ${report.skipCount} 条，失败 ${report.failCount} 条`)
+    loadKpi()
+    loadList()
+  } finally {
+    importing.value = false
+  }
+}
+const houseForm = reactive({
+  id: '' as string | number,
+  building: '3栋',
+  unit: '1单元',
+  roomNo: '',
+  area: 108,
+  houseType: '业主' as HouseVo['houseType'],
+  ownerName: '',
+  ownerPhone: '',
+  authStatus: 'unverified' as HouseVo['authStatus'],
+})
+
+async function openDetail(raw: unknown) {
+  const row = raw as HouseVo
+  try {
+    currentHouse.value = await houseApi.getDetail(row.id)
+    detailVisible.value = true
+  } catch {
+    // http 拦截器已提示
+  }
+}
+
+function openCreate() {
+  isEditMode.value = false
+  houseForm.id = ''
+  houseForm.building = '3栋'
+  houseForm.unit = '1单元'
+  houseForm.roomNo = ''
+  houseForm.area = 108
+  houseForm.houseType = '业主'
+  houseForm.ownerName = ''
+  houseForm.ownerPhone = ''
+  houseForm.authStatus = 'unverified'
+  formVisible.value = true
+}
+
+function openEdit(raw: unknown) {
+  const row = raw as HouseVo
+  isEditMode.value = true
+  houseForm.id = row.id
+  houseForm.building = row.building
+  houseForm.unit = row.unit
+  houseForm.roomNo = row.roomNo
+  houseForm.area = Number(row.area)
+  houseForm.houseType = row.houseType
+  houseForm.ownerName = row.ownerName
+  houseForm.ownerPhone = row.ownerPhone
+  houseForm.authStatus = row.authStatus
+  formVisible.value = true
+}
+
+async function submitHouse() {
+  if (!houseForm.roomNo.trim() || !houseForm.ownerName.trim()) {
+    ElMessage.warning('请填写完整房号与产权人姓名')
+    return
+  }
+  submitting.value = true
+  try {
+    const payload: Record<string, unknown> = {
+      communityId: 1,
+      communityName: '荷香东苑',
+      building: houseForm.building,
+      unit: houseForm.unit.trim() || '1单元',
+      roomNo: houseForm.roomNo.trim(),
+      area: Number(houseForm.area) || 100,
+      houseType: houseForm.houseType,
+      ownerName: houseForm.ownerName.trim(),
+      ownerPhone: houseForm.ownerPhone.trim(),
+      authStatus: houseForm.authStatus,
+    }
+    if (isEditMode.value) {
+      payload.id = houseForm.id
+      await houseApi.updateHouse(payload)
+      ElMessage.success('已更新房屋档案')
+    } else {
+      await houseApi.createHouse(payload)
+      ElMessage.success('已新增房屋档案')
+    }
+    formVisible.value = false
+    loadKpi()
+    loadList()
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
@@ -101,14 +229,7 @@ function batchImport() {
   <div class="flex h-full flex-col gap-4 overflow-hidden">
     <KpiStrip :items="kpis" :cols="4" />
 
-    <NoticeBanner
-      type="info"
-      title="数据归属说明"
-      text="业主基础房产档案由物业统一维护；小程序端住户可自助提交房屋绑定或家属授权申请，经物业核验通过后自动同步门禁与缴费权限。"
-    />
-
-    <!-- 搜索区域 -->
-    <PageSearchCard title="房屋与业主检索" @search="resetPage" @reset="resetSearch">
+    <PageSearchCard title="房屋与业主检索" @search="handleSearch" @reset="resetSearch">
       <el-form :inline="true" :model="query" class="flex flex-wrap items-center">
         <el-form-item label="关键词">
           <el-input v-model="query.keyword" placeholder="房号 / 业主 / 手机号" clearable style="width: 190px" />
@@ -121,17 +242,16 @@ function batchImport() {
         <el-form-item label="认证状态">
           <el-select v-model="query.authStatus" placeholder="全部状态" clearable style="width: 130px">
             <el-option label="已认证" value="approved" />
-            <el-option label="审核中" value="pending" />
+            <el-option label="待审核" value="pending" />
             <el-option label="未认证" value="unverified" />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-checkbox v-model="query.onlyArrears">仅看欠费户</el-checkbox>
+          <el-checkbox v-model="query.onlyArrears" @change="handleSearch">仅看欠费户</el-checkbox>
         </el-form-item>
       </el-form>
     </PageSearchCard>
 
-    <!-- 列表区域 -->
     <PageTableCard
       v-model:page="page"
       v-model:page-size="pageSize"
@@ -140,61 +260,68 @@ function batchImport() {
     >
       <template #actions>
         <el-button @click="downloadTemplate">下载模板</el-button>
-        <el-button @click="batchImport">批量导入</el-button>
-        <el-button type="primary" @click="addVisible = true">新增房屋</el-button>
+        <el-button @click="openImport">批量导入</el-button>
+        <el-button @click="loadList">刷新台账</el-button>
+        <el-button type="primary" @click="openCreate">新增房屋</el-button>
       </template>
 
-      <el-table :data="list" height="100%" border>
-        <el-table-column prop="room" label="房屋全称" min-width="190" />
+      <el-table v-loading="loading" :data="list" height="100%" border>
+        <el-table-column prop="fullRoom" label="房屋全称" min-width="195" show-overflow-tooltip />
         <el-table-column prop="building" label="楼栋" width="76" align="center" />
         <el-table-column label="建筑面积" width="96" align="right">
           <template #default="{ row }">
             <span class="tabular">{{ row.area }} ㎡</span>
           </template>
         </el-table-column>
-        <el-table-column prop="type" label="住户身份" width="88" align="center" />
+        <el-table-column prop="houseType" label="房屋类型" width="88" align="center" />
         <el-table-column prop="ownerName" label="登记人" width="110" />
         <el-table-column label="联系电话" width="124">
           <template #default="{ row }">
-            <span class="tabular">{{ row.phone }}</span>
+            <span class="tabular">{{ row.ownerPhone || '—' }}</span>
           </template>
         </el-table-column>
         <el-table-column label="认证状态" width="96" align="center">
           <template #default="{ row }">
             <el-tag v-if="row.authStatus === 'approved'" type="success" size="small">已认证</el-tag>
-            <el-tag v-else-if="row.authStatus === 'pending'" type="warning" size="small">审核中</el-tag>
+            <el-tag v-else-if="row.authStatus === 'pending'" type="warning" size="small">待审核</el-tag>
+            <el-tag v-else-if="row.authStatus === 'rejected'" type="danger" size="small">已驳回</el-tag>
             <el-tag v-else type="info" size="small">未认证</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="当前欠费" width="110" align="right">
           <template #default="{ row }">
-            <span class="tabular font-semibold" :class="row.arrears > 0 ? 'text-[#dc2626]' : 'text-[#0e8a5f]'">
-              ¥{{ fenToYuan(row.arrears) }}
+            <span class="tabular font-semibold" :class="row.arrearsFen > 0 ? 'text-[#dc2626]' : 'text-[#0e8a5f]'">
+              ¥{{ fenToYuan(row.arrearsFen || 0) }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="130" fixed="right" align="center">
+        <el-table-column label="操作" width="160" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" @click="openDetail(row)">成员与门禁</el-button>
+            <el-button link type="primary" @click="openDetail(row)">成员与授权</el-button>
+            <el-button link type="info" @click="openEdit(row)">编辑</el-button>
           </template>
         </el-table-column>
       </el-table>
     </PageTableCard>
 
-    <!-- 详情弹窗：家庭成员与门禁设备 -->
-    <el-dialog v-model="detailVisible" title="房屋家庭成员与门禁卡信息" width="560px">
+    <el-dialog v-model="detailVisible" title="房屋家庭成员与授权详情" width="580px">
       <div v-if="currentHouse" class="space-y-4">
         <div class="grid grid-cols-2 gap-3 rounded-md border border-[#eef0f3] bg-[#fafafb] p-3.5 text-xs">
-          <div><span class="text-[#8c959f]">房号：</span><span class="font-medium text-[#111827]">{{ currentHouse.room }}</span></div>
+          <div><span class="text-[#8c959f]">房号：</span><span class="font-medium text-[#111827]">{{ currentHouse.fullRoom }}</span></div>
           <div><span class="text-[#8c959f]">产权人：</span><span class="font-medium text-[#111827]">{{ currentHouse.ownerName }}</span></div>
           <div><span class="text-[#8c959f]">面积：</span><span class="tabular">{{ currentHouse.area }} ㎡</span></div>
-          <div><span class="text-[#8c959f]">欠费余额：</span><span class="tabular font-semibold text-[#dc2626]">¥{{ fenToYuan(currentHouse.arrears) }}</span></div>
+          <div><span class="text-[#8c959f]">欠费余额：</span><span class="tabular font-semibold text-[#dc2626]">¥{{ fenToYuan(currentHouse.arrearsFen || 0) }}</span></div>
         </div>
-        <el-table :data="currentHouse.members" border size="small" empty-text="暂无登记家庭成员及门禁卡">
-          <el-table-column prop="name" label="姓名" />
-          <el-table-column prop="relation" label="关系" width="90" />
-          <el-table-column prop="phone" label="手机号" />
-          <el-table-column prop="accessCard" label="门禁授权编号" />
+        <el-table :data="currentHouse.members || []" border size="small" empty-text="暂无已通过认证的户内成员">
+          <el-table-column prop="name" label="姓名" width="96" />
+          <el-table-column prop="relation" label="关系" width="84" align="center" />
+          <el-table-column prop="phone" label="手机号" width="124" />
+          <el-table-column label="主房屋" width="76" align="center">
+            <template #default="{ row }">{{ row.isMain ? '是' : '否' }}</template>
+          </el-table-column>
+          <el-table-column prop="authPerms" label="家属授权权限" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.authPerms || '基础业主权限' }}</template>
+          </el-table-column>
         </el-table>
       </div>
       <template #footer>
@@ -202,37 +329,74 @@ function batchImport() {
       </template>
     </el-dialog>
 
-    <!-- 新增房屋弹窗 -->
-    <el-dialog v-model="addVisible" title="新增房屋档案" width="480px">
-      <el-form :model="addForm" label-width="88px">
-        <el-form-item label="房号">
-          <el-input v-model="addForm.room" placeholder="如：3栋2单元801室" />
-        </el-form-item>
+    <el-dialog v-model="formVisible" :title="isEditMode ? '编辑房屋档案' : '新增房屋档案'" width="480px">
+      <el-form :model="houseForm" label-width="88px">
         <el-form-item label="所属楼栋">
-          <el-select v-model="addForm.building" class="w-full">
+          <el-select v-model="houseForm.building" class="w-full">
             <el-option v-for="b in ['1栋', '2栋', '3栋', '4栋', '5栋', '6栋', '商铺']" :key="b" :label="b" :value="b" />
           </el-select>
         </el-form-item>
-        <el-form-item label="建筑面积">
-          <el-input-number v-model="addForm.area" :min="20" :max="600" />
+        <el-form-item label="单元">
+          <el-input v-model="houseForm.unit" placeholder="如：2单元" />
         </el-form-item>
-        <el-form-item label="住户身份">
-          <el-radio-group v-model="addForm.type">
+        <el-form-item label="房号">
+          <el-input v-model="houseForm.roomNo" placeholder="如：801室" />
+        </el-form-item>
+        <el-form-item label="建筑面积">
+          <el-input-number v-model="houseForm.area" :min="20" :max="600" />
+        </el-form-item>
+        <el-form-item label="房屋类型">
+          <el-radio-group v-model="houseForm.houseType">
             <el-radio value="业主">业主</el-radio>
             <el-radio value="家属">家属</el-radio>
             <el-radio value="租户">租户</el-radio>
+            <el-radio value="商铺">商铺</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="产权人">
-          <el-input v-model="addForm.ownerName" placeholder="请输入登记人姓名" />
+          <el-input v-model="houseForm.ownerName" placeholder="请输入登记人姓名" />
         </el-form-item>
         <el-form-item label="联系电话">
-          <el-input v-model="addForm.phone" placeholder="请输入手机号" />
+          <el-input v-model="houseForm.ownerPhone" placeholder="请输入手机号" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="addVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitAdd">确认新增</el-button>
+        <el-button @click="formVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitHouse">
+          {{ isEditMode ? '保存修改' : '确认新增' }}
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="importVisible" title="Excel 批量导入房屋台账" width="520px">
+      <div class="space-y-4 text-[13px]">
+        <div class="flex items-center justify-between rounded-md border border-[#eef0f3] bg-[#fafafb] px-3.5 py-2.5 text-[#4b5563]">
+          <span>请先下载标准模板，按列填写后上传（已存在的房号自动跳过）</span>
+          <el-button link type="primary" @click="downloadTemplate">下载模板</el-button>
+        </div>
+
+        <input
+          type="file"
+          accept=".xlsx,.xls"
+          class="block w-full rounded-md border border-[#d1d5db] px-3 py-2 text-xs text-[#374151]"
+          @change="onFileChange"
+        />
+
+        <div v-if="importReport" class="space-y-2 rounded-md border border-[#e5e7eb] bg-[#f9fafb] p-3">
+          <div class="flex flex-wrap gap-4 font-medium">
+            <span>总计：{{ importReport.total }}</span>
+            <span class="text-[#0e8a5f]">成功：{{ importReport.successCount }}</span>
+            <span class="text-[#d97706]">跳过：{{ importReport.skipCount }}</span>
+            <span class="text-[#dc2626]">失败：{{ importReport.failCount }}</span>
+          </div>
+          <div v-if="importReport.errors?.length" class="max-h-32 space-y-1 overflow-y-auto text-xs text-[#dc2626]">
+            <div v-for="(err, idx) in importReport.errors" :key="idx">{{ err }}</div>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="importVisible = false">关闭</el-button>
+        <el-button type="primary" :loading="importing" @click="submitImport">开始导入</el-button>
       </template>
     </el-dialog>
   </div>

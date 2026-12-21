@@ -32,7 +32,7 @@
       </view>
     </view>
     <view class="g-ops">
-      <view class="btn-mini {{item.status === 'on' ? 'btn-line' : 'btn-merchant'}}" data-id="{{item.id}}" bindtap="toggle">
+      <view wx:if="{{item.status === 'on' || item.status === 'off'}}" class="btn-mini {{item.status === 'on' ? 'btn-line' : 'btn-merchant'}}" data-id="{{item.id}}" bindtap="toggle">
         {{item.status === 'on' ? '下架' : '上架'}}
       </view>
       <view class="btn-mini btn-line" data-id="{{item.id}}" bindtap="edit">编辑</view>
@@ -46,5 +46,3 @@
     subText="点击右上角新增商品即可发布到社区市集"
   />
 </view>
-
-<role-tabbar role="merchant" active="goods" />

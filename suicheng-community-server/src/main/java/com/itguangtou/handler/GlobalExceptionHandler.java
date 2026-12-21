@@ -5,6 +5,7 @@ import com.itguangtou.enums.ResultCodeEnum;
 import com.itguangtou.exception.BusinessException;
 import com.itguangtou.exception.SystemException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -45,6 +46,12 @@ public class GlobalExceptionHandler {
                 : MessageConstants.PARAM_ERROR;
         log.warn("参数绑定异常: {}", msg);
         return Result.fail(ResultCodeEnum.BAD_REQUEST.getCode(), msg);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public Result<Void> handleHttpMessageNotReadableException(HttpMessageNotReadableException e) {
+        log.warn("请求体解析异常: {}", e.getMessage());
+        return Result.fail(ResultCodeEnum.BAD_REQUEST.getCode(), MessageConstants.PARAM_ERROR);
     }
 
     @ExceptionHandler(Exception.class)

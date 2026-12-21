@@ -1,7 +1,9 @@
-import { communityStore, yuan } from '../../../store/communityStore'
+import { catalog } from '../../../api/modules/catalog'
+import { uploadFile, resolveMediaUrl } from '../../../api/request'
+import { yuan } from '../../../store/communityStore'
 import { navigateBack } from '../../../utils/router'
 
-const CATS = ['社区食堂', '生鲜果蔬', '日用百货']
+const CATS = ['熟食热菜','生鲜蔬果','时令水果','粮油调味','日用百货']
 const CAT_ICONS = ['rice', 'watermelon', 'shop']
 const COVERS = [
   { label: '家常菜', url: '/assets/images/goods_ribs.jpg' },
@@ -33,17 +35,19 @@ Page({
   editId: '',
   currentIcon: 'rice',
 
-  onLoad(query: Record<string, string | undefined>) {
+  async onLoad(query: Record<string, string | undefined>) {
     if (query.id) {
       this.editId = query.id
-      const g = communityStore.goodsById(this.editId)
+      const g = (await catalog.mine().catch(() => [])).find(row => row.id === this.editId)
+      if (!g) { navigateBack(); return }
+      this.savedCover = g.cover || ''
       if (g) {
         const cIdx = Math.max(0, CATS.indexOf(g.cat))
         this.currentIcon = g.icon || CAT_ICONS[cIdx]
         this.setData({
           isEdit: true,
           catIndex: cIdx,
-          cover: g.cover || communityStore.coverOf(g.id),
+          cover: resolveMediaUrl(g.cover),
           preview: yuan(g.price),
           form: {
             name: g.name,
@@ -97,7 +101,10 @@ Page({
     })
   },
 
-  save() {
+  saving: false,
+  savedCover: '',
+  async save() {
+    if (this.saving) return
     const f = this.data.form
     const price = Math.round(Number(f.price) * 100)
     const stock = Math.max(0, Math.round(Number(f.stock) || 0))
@@ -109,20 +116,18 @@ Page({
       wx.showToast({ title: '请填写有效售价', icon: 'none' })
       return
     }
-    communityStore.upsertGoods({
-      id: this.editId || undefined,
-      merchantId: communityStore.data.currentMerchantId,
-      cat: CATS[this.data.catIndex],
-      name: f.name.trim(),
-      desc: f.desc.trim() || '社区精选供应',
-      price,
-      unit: f.unit.trim() || '份',
-      spec: f.spec.trim() || '标准份',
-      stock,
-      icon: this.currentIcon || CAT_ICONS[this.data.catIndex] || 'shop',
-      cover: this.data.cover,
-    })
-    wx.showToast({ title: this.data.isEdit ? '已保存修改' : '已发布上架', icon: 'success' })
+    this.saving = true
+    try {
+      let cover = this.data.cover
+      if (cover === resolveMediaUrl(this.savedCover)) cover = this.savedCover
+      else if (!cover.startsWith('/assets/')) cover = (await uploadFile('/common/upload',cover)).url
+      await catalog.save({
+        id: this.editId || undefined, cat: CATS[this.data.catIndex], name: f.name.trim(),
+        desc: f.desc.trim(), price, unit: f.unit.trim() || '份', spec: f.spec.trim() || '标准份',
+        stock, cover,
+      })
+    } catch { this.saving = false; return }
+    wx.showToast({ title: '已提交审核', icon: 'success' })
     setTimeout(() => navigateBack(1), 600)
   },
 
@@ -132,9 +137,9 @@ Page({
       title: '删除商品',
       content: '确认删除该商品？删除后将不再展示于市集中。',
       confirmColor: '#dc2626',
-      success: (res) => {
+      success: async (res) => {
         if (!res.confirm) return
-        communityStore.deleteGoods(this.editId)
+        try { await catalog.change(this.editId,'deleted') } catch { return }
         wx.showToast({ title: '已删除', icon: 'success' })
         setTimeout(() => navigateBack(1), 500)
       },

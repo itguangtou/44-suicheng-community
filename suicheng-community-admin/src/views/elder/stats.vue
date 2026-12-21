@@ -1,118 +1,45 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import * as echarts from 'echarts'
-import AppIcon from '@/components/common/AppIcon.vue'
-import KpiStrip, { type KpiItem } from '@/components/business/KpiStrip.vue'
-import NoticeBanner from '@/components/business/NoticeBanner.vue'
-import PageTableCard from '@/components/business/PageTableCard.vue'
-import { useTablePagination } from '@/composables/web/useTablePagination'
-import { useAdminDataStore } from '@/store/modules/adminData'
-
-const store = useAdminDataStore()
-const chartRef = ref<HTMLElement>()
-let chart: echarts.ECharts | null = null
-
-const kpis: KpiItem[] = [
-  { label: '本月养老服务单', value: '148 单', sub: '环比上月 +14%', icon: 'elder', tone: 'primary' },
-  { label: '补贴覆盖率', value: '82.4%', sub: '政府采购补贴抵扣', icon: 'wallet', tone: 'info' },
-  { label: '双确认合规率', value: '100%', sub: '高风险服务无跳过确认', icon: 'check', tone: 'primary' },
-  { label: '平均响应时长', value: '18 分钟', sub: '紧急接警 ≤5 分钟', icon: 'activity' },
-  { label: '长者整体满意率', value: '99.2%', sub: '近90日服务评价均值', icon: 'review', tone: 'warning' },
-]
-
-const categoryRows = [
-  { name: '老年助餐配送', count: 68, share: '45.9%', subsidy: '¥952.00' },
-  { name: '上门助洁整理', count: 34, share: '23.0%', subsidy: '¥1,120.00' },
-  { name: '专业安全助浴', count: 19, share: '12.8%', subsidy: '¥950.00' },
-  { name: '陪同就医取药', count: 15, share: '10.1%', subsidy: '¥750.00' },
-  { name: '健康体征监测', count: 12, share: '8.2%', subsidy: '¥0.00' },
-]
-
-const caregivers = computed(() => store.elderCaregivers)
-const { page, pageSize, total, list } = useTablePagination(caregivers, 8)
-
-onMounted(() => {
-  if (!chartRef.value) return
-  chart = echarts.init(chartRef.value)
-  chart.setOption({
-    tooltip: { trigger: 'axis' },
-    grid: { left: 42, right: 16, top: 24, bottom: 26 },
-    xAxis: { type: 'category', data: ['7月', '8月', '9月', '10月', '11月', '12月'], axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#6b7280' } },
-    yAxis: { type: 'value', splitLine: { lineStyle: { color: '#f3f4f6' } }, axisLabel: { color: '#6b7280' } },
-    series: [{ name: '服务单量', type: 'bar', barWidth: 26, data: [96, 108, 118, 125, 130, 148], itemStyle: { color: '#0e8a5f', borderRadius: [4, 4, 0, 0] } }],
-  })
-})
-
-onBeforeUnmount(() => chart?.dispose())
+import { computed, onMounted, ref } from 'vue'
+import { http } from '@/utils/http'
+interface Visit { id:string; profileId:string; name:string; category:string; scheduled:string; staff:string; state:string; stars:number; complaint:string; price:number; benefit:number }
+const data=ref<Visit[]>([])
+const month=ref('')
+async function load() { data.value=(await http.get<Visit[]>('/care/desk')).filter(v=>v.profileId) }
+onMounted(load)
+const rows=computed(()=>data.value.filter(v=>!month.value || v.scheduled.startsWith(month.value)))
+const dimension=ref<'category'|'staff'>('category')
+const summary=computed(()=>Array.from(new Set(rows.value.map(v=>v[dimension.value]))).map(key=>{
+  const group=rows.value.filter(v=>v[dimension.value]===key)
+  const done=group.filter(v=>v.state==='completed')
+  const rated=done.filter(v=>v.stars)
+  return {key:key || '未分派',total:group.length,done:done.length,benefit:(done.reduce((s,v)=>s+v.benefit,0)/100).toFixed(2),
+    amount:(done.reduce((s,v)=>s+v.price-v.benefit,0)/100).toFixed(2),
+    complaints:(100*group.filter(v=>v.complaint).length/group.length).toFixed(1)+'%',
+    stars:rated.length?(rated.reduce((s,v)=>s+v.stars,0)/rated.length).toFixed(1):'—'}
+}))
+function download() {
+  const lines=[['分组','预约','完成','补贴/元','应收/元','投诉率','评分'],...summary.value.map(r=>Object.values(r))]
+  const csv=lines.map(row=>row.map(v=>'"'+String(v).replace(/^[=+@\-\s]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n')
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}))
+  a.download='养老统计-'+(month.value||'全部')+'.csv'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
 </script>
-
 <template>
-  <div class="flex min-h-full flex-col gap-4">
-    <KpiStrip :items="kpis" :cols="5" />
-
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <section class="rounded-lg border border-[#e5e7eb] bg-white">
-        <div class="flex items-center justify-between border-b border-[#eef0f3] px-5 py-3">
-          <div class="flex items-center gap-2 text-[14px] font-semibold text-[#111827]">
-            <AppIcon name="chart" :size="15" class="text-[#0e8a5f]" />
-            <span>近6个月居家养老服务量趋势</span>
-          </div>
-          <span class="text-xs text-[#8c959f]">单位：单</span>
-        </div>
-        <div ref="chartRef" class="h-[245px] w-full px-2 py-2" />
-      </section>
-
-      <section class="rounded-lg border border-[#e5e7eb] bg-white">
-        <div class="flex items-center gap-2 border-b border-[#eef0f3] px-5 py-3 text-[14px] font-semibold text-[#111827]">
-          <AppIcon name="list" :size="15" class="text-[#0e8a5f]" />
-          <span>各类养老服务结构分布</span>
-        </div>
-        <div class="p-5">
-          <el-table :data="categoryRows" size="small" border>
-            <el-table-column prop="name" label="服务类别" min-width="120" />
-            <el-table-column label="本月单量" width="84" align="center">
-              <template #default="{ row }"><span class="tabular font-medium">{{ row.count }}</span></template>
-            </el-table-column>
-            <el-table-column prop="share" label="占比" width="76" align="center" />
-            <el-table-column prop="subsidy" label="补贴核销额" width="104" align="right" />
-          </el-table>
-        </div>
-      </section>
-    </div>
-
-    <PageTableCard
-      v-model:page="page"
-      v-model:page-size="pageSize"
-      title="护理员服务评分考核表"
-      :total="total"
-    >
-      <el-table :data="list" height="100%" border>
-        <el-table-column prop="name" label="护理员姓名" width="110" />
-        <el-table-column prop="cert" label="持证资质" min-width="180" />
-        <el-table-column label="从业年限" width="90" align="center">
-          <template #default="{ row }"><span class="tabular">{{ row.years }} 年</span></template>
-        </el-table-column>
-        <el-table-column label="本月完单" width="94" align="center">
-          <template #default="{ row }"><span class="tabular">{{ row.monthOrders }} 单</span></template>
-        </el-table-column>
-        <el-table-column label="今日已接" width="94" align="center">
-          <template #default="{ row }"><span class="tabular">{{ row.todayOrders }} 单</span></template>
-        </el-table-column>
-        <el-table-column label="服务评分" width="94" align="center">
-          <template #default="{ row }"><span class="tabular font-semibold text-[#0e8a5f]">{{ row.score.toFixed(2) }}</span></template>
-        </el-table-column>
-        <el-table-column label="在岗状态" width="96" align="center">
-          <template #default="{ row }">
-            <el-tag :type="row.status === '服务中' ? 'warning' : 'success'" size="small">{{ row.status }}</el-tag>
-          </template>
-        </el-table-column>
-      </el-table>
-    </PageTableCard>
-
-    <NoticeBanner
-      type="info"
-      title="统计口径说明"
-      text="养老服务单量按已完成双确认（或普通单本人确认）的订单统计；政府补贴额与护理员绩效直接关联每月民政对账归档。"
-    />
-  </div>
+  <el-card>
+    <template #header>养老服务统计 · 按预约时间</template>
+    <el-space wrap>
+      <el-date-picker v-model="month" type="month" value-format="YYYY-MM" placeholder="全部月份"/>
+      <el-radio-group v-model="dimension"><el-radio-button value="category">项目类别</el-radio-button><el-radio-button value="staff">服务人员</el-radio-button></el-radio-group>
+      <el-button @click="load">刷新</el-button><el-button :disabled="!summary.length" @click="download">导出汇总</el-button>
+    </el-space>
+    <p>预约含关闭和中止订单。投诉率按有投诉的预约占比计算。补贴和应收只统计已确认完成的服务，评分只统计已评分记录。</p>
+    <el-table :data="summary" stripe>
+      <el-table-column prop="key" label="分组"/><el-table-column prop="total" label="预约数"/><el-table-column prop="done" label="完成人次"/>
+      <el-table-column prop="benefit" label="补贴/元"/><el-table-column prop="amount" label="应收/元"/>
+      <el-table-column prop="complaints" label="投诉率"/><el-table-column prop="stars" label="平均评分"/>
+    </el-table>
+  </el-card>
 </template>

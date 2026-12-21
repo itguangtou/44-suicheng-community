@@ -64,7 +64,8 @@
 
   <!-- 5. 底部操作栏 -->
   <view class="bottom-bar">
-    <view class="btn-mini btn-line rp-btn" bindtap="urge">催办工单</view>
-    <view class="btn-mini btn-primary rp-btn" bindtap="rate">服务评价</view>
+    <view class="btn-mini btn-line rp-btn" wx:if="{{!repair.disputed}}" bindtap="dispute">提交争议</view>
+    <view class="btn-mini btn-line rp-btn" wx:if="{{repair.status !== 'completed'}}" bindtap="urge">催办工单</view>
+    <view class="btn-mini btn-primary rp-btn" wx:if="{{repair.status === 'completed' && !repair.score}}" bindtap="rate">服务评价</view>
   </view>
 </view>

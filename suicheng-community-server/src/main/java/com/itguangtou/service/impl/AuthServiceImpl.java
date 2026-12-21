@@ -21,6 +21,7 @@ import com.itguangtou.utils.JwtUtils;
 import com.itguangtou.utils.UserContext;
 import com.itguangtou.utils.WechatMiniAppUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -32,6 +33,7 @@ import java.util.Map;
 /**
  * 统一认证服务实现类
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
@@ -64,6 +66,7 @@ public class AuthServiceImpl implements AuthService {
             user.setPoints(0);
             user.setStatus(EnableStatusEnum.ENABLED);
             userService.save(user);
+            log.info("新微信小程序用户自动建档成功, userId={}, openid={}", user.getId(), openid);
         } else if (EnableStatusEnum.DISABLED.equals(user.getStatus())) {
             throw new BusinessException(MessageConstants.USER_DISABLED);
         }
@@ -114,6 +117,7 @@ public class AuthServiceImpl implements AuthService {
         SysUserVo sysUserVo = sysUserService.toSysUserVo(sysUser);
         String roleVal = sysUser.getRoleCode() != null ? sysUser.getRoleCode().getValue() : "";
         String token = buildToken(SecurityConstants.USER_TYPE_PC, sysUser.getId(), sysUser.getCommunityId(), roleVal);
+        log.info("PC后台登录成功, sysUserId={}, username={}, role={}", sysUser.getId(), sysUser.getUsername(), roleVal);
 
         AuthVo vo = new AuthVo();
         vo.setToken(token);

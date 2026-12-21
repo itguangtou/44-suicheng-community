@@ -1,3 +1,4 @@
+import { catalog } from '../../api/modules/catalog'
 import { mallApi } from '../../api/modules/mall'
 import { cartStore } from '../../store/cartStore'
 import { communityStore, yuan } from '../../store/communityStore'
@@ -20,7 +21,7 @@ Page({
     if (tabBar) {
       tabBar.setData({ selected: 1 })
     }
-    this.refresh()
+    catalog.load().catch(() => []).then(() => this.refresh())
   },
 
   refresh() {
@@ -34,7 +35,7 @@ Page({
       cat: g.cat,
       price: yuan(g.price),
       sales: g.sales,
-      merchant: communityStore.merchantById(g.merchantId).name,
+      merchant: g.shop,
     }))
     const cart = communityStore.cartDetailed()
     const total = cart.reduce((sum, i) => (i.checked ? sum + i.amount : sum), 0)
@@ -59,6 +60,10 @@ Page({
 
   onAdd(e: WechatMiniprogram.TouchEvent) {
     const id = e.currentTarget.dataset.id as string
+    if (!catalog.rows.some(p => p.id === id && p.stock > 0)) {
+      wx.showToast({ title: '已售罄或下架', icon: 'none' })
+      return
+    }
     communityStore.addCart(id, 1)
     this.refresh()
     wx.showToast({ title: '已加入购物车', icon: 'none', duration: 800 })

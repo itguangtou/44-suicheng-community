@@ -4,7 +4,7 @@
   <!-- 1. 汇总看板 -->
   <view class="b-sum">
     <view class="b-sum-main">
-      <view class="b-sum-label">本期未收金额</view>
+      <view class="b-sum-label">未收金额</view>
       <view class="b-sum-num tabular">¥{{sumText.unpaid}}</view>
     </view>
     <view class="b-sum-side tabular">
@@ -36,7 +36,7 @@
       </view>
       <view class="b-batch-right">
         <text class="b-batch-sum tabular" wx:if="{{checked.length > 0}}">已选 {{checked.length}} 笔 ¥{{totalCheckedText}}</text>
-        <view class="btn-mini btn-admin" bindtap="urgeBatch">一键催缴</view>
+        <view class="btn-mini btn-admin" bindtap="urgeBatch">批量跟进</view>
       </view>
     </view>
 
@@ -78,7 +78,7 @@
     <view class="card" wx:if="{{dunnings.length > 0}}">
       <view class="b-dn-head">
         <text class="b-dn-title">最近催缴记录</text>
-        <text class="t-xs dim">微信通知与短信</text>
+        <text class="t-xs dim">跟进台账</text>
       </view>
       <view class="b-dn" wx:for="{{dunnings}}" wx:key="id">
         <view class="b-dn-dot"></view>

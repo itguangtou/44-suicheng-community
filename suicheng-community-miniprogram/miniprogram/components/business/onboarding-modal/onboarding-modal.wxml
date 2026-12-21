@@ -8,7 +8,7 @@
         </view>
         <view class="ob-head-text">
           <view class="ob-title">绥城智慧社区</view>
-          <view class="ob-sub">申请获取您的头像与昵称（{{communityName}}）</view>
+          <view class="ob-sub">申请获取您的头像与昵称</view>
         </view>
       </view>
       <view class="ob-close" bindtap="onClose">

@@ -4,6 +4,7 @@ import com.itguangtou.enums.AuthStatusEnum;
 import com.itguangtou.enums.HouseRelationEnum;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -65,14 +66,24 @@ public class HouseMemberDto {
     private LocalDate validUntil;
 
     /**
-     * 驳回原因（reject 接口必填）
+     * 驳回原因（reject 接口必填，兼容旧参数）
      */
     private String rejectReason;
+
+    /**
+     * 审批意见（approve 选填，reject 与 rejectReason 二选一必填）
+     */
+    private String auditRemark;
 
     /**
      * 审核状态过滤（page 查询使用）
      */
     private AuthStatusEnum authStatus;
+
+    /**
+     * 仅查询已审核历史（已通过或已驳回，page 查询特例使用）
+     */
+    private Boolean historyOnly;
 
     /**
      * 关键字（姓名/手机号，page 查询使用）
@@ -88,4 +99,26 @@ public class HouseMemberDto {
      * 每页条数（page 查询使用）
      */
     private Long size = 8L;
+
+    // --- 以下为小程序手填台账外新房号特例参数（houseId 为空时使用） ---
+
+    /**
+     * 楼栋（手填新房号必填）
+     */
+    private String building;
+
+    /**
+     * 单元（手填新房号必填）
+     */
+    private String unit;
+
+    /**
+     * 房号（手填新房号必填）
+     */
+    private String roomNo;
+
+    /**
+     * 建筑面积（㎡，手填新房号可选）
+     */
+    private BigDecimal area;
 }

@@ -1,9 +1,8 @@
-import { communityStore } from '../../../store/communityStore'
-import type { RepairItem } from '../../../types/entity'
+import { repairsApi, type Ticket } from '../../../api/modules/repairs'
 
 Page({
   data: {
-    repair: null as RepairItem | null,
+    repair: null as Ticket | null,
   },
 
   repairId: '',
@@ -12,9 +11,11 @@ Page({
     this.repairId = query.id || ''
   },
 
-  onShow() {
-    const r = communityStore.data.repairs.find((x) => x.id === this.repairId) || null
-    this.setData({ repair: r })
+  async onShow() {
+    try {
+      const list = await repairsApi.list('mine')
+      this.setData({ repair: list.find(r => r.id === this.repairId) || null })
+    } catch { this.setData({ repair: null }) }
   },
 
   previewPhoto(e: WechatMiniprogram.BaseEvent) {
@@ -26,35 +27,28 @@ Page({
   },
 
   callWorker() {
-    if (!this.data.repair || !this.data.repair.worker) {
-      wx.showToast({ title: '暂未指派师傅', icon: 'none' })
-      return
-    }
-    wx.makePhoneCall({ phoneNumber: this.data.repair.phone || '13900006688' }).catch(() => undefined)
+    const phoneNumber = this.data.repair?.phone
+    if (phoneNumber) wx.makePhoneCall({ phoneNumber }).catch(() => {})
   },
 
-  urge() {
-    if (!this.data.repair) return
-    if (this.data.repair.status === 'completed') {
-      wx.showToast({ title: '该工单已完工', icon: 'none' })
-      return
-    }
-    communityStore.urgeRepair(this.repairId)
-    this.onShow()
-    wx.showModal({
-      title: '已发送催办',
-      content: '已向物业客服与工程负责人发送加急提醒，将尽快安排师傅联系您。',
-      showCancel: false,
-      confirmText: '知道了',
+  async act(action: string, data: object = {}) {
+    try {
+      await repairsApi.act('mine',this.repairId,action,data)
+      await this.onShow()
+    } catch { /* 请求层提示 */ }
+  },
+
+  urge() { this.act('urge') },
+  rate() {
+    wx.showActionSheet({
+      itemList: ['5 星','4 星','3 星','2 星','1 星'],
+      success: res => this.act('rate', { score: 5 - res.tapIndex }),
     })
   },
-
-  rate() {
-    if (!this.data.repair) return
-    if (this.data.repair.status !== 'completed') {
-      wx.showToast({ title: '工单完成后可提交服务评价', icon: 'none' })
-      return
-    }
-    wx.showToast({ title: '感谢您的服务评价', icon: 'success' })
+  dispute() {
+    wx.showModal({
+      title: '提交争议', editable: true, placeholderText: '请描述需要跟进的问题',
+      success: res => { if (res.confirm && res.content?.trim()) this.act('dispute', { note: res.content }) },
+    })
   },
 })

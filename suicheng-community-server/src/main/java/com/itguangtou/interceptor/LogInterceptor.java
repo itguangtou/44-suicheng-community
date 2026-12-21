@@ -1,5 +1,6 @@
 package com.itguangtou.interceptor;
 
+import cn.hutool.core.util.StrUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +19,9 @@ public class LogInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         request.setAttribute(START_TIME_ATTR, System.currentTimeMillis());
-        log.info("==> {} {}", request.getMethod(), request.getRequestURI());
+        String query = request.getQueryString();
+        String fullUri = StrUtil.isNotBlank(query) ? request.getRequestURI() + "?" + query : request.getRequestURI();
+        log.info("==> {} {}", request.getMethod(), fullUri);
         return true;
     }
 

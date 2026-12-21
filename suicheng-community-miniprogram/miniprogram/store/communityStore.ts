@@ -1,3 +1,4 @@
+import { catalog } from '../api/modules/catalog'
 import { action, observable } from 'mobx-miniprogram'
 import type {
   BillItem,
@@ -283,7 +284,7 @@ export const communityStore = observable({
   /* -------- 购物车 -------- */
   cartDetailed(): Array<CartItem & { name: string; cat: string; price: number; unit: string; spec: string; merchantId: string; cover: string; amount: number }> {
     return cartStore.items.map((item) => {
-      const g = this.goodsById(item.goodsId)
+      const g = catalog.rows.find(row => row.id === item.goodsId)
       const s = g ? null : this.serviceById(item.goodsId)
       const target = g || s
       const price = target ? target.price : 0
@@ -343,6 +344,8 @@ export const communityStore = observable({
     discount: number
     delivery: string
     address: string
+    recipient?: string
+    phone?: string
     remark: string
   }): OrderItem {
     const seq = (this.data.orderSeq || 1) + 1
@@ -368,6 +371,8 @@ export const communityStore = observable({
       createTime: nowText(),
       delivery: payload.delivery,
       address: payload.address,
+      recipient: payload.recipient,
+      phone: payload.phone,
       remark: payload.remark,
       timeline: [{ text: '订单已提交并完成支付', time: nowText().slice(5) }],
     }

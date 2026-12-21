@@ -1,4 +1,5 @@
-import { communityStore, yuanShort } from '../../../store/communityStore'
+import { marketing } from '../../../api/modules/marketing'
+import { yuanShort } from '../../../store/communityStore'
 import type { MyCouponItem } from '../../../types/entity'
 
 const TYPE_MAP: Record<MyCouponItem['type'], string> = {
@@ -31,8 +32,8 @@ Page({
     this.refresh()
   },
 
-  refresh() {
-    const all: MyCouponView[] = communityStore.data.myCoupons.map((c) => ({
+  async refresh() {
+    const all: MyCouponView[] = (await marketing.wallet().catch(() => [])).map((c) => ({
       ...c,
       amountText: yuanShort(c.amount),
       thresholdText: yuanShort(c.threshold),

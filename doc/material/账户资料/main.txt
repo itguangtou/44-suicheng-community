@@ -1,0 +1,19 @@
+腾讯云子账号
+kaifa-lwj@100041179429
+kaifa-lwj 	BafCp.3NJ.HrQM:
+服务器
+118.195.152.27
+root
+-qBev5W.6DnL3Pq
+面板地址: http://118.195.152.27:8888/bc11150f
+用户名: 1ngfkikf
+密码: bcdb1eae
+香港备用服务器
+203.160.55.114
+root
+akkfQXLA5047
+面板地址: http://203.160.55.114:8888/60a77943
+用户名: odw0sbnp
+密码: 023663b4
+
+

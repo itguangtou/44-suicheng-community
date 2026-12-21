@@ -23,7 +23,6 @@ Page({
     progress: { title: '', desc: '', stats: [] } as ChargingProgress,
     platforms: [] as ChargingPlatform[],
     totalGuns: 0,
-    totalIdle: 0,
     showJump: false,
     jumpPlat: {} as Partial<ChargingPlatform>,
     jumpStation: {} as Partial<ChargingStationView>,
@@ -40,10 +39,8 @@ Page({
   refresh() {
     const raw = communityStore.chargingList()
     let guns = 0
-    let idle = 0
     const list: ChargingStationView[] = raw.map((it) => {
       guns += it.fast + it.slow
-      idle += it.idle
       return {
         ...it,
         tagClass: TAG_CLASS[it.tag] || 'tag-merchant',
@@ -61,7 +58,6 @@ Page({
       progress: communityStore.chargingProgress(),
       platforms: communityStore.chargingPlatforms(),
       totalGuns: guns,
-      totalIdle: idle,
     })
   },
 
@@ -86,7 +82,7 @@ Page({
       title: s.name,
       content:
         `${s.addr}\n\n运营商：${s.operator}\n` +
-        `充电枪：快充 ${s.fast} / 慢充 ${s.slow}，当前空闲 ${s.idle} 枪\n` +
+        `充电枪：快充 ${s.fast} / 慢充 ${s.slow}，空闲数量未知\n` +
         `参考价：${s.price} 元/度\n开放时间：${s.open}\n\n${s.note}`,
       confirmText: '去充电',
       cancelText: '关闭',
@@ -124,13 +120,13 @@ Page({
     if (p.key === 'suicheng') {
       wx.showModal({
         title: '本平台扫码充电',
-        content: '到站扫描桩体二维码即可启动充电并查看实时进度。',
+        content: '自营扫码暂未开通，请以现场运营商指引为准。',
         showCancel: false,
         confirmText: '知道了',
       })
       return
     }
-    if (p.appId && typeof wx.navigateToMiniProgram === 'function') {
+    if (p.appId && /^wx[0-9a-f]{16}$/i.test(p.appId) && typeof wx.navigateToMiniProgram === 'function') {
       wx.navigateToMiniProgram({
         appId: p.appId,
         path: p.path || '',
@@ -157,21 +153,11 @@ Page({
 
   copyStation() {
     const text = this.data.jumpStation.name || this.data.jumpPlat.name || ''
-    if (text) wx.setClipboardData({ data: text })
-    this.setData({ showJump: false })
-    wx.showToast({ title: '已复制站名', icon: 'none' })
+    if (text) wx.setClipboardData({data:text,success:()=>this.closeJump()})
   },
 
   navStation(e: WechatMiniprogram.BaseEvent) {
     const s = this.stationById(String(e.currentTarget.dataset.id))
-    if (!s) return
-    wx.setClipboardData({ data: s.addr })
-    wx.showToast({ title: '地址已复制，可粘贴导航', icon: 'none' })
-  },
-
-  callStation(e: WechatMiniprogram.BaseEvent) {
-    const s = this.stationById(String(e.currentTarget.dataset.id))
-    if (!s) return
-    wx.makePhoneCall({ phoneNumber: s.phone }).catch(() => undefined)
+    if (s) wx.setClipboardData({data:s.addr})
   },
 })

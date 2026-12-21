@@ -84,4 +84,9 @@ public class HouseVo {
      * 户内已通过成员列表（详情接口填充）
      */
     private List<HouseMemberVo> members;
+
+    /**
+     * 是否当前用户默认主房屋（listMyHouses 接口填充）
+     */
+    private Boolean isMain;
 }

@@ -1,9 +1,9 @@
-import { communityStore } from '../../store/communityStore'
+import { catalog } from './catalog'
 
 export const mallApi = {
   listGoods(cat: string, keyword: string) {
     const kw = keyword.trim()
-    return communityStore.data.goods.filter((g) => {
+    return catalog.rows.filter((g) => {
       if (g.status !== 'on') return false
       if (cat !== '全部' && g.cat !== cat) return false
       if (kw && !g.name.includes(kw)) return false
@@ -11,6 +11,6 @@ export const mallApi = {
     })
   },
   getGoodsDetail(id: string) {
-    return communityStore.goodsById(id)
+    return catalog.rows.find(g => g.id === id)
   },
 }

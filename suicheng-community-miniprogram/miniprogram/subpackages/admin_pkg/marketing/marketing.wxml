@@ -203,14 +203,14 @@
   <block wx:if="{{tab === 'perm'}}">
     <view class="card mt-20">
       <view class="pm-name">当前操作身份</view>
-      <view class="pm-period">切换岗位可校验建券、审批与发券权限限制</view>
+      <view class="pm-period">岗位由后台授权</view>
       <view class="rl-list">
         <view
           class="rl-role {{item.on ? 'on' : ''}}"
           wx:for="{{perm.roles}}"
           wx:key="key"
           data-key="{{item.key}}"
-          bindtap="chooseRole"
+
         >
           <view class="between">
             <text class="rl-role-name">{{item.name}}</text>
@@ -247,7 +247,7 @@
           <view class="sw-name">新建优惠券须经理审批</view>
           <view class="sw-desc">开启后所有新建券需审批通过才能发放</view>
         </view>
-        <switch checked="{{perm.approveCreate}}" color="#1e4e79" data-key="approveCreate" bindchange="toggleSwitch" />
+        <switch disabled="{{true}}" checked="{{true}}" color="#1e4e79" data-key="approveCreate" bindchange="toggleSwitch" />
       </view>
 
       <view class="sw-row">
@@ -255,7 +255,7 @@
           <view class="sw-name">允许定向到单个业主</view>
           <view class="sw-desc">关闭后仅可面向全体、楼栋或人群标签发券</view>
         </view>
-        <switch checked="{{perm.allowIndividual}}" color="#1e4e79" data-key="allowIndividual" bindchange="toggleSwitch" />
+        <switch disabled="{{!perm.canConfig}}" checked="{{perm.allowIndividual}}" color="#1e4e79" data-key="allowIndividual" bindchange="toggleSwitch" />
       </view>
 
       <view class="form-label mt-18">单张面额审批阈值</view>
@@ -289,6 +289,7 @@
           <view class="bd-fill" style="width: {{perm.budgetRate}}%"></view>
         </view>
         <view class="bd-tip tabular">本月剩余预算 ¥{{perm.monthLeftText}}</view>
+        <view wx:if="{{perm.canConfig}}" bindtap="budget" class="btn-mini btn-admin">调整预算</view>
       </view>
     </view>
   </block>

@@ -48,6 +48,7 @@
       </view>
     </view>
 
+    <view class="card" wx:if="{{!services.length}}">暂无可预约项目，请登录后查看本小区服务。</view>
     <view class="svc-card" wx:for="{{services}}" wx:key="id">
       <view class="svc-main" data-id="{{item.id}}" bindtap="book">
         <view class="svc-thumb">
@@ -67,7 +68,7 @@
       <view class="svc-foot">
         <view>
           <text class="price svc-price">{{item.priceText}}</text>
-          <text class="svc-sold">已服务 {{item.sold}} 户</text>
+          <text class="svc-sold">{{item.dur}}</text>
         </view>
         <view class="svc-btn" data-id="{{item.id}}" bindtap="book">立即预约</view>
       </view>
@@ -78,13 +79,14 @@
   <!-- ============ Tab 2: 物业缴费 ============ -->
   <view wx:if="{{tab === 'fee'}}">
     <view class="fee-hero">
-      <view class="fh-house">{{house.name}}</view>
+      <view class="fh-house">我的授权房屋</view>
       <view class="fh-label">本期待缴总额（元）</view>
       <view class="fh-amount tabular">¥ {{unpaidTotal}}</view>
-      <view class="fh-sub">{{bills.length}} 项费用 · 2026年10月账期</view>
+      <view class="fh-sub">{{bills.length}} 项费用 · 按房屋和账期列示</view>
     </view>
 
     <view class="card card-tight fee-list-card">
+      <view wx:if="{{feeError}}" bindtap="loadFees" class="note-box">账单加载失败，点击重试</view>
       <view class="bill-head">
         <view class="bill-all" bindtap="toggleAll">
           <view class="c-check {{allChecked ? 'on' : ''}}">
@@ -92,7 +94,7 @@
           </view>
           <text class="bill-all-text">全选未缴账单</text>
         </view>
-        <text class="bill-cycle">2026年10月</text>
+        <text class="bill-cycle">全部账期</text>
       </view>
 
       <view class="bill-item" wx:for="{{bills}}" wx:key="id" data-id="{{item.id}}" bindtap="toggleBill">
@@ -238,12 +240,12 @@
       </view>
 
       <view class="form-label">服务地址</view>
-      <view class="sheet-addr">{{house.name}}</view>
+      <view class="sheet-addr">{{house.name || '暂无已认证房屋'}}</view>
 
       <view class="form-label">服务备注</view>
       <input class="form-input" placeholder="如：挂机空调2台，需带梯子（选填）" placeholder-class="ph" value="{{bookRemark}}" bindinput="onBookRemark" />
 
-      <view class="note-box">服务完成后经您确认再进入结算，如遇问题可申请返工或退款。</view>
+      <view class="note-box">免费项目直接预约。收费项目暂未开通微信支付，未付款订单 30 分钟后关闭。</view>
     </view>
 
     <view class="sheet-foot">
@@ -251,7 +253,7 @@
         <text class="sheet-total-lbl">应付</text>
         <text class="price sheet-amount">{{current.priceText}}</text>
       </view>
-      <view class="pay-btn" bindtap="confirmBook">{{paying ? '处理中…' : (current.price === 0 ? '确认预约' : '确认预约并支付')}}</view>
+      <view class="pay-btn" bindtap="confirmBook">{{paying ? '处理中…' : (current.price === 0 ? '确认预约' : '提交待付订单')}}</view>
     </view>
   </view>
 
@@ -261,7 +263,7 @@
     <view class="sheet-head">
       <view>
         <view class="sheet-title">确认缴费</view>
-        <view class="sheet-sub">{{house.name}} · 2026年10月账期</view>
+        <view class="sheet-sub">请核对房屋和账期</view>
       </view>
       <view class="sheet-close" bindtap="closePay">
         <t-icon name="close" size="36rpx" color="#59636e" />
@@ -286,7 +288,7 @@
 
       <view class="pay-meta">
         <view class="pay-meta-row"><text class="pm-k">收款方</text><text class="pm-v">建宁城投物业服务中心</text></view>
-        <view class="pay-meta-row"><text class="pm-k">支付方式</text><text class="pm-v">微信支付</text></view>
+        <view class="pay-meta-row"><text class="pm-k">支付方式</text><text class="pm-v">微信支付（待开通）</text></view>
         <view class="pay-meta-row"><text class="pm-k">电子收据</text><text class="pm-v">支付后自动生成</text></view>
       </view>
     </view>
@@ -296,7 +298,7 @@
         <text class="sheet-total-lbl">应付</text>
         <text class="price sheet-amount">¥{{checkedTotal}}</text>
       </view>
-      <view class="pay-btn {{payList.length === 0 ? 'off' : ''}}" bindtap="confirmPay">{{paying ? '支付中…' : '确认支付'}}</view>
+      <view class="pay-btn {{payList.length === 0 ? 'off' : ''}}" bindtap="confirmPay">{{paying ? '支付中…' : '查看缴费说明'}}</view>
     </view>
   </view>
 </view>

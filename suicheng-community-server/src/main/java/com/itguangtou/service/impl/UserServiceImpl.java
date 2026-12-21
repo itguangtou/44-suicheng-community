@@ -17,6 +17,7 @@ import com.itguangtou.pojo.dto.UserDto;
 import com.itguangtou.pojo.entity.User;
 import com.itguangtou.pojo.vo.UserVo;
 import com.itguangtou.service.UserService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -26,6 +27,7 @@ import java.util.regex.Pattern;
 /**
  * 小程序统一用户服务实现类
  */
+@Slf4j
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
 
@@ -161,6 +163,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setRole(role);
         user.setVerified(!MpRoleEnum.GUEST.equals(role));
         updateById(user);
+        log.info("小程序用户角色已更新, userId={}, role={}, verified={}", userId, role, user.getVerified());
     }
 
     @Override
@@ -174,5 +177,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         user.setStatus(status);
         updateById(user);
+        log.info("小程序用户账号状态已变更, userId={}, status={}", userId, status);
     }
 }

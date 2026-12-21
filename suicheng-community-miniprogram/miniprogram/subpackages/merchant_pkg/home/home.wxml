@@ -1,93 +1,20 @@
-<app-navbar title="商家工作台" back="{{true}}" theme="merchant" fallbackUrl="/pages/profile/profile" />
-
+<app-navbar title="商家工作台" back="{{true}}" theme="merchant" fallbackUrl="/pages/profile/profile"/>
 <view class="m-page tab-safe">
-  <!-- 1. 门店概况头部 -->
-  <view class="m-hero">
-    <view class="m-shop">
-      <view class="m-logo">{{merchant.shortName || '商'}}</view>
-      <view class="flex1">
-        <view class="m-name-row">
-          <text class="m-name">{{merchant.name}}</text>
-          <text class="m-switch" catchtap="switchShop">切换门店</text>
-        </view>
-        <view class="m-sub tabular">认证商户 · 服务费率 {{rateText}}</view>
+  <view wx:if="{{!shop}}" class="card" bindtap="onShow">{{failed?'门店加载失败，请确认已通过审核，点击重试':'加载中…'}}</view>
+  <block wx:else>
+    <view class="m-hero">
+      <view class="m-shop"><view class="m-logo">商</view><view class="flex1"><view class="m-name">{{shop.shop}}</view><view class="m-sub">{{shop.location}}</view></view>
+        <view class="m-score"><view class="m-score-num">{{score}}</view>顾客评分</view>
       </view>
-      <view class="m-score">
-        <view class="m-score-num tabular">{{score}}</view>
-        <view class="m-score-label">综合分</view>
-      </view>
+      <view class="between" style="margin-top:36rpx">今日订单净成交 ¥{{today}}<text>待复核 ¥{{pending}}</text></view>
     </view>
-
-    <view class="m-data">
-      <view class="m-data-item">
-        <view class="m-data-num tabular">¥{{todayAmount}}</view>
-        <view class="m-data-label">今日成交额</view>
-      </view>
-      <view class="m-data-line"></view>
-      <view class="m-data-item">
-        <view class="m-data-num tabular">¥{{pendingSettle}}</view>
-        <view class="m-data-label">待结算金额</view>
-      </view>
-    </view>
-  </view>
-
-  <!-- 2. 订单状态 Tabs -->
-  <view class="m-tabs">
-    <view
-      class="m-tab {{active === item.key ? 'active' : ''}}"
-      wx:for="{{tabs}}"
-      wx:key="key"
-      data-key="{{item.key}}"
-      bindtap="onTab"
-    >
-      <text>{{item.name}}</text>
-      <text class="m-tab-num tabular" wx:if="{{item.key === 'pending' && stat.pending > 0}}">{{stat.pending}}</text>
-      <text class="m-tab-num gray tabular" wx:elif="{{item.key === 'serving' && stat.serving > 0}}">{{stat.serving}}</text>
-    </view>
-  </view>
-
-  <!-- 3. 订单列表 -->
-  <view class="card m-card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="openOrder">
-    <view class="mc-head">
-      <view class="row">
-        <text class="mc-no tabular">#{{item.no}}</text>
-        <text class="tag tag-gray ml-10">{{item.typeText}}</text>
-      </view>
-      <text class="mc-status {{item.status}}">{{item.statusText}}</text>
-    </view>
-
-    <view class="mc-items">
-      <view class="mc-item" wx:for="{{item.items}}" wx:for-item="g" wx:key="goodsId">
-        <image class="mc-gimg" src="{{g.cover}}" mode="aspectFill" />
-        <text class="mc-gname flex1 ellipsis">{{g.name}}</text>
-        <text class="mc-qty tabular">×{{g.qty}}</text>
-        <text class="mc-price tabular">¥{{g.price}}</text>
-      </view>
-    </view>
-
-    <view class="mc-info">
-      <view class="mc-info-row"><text class="mc-label">配送</text><text>{{item.delivery}} · {{item.address}}</text></view>
-      <view class="mc-info-row" wx:if="{{item.remark}}"><text class="mc-label">备注</text><text class="mc-remark">{{item.remark}}</text></view>
-    </view>
-
-    <view class="mc-foot">
-      <view class="mc-total">实收 <text class="price tabular">¥{{item.payAmount}}</text></view>
-      <view class="mc-actions">
-        <view class="mc-wait" wx:if="{{item.waitConfirm}}">待业主确认</view>
-        <view class="btn-mini btn-merchant" wx:if="{{item.status === 'pending'}}" data-id="{{item.id}}" catchtap="accept">接单</view>
-        <view class="btn-mini btn-merchant" wx:if="{{item.status === 'accepted'}}" data-id="{{item.id}}" catchtap="deliver">{{item.startLabel}}</view>
-        <view class="btn-mini btn-merchant" wx:if="{{item.status === 'delivering'}}" data-id="{{item.id}}" catchtap="finish">{{item.deliverLabel}}</view>
-        <view class="btn-mini btn-line" data-id="{{item.id}}" catchtap="openOrder">详情</view>
-      </view>
-    </view>
-  </view>
-
-  <empty-state
-    wx:if="{{list.length === 0}}"
-    icon="notification"
-    text="暂无当前状态订单"
-    subText="新订单到达时会展示在此列表中"
-  />
+    <navigator class="card" url="/subpackages/mall_pkg/trade/trade?scope=shop">
+      <view class="between"><text class="section-title">门店订单</text>查看全部 ›</view>
+      <view class="note-box">待接单 {{waiting}}　履约中 {{serving}}</view>
+    </navigator>
+    <navigator class="card between" url="/subpackages/merchant_pkg/goods/goods">管理商品<text>库存与上架 ›</text></navigator>
+    <navigator class="card between" url="/subpackages/merchant_pkg/settlement/settlement">结算对账<text>查看明细 ›</text></navigator>
+    <navigator class="card between" url="/subpackages/merchant_pkg/reviews/reviews">顾客评价<text>回复业主 ›</text></navigator>
+  </block>
 </view>
-
-<role-tabbar role="merchant" active="home" />
+<role-tabbar role="merchant" active="home"/>

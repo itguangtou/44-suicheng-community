@@ -1,6 +1,7 @@
 <app-navbar title="物业工作台" back="{{true}}" theme="admin" fallbackUrl="/pages/profile/profile" />
 
-<view class="a-page tab-safe">
+<view class="card" wx:if="{{busy || failed}}" bindtap="refresh">{{busy?'正在加载工作台…':'加载失败，点击重试'}}</view>
+<view wx:else class="a-page tab-safe">
   <!-- 1. 头部概览 -->
   <view class="a-hero">
     <view class="a-hero-top">
@@ -19,7 +20,7 @@
       <view class="a-hd-line"></view>
       <view class="a-hd-item">
         <view class="a-hd-num tabular">¥{{gmvText}}</view>
-        <view class="a-hd-label">今日成交</view>
+        <view class="a-hd-label">今日订单净成交</view>
       </view>
       <view class="a-hd-line"></view>
       <view class="a-hd-item">
@@ -52,7 +53,7 @@
       <t-icon name="heart" size="40rpx" color="#1b6b56" />
     </view>
     <view class="flex1">
-      <view class="care-title">居家养老服务调度</view>
+      <view class="care-title">上门与养老服务调度</view>
       <view class="care-sub tabular">待派单 {{elder.pending}} · 服务中 {{elderServing}} · 待确认 {{elder.delivered}}</view>
     </view>
     <view class="care-right">
@@ -95,7 +96,7 @@
   <view class="card a-settle-tip">
     <view class="flex1">
       <view class="a-st-title tabular">待核对分账 ¥{{settleText}}</view>
-      <view class="a-st-sub tabular">涉及 {{ov.pendingSettleCount}} 家合作商户，核对无误后打款</view>
+      <view class="a-st-sub tabular">涉及 {{ov.pendingSettleCount}} 张待复核单据，请在后台核对</view>
     </view>
     <view class="btn-mini btn-admin" data-url="/subpackages/admin_pkg/shop/shop?tab=settle" bindtap="goTodo">去处理</view>
   </view>

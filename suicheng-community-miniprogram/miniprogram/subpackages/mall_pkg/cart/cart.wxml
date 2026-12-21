@@ -7,10 +7,10 @@
       <t-icon name="location" size="36rpx" color="#1677ff" />
     </view>
     <view class="flex1">
-      <view class="addr-title">{{address}}</view>
+      <view class="addr-title">{{address || '选择收货地址'}}</view>
       <view class="addr-sub">{{userName}} {{userPhone}} · {{roleBadgeText}}</view>
     </view>
-    <view class="tag tag-owner">物业配送</view>
+    <view class="tag tag-owner">地址簿</view>
   </view>
 
   <!-- 2. 购物车列表 -->
@@ -52,8 +52,8 @@
 
   <!-- 3. 配送及退款提示 -->
   <view class="note-box tip-card" wx:if="{{items.length > 0}}">
-    <view class="tip-line">· 生鲜熟食签收后 2 小时内出现品质问题可申请全额退款</view>
-    <view class="tip-line">· 满 50 元自动减 10 元，支持物业送上门或到店自提</view>
+    <view class="tip-line">· 跨商家商品统一付款，各商家分别履约。</view>
+    <view class="tip-line">· 配送费由业主承担，商家支付给骑手。</view>
   </view>
 
   <!-- 4. 底部结算栏 -->
@@ -79,8 +79,8 @@
       <view class="sheet-row">
         <view class="form-label">配送方式</view>
         <view class="seg">
-          <view class="seg-item {{deliveryType === 'delivery' ? 'active' : ''}}" data-type="delivery" bindtap="chooseDelivery">
-            物业配送 ¥2.00
+          <view wx:if="{{deliveryAvailable}}" class="seg-item {{deliveryType === 'delivery' ? 'active' : ''}}" data-type="delivery" bindtap="chooseDelivery">
+            商家配送 ¥{{shippingPrice}}
           </view>
           <view class="seg-item {{deliveryType === 'pickup' ? 'active' : ''}}" data-type="pickup" bindtap="chooseDelivery">
             到店自提 免运费
@@ -89,7 +89,11 @@
       </view>
 
       <view class="sheet-row">
-        <view class="form-label">收货地址</view>
+        <view class="form-label">收货人</view>
+        <input class="form-input" value="{{userName}}" maxlength="40" bindinput="onRecipient" />
+      </view>
+      <view wx:if="{{deliveryType === 'delivery'}}" class="sheet-row">
+        <view class="form-label" bindtap="goHouses">收货地址 · 从地址簿选择 ›</view>
         <input class="form-input" placeholder="如：荷香东苑 3栋2单元501室" placeholder-class="ph" value="{{address}}" bindinput="onAddress" />
       </view>
 
@@ -106,32 +110,29 @@
         <input class="form-input" placeholder="口味、送达时间等（选填）" placeholder-class="ph" value="{{remark}}" bindinput="onRemark" />
       </view>
 
-      <view class="sheet-row between">
-        <view class="form-label">满减优惠</view>
-        <view class="sheet-discount {{hasDiscount ? 'on' : ''}}">
-          {{hasDiscount ? '满50减10 · -¥10.00' : '满50元可减10元'}}
-        </view>
-      </view>
-
+      <picker range="{{voucherNames}}" value="{{voucherIndex}}" bindchange="pickVoucher">
+        <view class="sheet-row between">优惠券 <text>{{voucherNames[voucherIndex]}} ›</text></view>
+      </picker>
+      <view class="sum-row tabular" wx:for="{{shopTotals}}" wx:key="index"><text>{{item.name}}（含运费）</text><text>¥{{item.amount}}</text></view>
       <view class="divider-line"></view>
 
       <view class="sum-row tabular"><text>商品金额</text><text>¥{{goodsAmount}}</text></view>
       <view class="sum-row tabular"><text>配送费</text><text>¥{{deliveryFee}}</text></view>
       <view class="sum-row tabular"><text>优惠减免</text><text class="warn">-¥{{discount}}</text></view>
-      <view class="sum-row total tabular"><text>实付金额</text><text class="price">¥{{payAmount}}</text></view>
+      <view class="sum-row total tabular"><text>应付金额</text><text class="price">¥{{payAmount}}</text></view>
 
       <view class="note-box mt-20">
-        支付方式：微信支付（货款直付入驻商户）。
+        当前仅可提交待付款订单，微信支付尚未开通。30 分钟未付款将自动关闭。
       </view>
     </scroll-view>
 
     <view class="sheet-foot">
       <view class="sheet-total">
-        <text class="t-xs dim">实付</text>
+        <text class="t-xs dim">应付</text>
         <text class="price sheet-amount tabular"><text class="price-sym">¥</text>{{payAmount}}</text>
       </view>
       <view class="pay-btn {{paying ? 'disabled' : ''}}" bindtap="pay">
-        {{paying ? '支付中…' : '微信支付'}}
+        {{paying ? '提交中…' : '提交订单'}}
       </view>
     </view>
   </view>
