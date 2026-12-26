@@ -4,7 +4,7 @@
   <!-- 1. 实时效果预览 -->
   <view class="card preview">
     <view class="pv-thumb" bindtap="chooseCover">
-      <image class="pv-img" src="{{cover}}" mode="aspectFill" />
+      <image class="media-cover pv-img" src="{{cover}}" mode="aspectFill" />
       <text class="pv-edit">更换</text>
     </view>
     <view class="pv-info flex1">
@@ -71,7 +71,7 @@
           data-url="{{item.url}}"
           bindtap="onCover"
         >
-          <image class="cover-opt" src="{{item.url}}" mode="aspectFill" />
+          <image class="media-cover cover-opt" src="{{item.url}}" mode="aspectFill" />
           <text class="cover-lbl">{{item.label}}</text>
         </view>
         <view class="cover-item upload" bindtap="chooseCover">

@@ -1,13 +1,17 @@
 <app-navbar title="健康档案与授权" back="{{true}}" theme="light" />
-<view class="personal">
+<view class="personal account-page">
   <view wx:if="{{profile.userId}}" class="card">
     <view class="heading">{{profile.name}} · 隐私设置</view>
     <view class="hint">我的账号 ID {{account}}。家属需绑定同一房屋，紧急联系人需匹配登记手机号。</view>
     <view class="line between">保存健康记录<text class="link" bindtap="consent" data-scope="collect" data-enabled="{{!profile.collect}}">{{profile.collect?'撤销':'授权'}}</text></view>
     <view wx:if="{{profile.collect}}" class="line between">物业查看与提醒<text class="link" bindtap="consent" data-scope="property" data-enabled="{{!profile.share}}">{{profile.share?'撤销':'授权'}}</text></view>
     <view wx:else class="danger line" bindtap="erase">清除全部健康记录</view>
+  </view>
+  <view wx:if="{{profile.userId}}" class="card">
+    <view class="heading">家属授权</view>
+    <view class="hint">养老代订代付仅可授权给同一房屋已认证的配偶、子女或监护家属。物业缴费无需此授权。</view>
     <view class="line"><input type="number" model:value="{{delegate}}" maxlength="19" placeholder="家属账号 ID"/><picker range="{{labels}}" bindchange="scope"><text class="link">{{labels[scope]}} ▾</text></picker></view>
-    <view class="link" bindtap="consent" data-enabled="{{true}}">添加授权</view>
+    <view class="actions"><text class="link" bindtap="consent" data-enabled="{{true}}">添加授权</text></view>
     <view wx:for="{{grants}}" wx:key="index" class="line between">{{item.delegate}} · {{item.label}}<text class="danger" bindtap="consent" data-scope="{{item.scope}}" data-delegate="{{item.delegate}}" data-enabled="{{false}}">撤销</text></view>
   </view>
   <view wx:if="{{profile}}" class="card">

@@ -1,0 +1,21 @@
+<app-navbar title="用户协议与隐私政策" back="{{true}}" fallbackUrl="/pages/profile/profile" />
+<view class="doc-tabs">
+  <view wx:for="{{tabs}}" wx:key="*this" class="doc-tab {{active === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="select">{{item}}</view>
+</view>
+<view class="card doc-body">
+  <view class="doc-title">{{document.title}}</view>
+  <text class="meta" user-select>{{notice}}</text>
+  <view class="tools">
+    <text bindtap="exportText">导出全文</text>
+    <text wx:if="{{active === 1}}" bindtap="openGuide">微信小程序隐私保护指引 ›</text>
+  </view>
+  <view class="search">
+    <input class="flex1" value="{{keyword}}" placeholder="搜索本篇条款" bindinput="search" confirm-type="search" />
+    <text wx:if="{{keyword}}" bindtap="clearSearch">显示全文</text>
+  </view>
+  <view wx:if="{{!document.sections.length}}" class="meta">没有匹配的条款，请换个关键词。</view>
+  <view wx:for="{{document.sections}}" wx:key="title" class="section {{item.important ? 'important' : ''}}">
+    <view class="heading">{{item.title}}</view>
+    <text user-select>{{item.text}}</text>
+  </view>
+</view>

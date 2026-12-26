@@ -1,7 +1,7 @@
 <view class="home">
   <app-navbar title="绥城智慧社区" back="{{false}}" theme="owner" />
 
-  <!-- 顶部主题区：房屋切换 + 认证状态 + 物业入口 + 购物车 -->
+  <!-- 顶部主题区：房屋切换 + 认证状态 + 购物车 -->
   <view class="hero">
     <view class="hero-row">
       <view class="flex1" bindtap="onHeaderTap">
@@ -15,10 +15,6 @@
           <text class="hero-sub">城投物业服务中心</text>
         </view>
       </view>
-      <view class="hero-action" bindtap="goAdmin">
-        <t-icon name="building-1" size="32rpx" color="#ffffff" />
-        <text class="hero-action-txt">物业</text>
-      </view>
       <view class="hero-cart" bindtap="goCart">
         <image class="hero-cart-img" src="/assets/icons/cart_white.png" mode="aspectFit" />
         <text class="hero-cart-badge" wx:if="{{cartCount > 0}}">{{cartCount}}</text>
@@ -30,12 +26,13 @@
   <view class="fee-card">
     <view class="fee-main">
       <view>
-        <view class="fee-label">本期待缴总额（元）</view>
-        <view class="fee-amount tabular"><text class="fee-sym">¥</text>{{feeTotal}}</view>
+        <view class="fee-label">本房屋待缴总额（元）</view>
+        <view wx:if="{{isLoggedIn}}" class="fee-amount tabular"><text class="fee-sym">¥</text>{{feeTotal}}</view>
+        <view wx:else class="guest-fee">登录后查看待缴金额</view>
       </view>
-      <view class="fee-btn" bindtap="goFee">立即缴费</view>
+      <view class="fee-btn" bindtap="payHouseFees">{{isLoggedIn ? '立即缴费' : '微信登录'}}</view>
     </view>
-    <view class="fee-foot" bindtap="goFee">
+    <view wx:if="{{isLoggedIn}}" class="fee-foot" bindtap="goFee">
       <text>{{feeTotal === '—' ? '查看物业账单' : feeCount + ' 笔待缴账单'}}</text>
       <view class="fee-foot-arrow">
         <text>缴费明细</text>
@@ -56,10 +53,7 @@
   <view class="notice" bindtap="openNoticeDetail">
     <view class="notice-tag">公告</view>
     <view class="notice-text ellipsis flex1">{{notice.title}}</view>
-    <view class="notice-more" catchtap="openNotice">
-      <text>更多</text>
-      <t-icon name="chevron-right" size="24rpx" color="#8c959f" />
-    </view>
+    <t-icon wx:if="{{notice.id}}" name="chevron-right" size="24rpx" color="#8c959f" />
   </view>
 
   <!-- 功能活动轮播横幅 -->
@@ -73,14 +67,13 @@
       bindchange="onBannerChange"
     >
       <swiper-item wx:for="{{banners}}" wx:key="id">
-        <view class="banner banner-{{item.theme}}" data-action="{{item.action}}" bindtap="onBannerTap">
+        <view class="banner banner-{{item.action}}" data-action="{{item.action}}" bindtap="onBannerTap">
+          <image class="banner-art" src="{{item.cover}}" mode="aspectFit" />
           <view class="banner-left">
             <view class="banner-title ellipsis">{{item.title}}</view>
             <view class="banner-sub ellipsis">{{item.sub}}</view>
-            <view class="banner-btn">{{item.btnText}} ›</view>
+            <view class="banner-btn">{{item.btnText}}<view class="banner-arrow" /></view>
           </view>
-          <image wx:if="{{item.isIllust}}" class="banner-illust" src="{{item.cover}}" mode="aspectFit" />
-          <image wx:else class="banner-img" src="{{item.cover}}" mode="aspectFill" />
         </view>
       </swiper-item>
     </swiper>
@@ -101,11 +94,12 @@
       <t-icon name="chevron-right" size="24rpx" color="#59636e" />
     </view>
   </view>
-  <scroll-view class="goods-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}">
+  <view wx:if="{{goodsHint}}" class="browse-hint" bindtap="loadBrowse">{{goodsHint}}</view>
+  <scroll-view class="goods-scroll" wx:else scroll-x="{{true}}" show-scrollbar="{{false}}">
     <view class="goods-row">
       <view class="goods-item" wx:for="{{goods}}" wx:key="id" data-id="{{item.id}}" bindtap="openGoods">
         <view class="goods-thumb">
-          <image class="goods-img" src="{{item.cover}}" mode="aspectFill" />
+          <image class="media-cover goods-img" src="{{item.cover}}" mode="aspectFill" />
           <text class="goods-cat">{{item.cat}}</text>
         </view>
         <view class="goods-body">
@@ -128,10 +122,11 @@
       <t-icon name="chevron-right" size="24rpx" color="#59636e" />
     </view>
   </view>
-  <view class="service-grid">
+  <view wx:if="{{servicesHint}}" class="browse-hint" bindtap="loadBrowse">{{servicesHint}}</view>
+  <view class="service-grid" wx:else>
     <view class="service-card" wx:for="{{services}}" wx:key="id" data-id="{{item.id}}" bindtap="goService">
       <view class="service-thumb">
-        <image class="service-cover" src="{{item.cover}}" mode="aspectFill" />
+        <image class="media-cover service-cover" src="{{item.cover}}" mode="aspectFill" />
         <view class="service-tag">{{item.tag}}</view>
       </view>
       <view class="service-body">

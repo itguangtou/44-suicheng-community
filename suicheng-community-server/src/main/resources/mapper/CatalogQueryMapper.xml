@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itguangtou.mapper.CatalogQueryMapper">
+    <select id="products" resultType="com.itguangtou.mapper.CatalogQueryMapper$ProductsRow">
+        select p.*,s.shop from tb_product p join tb_shop_application s on s.id=p.shop_id
+        where s.community_id=#{community} and s.status='approved' and p.status&lt;>'deleted'
+        <if test="published">and p.status='on'</if>
+
+        <if test="owner != null">and s.user_id=#{owner}</if>
+        order by p.id desc
+    </select>
+
+    <update id="reviewProduct">
+        update tb_product set status=#{status},reason=#{reason},reviewer=#{staff},reviewed_at=current_timestamp where id=#{id} and status='pending'
+        and shop_id in (select id from tb_shop_application where community_id=#{community} and status='approved')
+    </update>
+</mapper>

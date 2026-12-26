@@ -67,3 +67,9 @@
   justify-content: flex-end;
   flex-shrink: 0;
 }
+
+.with-actions {
+  .navbar-left { width: 60rpx; }
+  .navbar-title { text-align: left; min-width: 0; }
+  .navbar-right { width: auto; }
+}

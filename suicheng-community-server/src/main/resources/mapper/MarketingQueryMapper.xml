@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itguangtou.mapper.MarketingQueryMapper">
+    <update id="toggleCoupon">
+        update tb_voucher set status = case when status = 'paused' then 'on' else 'paused' end
+        where community_id = #{community} and id = #{id} and status in ('on', 'public', 'paused')
+    </update>
+
+    <select id="spent" resultType="Long">
+        select coalesce(sum(cost),0) from tb_voucher_batch where community_id=#{community} and period=#{period}
+    </select>
+
+    <select id="owners" resultType="com.itguangtou.mapper.MarketingQueryMapper$OwnersRow">
+        select m.user_id,m.name,h.building,h.room_no,h.full_room,m.phone,m.relation
+        from tb_house_member m join tb_house h on m.house_id=h.id and m.community_id=h.community_id
+        join tb_user u on u.id=m.user_id and u.deleted=0 and u.status=1
+        where m.community_id=#{community} and m.deleted=0 and h.deleted=0 and m.auth_status=2 and
+        (m.valid_until is null or m.valid_until>=current_date) order by m.is_main desc,m.id
+    </select>
+
+    <select id="wallet" resultType="com.itguangtou.mapper.MarketingQueryMapper$WalletRow">
+        select u.id,u.voucher_id,v.name,v.category,v.amount,v.min_spend,u.state,u.expires_at,v.description
+        from tb_user_voucher u join tb_voucher v on u.voucher_id=v.id where v.community_id=#{community} and u.user_id=#{user}
+        and u.state&lt;>'locked' order by u.expires_at
+    </select>
+
+    <select id="coupons" resultType="com.itguangtou.mapper.MarketingQueryMapper$CouponsRow">
+        select v.*,(select count(*) from tb_user_voucher u where u.voucher_id=v.id) issued,
+        (select count(*) from tb_user_voucher u where u.voucher_id=v.id and u.state='used') redeemed
+        from tb_voucher v where v.community_id=#{community} and status&lt;>'deleted' order by id desc
+    </select>
+
+    <select id="batches" resultType="com.itguangtou.mapper.MarketingQueryMapper$BatchesRow">
+        select b.*,v.name,v.reviewer from tb_voucher_batch b join tb_voucher v on b.voucher_id=v.id
+        where b.community_id=#{community} order by b.created_at desc
+    </select>
+
+    <select id="eligibleMembers" resultType="Long">
+        select m.id from tb_house_member m join tb_house h on m.house_id=h.id and m.community_id=h.community_id
+        join tb_user u on u.id=m.user_id and u.deleted=0 and u.status=1
+        where m.community_id=#{community} and m.user_id=#{user} and m.deleted=0 and h.deleted=0 and m.auth_status=2
+        and (m.valid_until is null or m.valid_until>=current_date) limit 1
+    </select>
+
+    <select id="received" resultType="com.itguangtou.mapper.MarketingQueryMapper$ReceivedRow">
+        select v.id, count(*) as quantity
+        from tb_user_voucher u join tb_voucher v on v.id=u.voucher_id
+        where v.community_id=#{community} and v.status='public' and u.user_id=#{user} group by v.id
+    </select>
+</mapper>

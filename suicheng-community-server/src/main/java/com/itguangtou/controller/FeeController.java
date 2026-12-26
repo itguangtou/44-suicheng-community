@@ -32,16 +32,47 @@ public class FeeController {
         return u;
     }
 
+    @GetMapping("/homes")
+    public Result<List<Home>> homes() {
+        return Result.ok(fees.homes(currentCommunityId(),requireMpUserId()));
+    }
+
+    @RequireSysPerm("bill")
+    @GetMapping("/scope")
+    public Result<List<Home>> scope() {
+        return Result.ok(fees.homes(staff("bill").getCommunityId(),null));
+    }
+
+    @RequireSysPerm("bill")
+    @GetMapping("/standards")
+    public Result<List<Standard>> standards() {
+        return Result.ok(fees.standards(staff("bill").getCommunityId()));
+    }
+
+    @RequireSysPerm("bill")
+    @PostMapping("/standards")
+    public Result<Void> save(@RequestBody Standard standard) {
+        fees.saveStandard(staff("bill").getCommunityId(),requirePcUserId(),standard);
+        return Result.ok();
+    }
+
     @GetMapping("/mine")
-    public Result<List<Bill>> mine() { return Result.ok(fees.bills(null,requireMpUserId())); }
+    public Result<List<Bill>> mine() {
+        return Result.ok(fees.bills(currentCommunityId(),requireMpUserId()));
+    }
+
+    @PostMapping("/review")
+    public Result<List<Bill>> review(@RequestBody Review request) {
+        return Result.ok(fees.review(currentCommunityId(),requireMpUserId(),request));
+    }
 
     @GetMapping("/ledger")
     public Result<List<Bill>> ledger() { return Result.ok(fees.bills(staff("bill").getCommunityId(),null)); }
 
     @RequireSysPerm("bill")
     @PostMapping("/issue")
-    public Result<List<Charge>> issue(@RequestBody Batch batch, @RequestParam(defaultValue="true") boolean preview) {
-        return Result.ok(fees.issue(currentCommunityId(),batch,preview));
+    public Result<IssueSummary> issue(@RequestBody Batch batch, @RequestParam(defaultValue="true") boolean preview) {
+        return Result.ok(fees.issue(staff("bill").getCommunityId(),batch,preview));
     }
 
     @RequireSysPerm("bill")

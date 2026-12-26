@@ -119,9 +119,6 @@ export const houseApi = {
   rejectVerify(id: number | string, rejectReason: string) {
     return http.put(`/house-member/reject/${id}`, { rejectReason, auditRemark: rejectReason })
   },
-  updateMemberPerms(id: number | string, authPerms: string) {
-    return http.put(`/house-member/perms/${id}`, { authPerms })
-  },
   getAuditLogs(id: number | string) {
     return http.get<HouseAuditLogVo[]>(`/house-member/${id}/logs`)
   },

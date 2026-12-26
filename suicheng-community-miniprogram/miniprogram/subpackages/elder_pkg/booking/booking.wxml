@@ -1,18 +1,71 @@
-<app-navbar title="养老服务预约" back="{{true}}" theme="elder" fallbackUrl="/subpackages/elder_pkg/elder/elder" />
-<view class="personal" wx:if="{{item}}">
-  <view class="card">
-    <view class="heading">{{item.name}}　¥{{price}}</view>
-    <view class="hint">{{item.category}} · {{item.minutes}} 分钟</view>
-    <view class="hint">{{profile.name}} · {{profile.room}}</view>
-    <view class="danger" wx:if="{{item.risky}}">需本人和紧急联系人双确认，或由授权家属代确认。</view>
+<app-navbar title="{{normal?'便民服务预约':'养老服务预约'}}" back="{{true}}" theme="{{normal?'light':'elder'}}" fallbackUrl="/pages/service/service" />
+<view class="booking">
+  <view wx:if="{{loading}}" class="panel status">{{normal?'正在查询地址和可约时段…':'正在查询可约时段和补贴…'}}</view>
+  <view wx:elif="{{failed}}" class="panel status">预约信息加载失败<button bindtap="loadBooking">重新加载</button></view>
+  <view wx:elif="{{!profile}}" class="panel status">
+    {{normal?'请先认证房屋':'当前没有可预约此服务的档案'}}
+    <button bindtap="explain">{{normal?'去认证':'查看原因并联系物业'}}</button>
   </view>
-  <view class="card">
-    <picker mode="date" start="{{today}}" value="{{date}}" bindchange="dateChange"><view class="line between">预约日期<text>{{date}} ›</text></view></picker>
-    <picker range="{{hours}}" value="{{index}}" bindchange="hourChange"><view class="line between">上门时间<text>{{hours[index]}}:00 ›</text></view></picker>
-    <view class="line between">使用补贴<switch checked="{{benefit}}" bindchange="benefit" color="#1b6b56" /></view>
-    <view class="hint">每次上限 ¥{{profile.visitLimit/100}} · 每月上限 ¥{{profile.monthLimit/100}}</view>
-    <textarea style="height:140rpx;width:100%" placeholder="忌口与服务备注（选填）" maxlength="200" bindinput="note" />
-    <view class="hint">费用未抵完时会生成待付款订单。当前微信支付未开通，待付款期间不派单。</view>
-  </view>
-  <button class="primary" disabled="{{busy}}" bindtap="submit">核对预约</button>
+  <block wx:else>
+    <view class="panel overview">
+      <image class="media-cover cover" src="{{cover}}" mode="aspectFill" />
+      <view class="flex1">
+        <view class="title">{{item.name}}</view>
+        <view class="duration">上门服务 · {{item.minutes}} 分钟</view>
+        <view class="cost">{{item.price ? '¥' + price : '免费'}}<text wx:if="{{item.price}}"> / {{item.unit || '次'}}</text></view>
+      </view>
+    </view>
+    <view class="panel explanation">{{description}}</view>
+    <view class="panel">
+      <picker range="{{labels}}" value="{{profileIndex}}" disabled="{{busy || profiles.length < 2}}" bindchange="profileChange">
+        <view class="field">
+          <text>{{normal?'服务地址':'服务对象'}}</text><view class="value">{{labels[profileIndex]}}<text class="arrow" wx:if="{{profiles.length > 1}}">›</text></view>
+        </view>
+      </picker>
+      <block wx:if="{{normal}}">
+        <view class="field divider">联系人<input class="value" value="{{contact}}" bindinput="contactInput" maxlength="40" placeholder="请输入联系人" /></view>
+        <view class="field divider">联系电话<input class="value" value="{{phone}}" bindinput="phoneInput" type="number" maxlength="11" placeholder="请输入手机号" /></view>
+      </block>
+      <view wx:else class="field divider"><text>服务地址</text><text class="value">{{profile.room}}</text></view>
+      <view class="warning" wx:if="{{item.risky}}">服务完成后需本人和紧急联系人双确认，或由授权家属代确认。</view>
+    </view>
+    <view class="panel">
+      <picker mode="date" start="{{today}}" value="{{date}}" disabled="{{busy}}" bindchange="dateChange">
+        <view class="field"><text class="title">预约日期</text><view class="value date">{{date}}<text class="arrow">›</text></view></view>
+      </picker>
+      <view class="divider times">
+        <view class="title">上门时间</view>
+        <view class="grid" wx:if="{{hours.length}}">
+          <view wx:for="{{hours}}" wx:key="*this" class="slot {{hour === item ? 'active' : ''}}" data-hour="{{item}}" bindtap="chooseHour">{{item}}</view>
+        </view>
+        <view wx:else class="muted">当天暂无可约时段，请更换日期。</view>
+      </view>
+    </view>
+    <view class="panel remarks">
+      <view class="between"><text class="title">服务备注</text><text class="muted">{{note.length}}/200</text></view>
+      <textarea value="{{note}}" disabled="{{busy}}" maxlength="200" cursor-spacing="100" placeholder="{{item.category === '助餐' ? '请填写忌口、过敏食物或送餐要求（选填）' : '填写上门注意事项或特殊需求（选填）'}}" bindinput="note" />
+    </view>
+    <view class="panel">
+      <view class="field"><text>服务费用</text><text>{{item.price ? '¥' + price : '免费'}}</text></view>
+      <block wx:if="{{item.price}}">
+        <picker wx:if="{{normal}}" disabled="{{!coupons.length || busy}}" range="{{couponLabels}}" value="{{couponIndex}}" bindchange="couponChange">
+          <view class="field divider">优惠券<text class="value">{{couponIndex?'−¥'+discount:coupons.length?'选择优惠券 ›':'暂无可用券'}}</text></view>
+        </picker>
+        <view wx:else class="field divider">
+          <text>养老补贴</text>
+          <view class="benefit" wx:if="{{profile.subsidy}}">
+            <text>{{benefit ? '−¥' + discount : '不使用'}}</text>
+            <switch checked="{{benefit}}" disabled="{{busy}}" color="#1b6b56" bindchange="benefit" />
+          </view>
+          <text wx:else class="muted">当日无可用额度</text>
+        </view>
+        <view class="field divider"><text class="title">预计应付</text><text class="cost">¥{{payable}}</text></view>
+        <view wx:if="{{expectedPayable}}" class="warning">微信支付暂未开通。提交后将生成待付款订单，付款前不派单，30 分钟未支付自动关闭。</view>
+      </block>
+    </view>
+    <view class="footer">
+      <view><view class="muted">{{hour ? date + ' ' + hour : '请选择上门时间'}}</view><view class="cost">{{expectedPayable ? '¥' + payable : '无需支付'}}</view></view>
+      <button class="confirm" disabled="{{busy || !hour}}" loading="{{busy}}" bindtap="submit">确认预约</button>
+    </view>
+  </block>
 </view>

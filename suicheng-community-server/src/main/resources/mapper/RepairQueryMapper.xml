@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itguangtou.mapper.RepairQueryMapper">
+    <select id="communities" resultType="Long">
+        select h.community_id from tb_house h join tb_house_member m on m.house_id=h.id and m.community_id=h.community_id
+        where h.id=#{house} and h.deleted=0 and m.user_id=#{user} and m.auth_status=2 and m.deleted=0
+        and (m.valid_until is null or m.valid_until>=current_date)
+    </select>
+
+    <select id="workers" resultType="com.itguangtou.mapper.RepairQueryMapper$WorkersRow">
+        select w.*, (select count(*) from tb_repair r where r.worker_id=w.id and r.status&lt;>'completed') workload
+        from tb_repair_worker w where community_id=#{community} order by workload,id
+    </select>
+
+    <select id="events" resultType="com.itguangtou.mapper.RepairQueryMapper$EventsRow">
+        select e.* from tb_repair_event e join tb_repair r on r.id=e.repair_id where
+        <choose>
+            <when test="staff">r.community_id=#{scope}</when>
+            <otherwise>r.user_id=#{scope}</otherwise>
+        </choose>
+        order by e.id
+    </select>
+
+    <select id="tickets" resultType="com.itguangtou.mapper.RepairQueryMapper$TicketsRow">
+        select r.*,h.full_room,w.name,w.phone from tb_repair r join tb_house h on h.id=r.house_id
+        left join tb_repair_worker w on w.id=r.worker_id where
+        <choose>
+            <when test="staff">r.community_id=#{scope}</when>
+            <otherwise>r.user_id=#{scope}</otherwise>
+        </choose>
+        order by r.id desc
+    </select>
+</mapper>

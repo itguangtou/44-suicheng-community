@@ -2,6 +2,7 @@ package com.itguangtou.controller;
 
 import com.itguangtou.handler.Result;
 import com.itguangtou.interceptor.RequireLogin;
+import com.itguangtou.service.OrderCenter;
 import com.itguangtou.service.TradeService;
 import com.itguangtou.service.TradeService.*;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,19 @@ import static com.itguangtou.constant.SecurityConstants.USER_TYPE_MP;
 @RequireLogin(userType = USER_TYPE_MP)
 public class TradeController {
     private final TradeService trade;
+    private final OrderCenter center;
+
+    @GetMapping("/center")
+    public Result<OrderCenter.Page> center(@RequestParam(defaultValue="all") String module,
+                                           @RequestParam(defaultValue="all") String filter,
+                                           @RequestParam(defaultValue="1") int page) {
+        return Result.ok(center.list(currentCommunityId(),requireMpUserId(),module,filter,page));
+    }
+
+    @GetMapping("/center/counts")
+    public Result<java.util.Map<String,Integer>> counts() {
+        return Result.ok(center.counts(currentCommunityId(),requireMpUserId()));
+    }
 
     @GetMapping("/delivery")
     public Result<Rule> rule() { return Result.ok(trade.rule(currentCommunityId())); }

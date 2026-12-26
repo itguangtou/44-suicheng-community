@@ -1,22 +1,47 @@
-<app-navbar title="{{regular ? '上门服务订单' : '养老服务记录'}}" back="{{true}}" theme="light" fallbackUrl="/pages/service/service" />
-<view class="personal">
-  <view wx:if="{{failed}}" class="card empty" bindtap="onShow">加载失败，点击重试</view>
-  <view wx:elif="{{!rows.length}}" class="card empty">{{busy ? '正在加载…' : '还没有服务记录'}}</view>
+<app-navbar title="{{detail ? '预约详情' : all ? '我的预约' : '养老服务记录'}}" back="{{true}}" theme="light" fallbackUrl="/pages/service/service" />
+<view class="personal account-page">
+  <view wx:if="{{!detail}}" class="filters">
+    <view wx:if="{{all}}" class="order-types">
+      <view wx:for="{{groups}}" wx:key="*this" class="order-type {{group===index?'selected':''}}" data-index="{{index}}" bindtap="chooseGroup">{{item}}</view>
+    </view>
+    <scroll-view class="statuses" scroll-x enhanced show-scrollbar="{{false}}">
+      <view wx:for="{{states}}" wx:key="*this" class="status {{status===index?'selected':''}}" data-index="{{index}}" bindtap="chooseStatus">{{item}}</view>
+    </scroll-view>
+  </view>
+  <view wx:if="{{failed}}" class="empty link" bindtap="onShow">加载失败，点击重试</view>
+  <view wx:elif="{{!rows.length}}" class="empty"><image wx:if="{{!busy}}" class="empty-icon" src="/assets/icons/profile_{{all ? 'booking' : 'records'}}.png" />{{busy ? '正在加载…' : group || status ? '暂无符合条件的预约' : '暂无预约记录'}}</view>
   <view wx:for="{{rows}}" wx:key="id" class="card">
-    <view class="between"><text class="heading">{{item.name}}</text><text class="badge">{{item.label}}</text></view>
-    <view class="hint">{{item.scheduled}} · {{item.room}}</view>
-    <view class="hint">{{item.person || '上门服务'}} · {{item.staff || '待分配人员'}}</view>
-    <view class="line between">补贴 ¥{{item.benefit/100}}<text>应付 ¥{{item.net}}</text></view>
+    <view data-id="{{item.id}}" bindtap="openDetail">
+      <view class="between"><text>{{item.profileId?'居家养老':'便民服务'}}</text><text class="badge">{{item.label}}</text></view>
+      <view class="visit-line">
+        <image class="visit-cover media-cover" src="{{item.coverUrl}}" mode="aspectFill"/>
+        <view class="flex1">
+          <view class="heading">{{item.name}}</view>
+          <view class="hint">{{item.scheduled}} · {{item.minutes}} 分钟</view>
+          <view class="hint">{{item.person || item.contact}}　{{item.room}}</view>
+        </view>
+      </view>
+      <view class="hint" wx:if="{{detail}}">服务人员　{{item.staff || '未派单'}}</view>
+      <view class="hint" wx:if="{{detail && item.phone}}">联系电话　{{item.phone}}</view>
+      <view class="hint" wx:if="{{detail && item.remark}}">服务备注　{{item.remark}}</view>
+      <view class="hint" wx:if="{{detail}}">服务费 ¥{{item.price/100}}　{{item.profileId?'养老补贴':'优惠券'}} −¥{{(item.benefit+item.discount)/100}}</view>
+      <view class="summary between"><text>{{detail?'订单金额':'查看详情 ›'}}</text><text class="amount">¥{{item.net}}</text></view>
+    </view>
+    <block wx:if="{{detail}}">
+    <view class="hint" wx:if="{{item.state==='unpaid'}}">微信支付暂未开通，30 分钟未付款自动关闭。</view>
+    <view class="hint" wx:if="{{item.reviewDue}}">已转物业复核，等待处理。</view>
     <view wx:if="{{item.risky && item.state === 'delivered'}}" class="danger">本人{{item.selfOk ? '已确认' : '待确认'}} · 紧急联系人{{item.contactOk ? '已确认' : '待确认'}}</view>
-    <view wx:if="{{regular && item.state === 'delivered'}}" class="hint">服务完成满 24 小时自动确认。</view>
-    <view class="hint" wx:for="{{item.events}}" wx:for-item="event" wx:key="index">
+    <view wx:if="{{!item.profileId && item.state === 'delivered'}}" class="hint">服务完成满 24 小时自动确认。</view>
+    <view class="hint event" wx:for="{{item.events}}" wx:for-item="event" wx:key="index">
       {{event.time}}　{{event.note}}
       <image wx:if="{{event.photo}}" src="{{event.photo}}" mode="aspectFill" style="width:110rpx;height:110rpx" bindtap="preview" data-url="{{event.photo}}" />
     </view>
+    </block>
     <view class="actions">
+      <text class="link secondary" wx:if="{{item.canCancel}}" data-id="{{item.id}}" data-action="cancel" bindtap="action">取消预约</text>
       <text class="link" wx:if="{{item.state === 'delivered'}}" data-id="{{item.id}}" data-action="confirm" bindtap="action">确认完成</text>
       <text class="link" wx:if="{{item.state === 'completed' && !item.stars}}" data-id="{{item.id}}" data-action="rate" bindtap="action">评价</text>
-      <text class="link" data-id="{{item.id}}" data-action="complain" bindtap="action">投诉</text>
+      <text class="link secondary" wx:if="{{detail}}" data-id="{{item.id}}" data-action="complain" bindtap="action">投诉</text>
     </view>
   </view>
 </view>

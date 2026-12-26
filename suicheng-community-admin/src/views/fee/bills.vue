@@ -1,48 +1,73 @@
 <script setup lang="ts">
 import { computed, reactive, ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import KpiStrip, { type KpiItem } from '@/components/business/KpiStrip.vue'
-import NoticeBanner from '@/components/business/NoticeBanner.vue'
+import { useRoute } from 'vue-router'
+import PricingFields from './PricingFields.vue'
+import { fetchLedger, emptyStandard, loadPricing, scopeText, useScopeHomes, type Standard, type BillRow } from './ledger'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
 import { useTablePagination } from '@/composables/web/useTablePagination'
 import { fenToYuan } from '@/store/modules/adminData'
 import { http } from '@/utils/http'
-interface BillRow {
-  id: string
-  room: string
-  owner: string
-  item: string
-  amount: number
-  cycleText: string
-  status: string
-  receiptNo: string
-  urged: boolean
-}
 
+const route = useRoute()
 const bills = ref<BillRow[]>([])
 async function reload() {
-  bills.value = await http.get<BillRow[]>('/fees/ledger')
+  bills.value = await fetchLedger()
   selectedIds.value = []
 }
 onMounted(reload)
 
 const query = reactive({
-  cycle: '',
+  cycle: typeof route.query.cycle === 'string' ? route.query.cycle : '',
   keyword: '',
-  status: '',
+  status: route.query.status === 'unpaid' ? 'unpaid' : '',
 })
 
 const selectedIds = ref<string[]>([])
 const genVisible = ref(false)
-const item = ref('物业费')
-const amount = ref(0)
 const genCycle = ref('')
-const byArea = ref(false)
-interface Charge {houseId:string;room:string;amount:number}
-const preview = ref<Charge[]>([])
-const quoted = ref({cycle:'',item:'',amount:0,byArea:false})
+const rules = ref<Standard[]>([])
+const temporary = ref(emptyStandard())
+const ruleId = ref('')
+const pricing = computed(() => rules.value.find(r => r.id === ruleId.value))
 const saving = ref(false)
+const manual = ref(false)
+const { homes, loadingHomes } = useScopeHomes(() =>
+  genVisible.value && manual.value ? temporary.value.scope : undefined)
+interface IssueSummary {
+  households: number
+  existing: number
+  added: number
+  total: number
+  previewKey: string
+}
+const preview = ref<IssueSummary>()
+const rangeLabel = computed(() => {
+  const rule = manual.value ? temporary.value : pricing.value
+  return rule ? scopeText(rule) : ''
+})
+const quoted = ref<{
+  cycle: string; item: string; amount: number; byArea: boolean; houseIds?: string[]
+  standardId?: string; revision: number
+}>()
+
+async function openIssue(id = '') {
+  saving.value = true
+  try {
+    rules.value = (await loadPricing()).filter(r => r.enabled)
+    if (id && !rules.value.some(r => r.id === id)) return ElMessage.warning('该标准已停用或不存在')
+    manual.value = !rules.value.length
+    ruleId.value = id
+    temporary.value = emptyStandard()
+    genCycle.value = ''
+    preview.value = undefined
+    genVisible.value = true
+  } finally { saving.value = false }
+}
+onMounted(() => {
+  if (typeof route.query.standard === 'string') openIssue(route.query.standard)
+})
 
 const filtered = computed(() =>
   bills.value.filter((b) => {
@@ -50,25 +75,13 @@ const filtered = computed(() =>
     if (query.status && b.status !== query.status) return false
     if (query.keyword.trim()) {
       const kw = query.keyword.trim()
-      if (!b.room.includes(kw) && !b.owner.includes(kw) && !b.item.includes(kw)) return false
+      if (!b.room.includes(kw) && !b.owner?.includes(kw) && !b.item.includes(kw)) return false
     }
     return true
   }),
 )
 
 const { page, pageSize, total, list, resetPage } = useTablePagination(filtered, 8)
-
-const receivable = computed(() => bills.value.reduce((s, b) => s + b.amount, 0))
-const paidSum = computed(() => bills.value.filter((b) => b.status === 'paid').reduce((s, b) => s + b.amount, 0))
-const unpaidSum = computed(() => receivable.value - paidSum.value)
-const rate = computed(() => (receivable.value ? ((paidSum.value / receivable.value) * 100).toFixed(1) : '0.0'))
-
-const kpis = computed<KpiItem[]>(() => [
-  { label: '应收总额', value: `¥${fenToYuan(receivable.value)}`, sub: `${bills.value.length} 笔账单`, icon: 'receipt' },
-  { label: '已收金额', value: `¥${fenToYuan(paidSum.value)}`, sub: `实缴率 ${rate.value}%`, icon: 'check', tone: 'primary' },
-  { label: '待收欠费', value: `¥${fenToYuan(unpaidSum.value)}`, sub: `未缴 ${bills.value.filter((b) => b.status === 'unpaid').length} 笔`, icon: 'warn', tone: 'danger' },
-  { label: '电子收据累计', value: `${new Set(bills.value.map(b => b.receiptNo).filter(Boolean)).size} 张`, sub: '缴费成功后自动签发', icon: 'report', tone: 'info' },
-])
 
 function onSelectionChange(rows: BillRow[]) {
   selectedIds.value = rows.filter((r) => r.status === 'unpaid').map((r) => r.id)
@@ -101,24 +114,34 @@ async function correct(row:BillRow) {
 }
 
 async function confirmGenerate() {
-  const body={cycle:genCycle.value,item:item.value.trim(),amount:Math.round(amount.value*100),byArea:byArea.value}
-  if (!body.cycle || !body.item || !body.amount) return ElMessage.warning('请填写账期、科目和金额')
+  const r = manual.value ? temporary.value : pricing.value
+  const cycle = genCycle.value
+  if (!r || !cycle || !r.item.trim() || !r.amount) return ElMessage.warning('请选择账期并填写收费信息')
+  if (r.id && (cycle < r.startMonth || (r.endMonth && cycle > r.endMonth))) return ElMessage.warning('请选择标准生效范围内的账期')
+  const houseIds = r.id || r.scope === 'all' ? undefined : r.scope === 'houses' ? r.houseIds
+    : homes.value.filter(h => h.building === r.building).map(h => h.id)
+  if (houseIds && !houseIds.length) return ElMessage.warning('请选择出账范围')
+  const body = { standardId:r.id, revision:r.revision, cycle, item:r.item.trim(), amount:r.amount, byArea:r.byArea, houseIds }
   saving.value=true
   try {
     quoted.value=body
-    preview.value=await http.post<Charge[]>('/fees/issue?preview=true',body)
-    if (!preview.value.length) ElMessage.info('没有需要新增的账单')
+    preview.value = await http.post<IssueSummary>('/fees/issue?preview=true', body)
   } finally {saving.value=false}
 }
 
 async function issue() {
-  saving.value=true
+  if (!preview.value?.added || !quoted.value || saving.value) return
+  saving.value = true
   try {
-    const created=await http.post<Charge[]>('/fees/issue?preview=false',{...quoted.value,expected:preview.value})
-    genVisible.value=false
-    ElMessage.success('已生成 '+created.length+' 笔账单')
+    const created = await http.post<IssueSummary>('/fees/issue?preview=false', {
+      ...quoted.value, previewKey: preview.value.previewKey,
+    })
+    genVisible.value = false
+    ElMessage.success('已生成 ' + created.added + ' 笔账单')
     await reload()
-  } finally {saving.value=false;preview.value=[]}
+  } catch {
+    preview.value = undefined
+  } finally { saving.value = false }
 }
 
 function resetSearch() {
@@ -130,16 +153,13 @@ function resetSearch() {
 </script>
 
 <template>
-  <div class="flex h-full flex-col gap-3 overflow-hidden">
-    <KpiStrip :items="kpis" :cols="4" />
-
-    <NoticeBanner
-      type="success"
-      title="账单说明"
-      text="本页按房屋、账期、科目出账。催缴记录同步至小程序账单，未接入短信服务。"
-    />
-
-    <PageSearchCard title="账单筛选查询" @search="resetPage" @reset="resetSearch">
+  <div class="flex h-full flex-col gap-4 overflow-auto">
+    <PageSearchCard title="账单检索" @search="resetPage" @reset="resetSearch">
+      <template #head-extra>
+        <el-tooltip content="按房屋、账期和科目出账。催缴记录同步至小程序账单，不发送短信。">
+          <span class="cursor-help">账单说明 ⓘ</span>
+        </el-tooltip>
+      </template>
       <el-form :inline="true" :model="query" class="flex flex-wrap items-center">
         <el-form-item label="关键词">
           <el-input v-model="query.keyword" placeholder="房号 / 业主 / 收费项目" clearable style="width: 190px" />
@@ -168,34 +188,34 @@ function resetSearch() {
       <template #actions>
         <el-button @click="reload">刷新</el-button>
         <el-button type="warning" plain @click="batchDun(selectedIds)">批量催缴</el-button>
-        <el-button type="primary" @click="genVisible = true">生成月度账单</el-button>
+        <el-button type="primary" :disabled="saving" @click="openIssue()">生成月度账单</el-button>
       </template>
 
-      <el-table :data="list" height="100%" border @selection-change="onSelectionChange">
+      <el-table :data="list" :cell-style="{ padding: '7px 0' }" height="100%" border @selection-change="onSelectionChange">
         <el-table-column type="selection" width="46" align="center" />
         <el-table-column prop="cycleText" label="账期" width="88" align="center" />
-        <el-table-column prop="room" label="房号" min-width="145" />
-        <el-table-column prop="owner" label="业主" width="98" />
-        <el-table-column prop="item" label="收费项目" min-width="150" />
-        <el-table-column prop="payTime" label="入账时间" min-width="140" show-overflow-tooltip />
+        <el-table-column prop="room" label="房号" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="owner" label="业主" width="86" show-overflow-tooltip />
+        <el-table-column prop="item" label="收费项目" min-width="140" show-overflow-tooltip />
+        <el-table-column prop="payTime" label="入账时间" min-width="168" show-overflow-tooltip />
         <el-table-column label="应缴金额" width="104" align="right">
           <template #default="{ row }">
             <span class="tabular font-semibold text-[#111827]">¥{{ fenToYuan(row.amount) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="84" align="center">
+        <el-table-column label="状态" width="74" align="center">
           <template #default="{ row }">
-            <el-tag v-if="row.status === 'paid'" type="success" size="small">已缴</el-tag>
+            <el-tag v-if="row.status === 'paid'" type="success" size="small">{{ row.method === '模拟支付' ? '模拟已缴' : '已缴' }}</el-tag>
             <el-tag v-else type="danger" size="small">待缴</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="催缴/收据" min-width="125">
+        <el-table-column label="催缴/收据" min-width="125" show-overflow-tooltip>
           <template #default="{ row }">
             <span v-if="row.receiptNo" class="tabular text-xs text-[#0e8a5f]">收据 {{ row.receiptNo }}</span>
             <span v-else class="tabular text-xs text-[#8c959f]">{{ row.urged ? '已跟进' : '未跟进' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="130" fixed="right" align="center">
+        <el-table-column label="操作" width="116" fixed="right" align="center">
           <template #default="{ row }">
             <template v-if="row.status === 'unpaid'">
               <el-button link type="warning" @click="batchDun([row.id])">跟进</el-button>
@@ -207,25 +227,53 @@ function resetSearch() {
       </el-table>
     </PageTableCard>
 
-    <el-dialog v-model="genVisible" title="小区月度出账" width="520px" @closed="preview=[]">
-      <el-form v-if="!preview.length" label-width="135px" :disabled="saving">
+    <el-dialog v-model="genVisible" :title="preview ? '确认出账' : '生成月度账单'" width="580px" :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving" @closed="preview = undefined">
+      <el-form v-if="!preview" label-width="114px" :disabled="saving || loadingHomes">
+        <el-form-item label="出账方式">
+          <el-radio-group v-model="manual">
+            <el-radio-button :value="false" :disabled="!rules.length">按收费标准</el-radio-button>
+            <el-radio-button :value="true">临时收费</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
         <el-form-item label="目标账期"><el-date-picker v-model="genCycle" type="month" value-format="YYYY-MM" /></el-form-item>
-        <el-form-item label="收费科目"><el-input v-model="item" maxlength="60" /></el-form-item>
-        <el-form-item label="按建筑面积计费"><el-switch v-model="byArea"/></el-form-item>
-        <el-form-item :label="byArea?'每平方米（元）':'每户金额（元）'"><el-input-number v-model="amount" :min="0" :precision="2" /></el-form-item>
+        <el-form-item v-if="!manual" label="收费标准">
+          <el-select v-model="ruleId" filterable placeholder="选择已启用的标准">
+            <el-option v-for="r in rules" :key="r.id" :value="r.id!"
+              :label="r.item + ' · ' + scopeText(r) + ' · ' + fenToYuan(r.amount) + (r.byArea ? ' 元/㎡' : ' 元/户') + ' · ' + r.startMonth + ' 起'" />
+          </el-select>
+        </el-form-item>
+        <template v-if="manual">
+          <PricingFields v-model="temporary" :homes="homes" />
+          <p class="ml-[114px] text-xs leading-5 text-gray-500">临时项目仅本次出账。同一房屋当月可收取多个不同项目。</p>
+        </template>
+        <el-form-item v-else-if="pricing" label="适用账期">
+          {{ pricing.startMonth }} 至 {{ pricing.endMonth || '长期' }}
+        </el-form-item>
       </el-form>
-      <template v-else>
-        <p>{{quoted.cycle}} · {{quoted.item}} · {{quoted.byArea?'每平方米':'每户'}} ¥{{fenToYuan(quoted.amount)}}</p>
-        <el-table :data="preview" max-height="300">
-          <el-table-column prop="room" label="房屋"/>
-          <el-table-column label="应缴金额"><template #default="{row}">¥{{fenToYuan(row.amount)}}</template></el-table-column>
-        </el-table>
-        <p>跳过已出账房屋。新增 {{preview.length}} 笔，合计 ¥{{fenToYuan(preview.reduce((s,r)=>s+r.amount,0))}}</p>
-      </template>
+      <div v-else-if="quoted" class="flex flex-col gap-4">
+        <div class="flex items-center gap-2">
+          <span class="break-all text-base font-semibold text-gray-900">{{ quoted.item }}</span>
+          <el-tag class="shrink-0" size="small" :type="manual ? 'warning' : 'success'">{{ manual ? '临时收费' : '按收费标准' }}</el-tag>
+        </div>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm text-gray-500">
+          <dt>目标账期</dt><dd class="text-gray-900">{{ quoted.cycle }}</dd>
+          <dt>出账范围</dt><dd class="text-gray-900">{{ rangeLabel }} · 共 {{ preview.households }} 户</dd>
+          <dt>计费方式</dt><dd class="text-gray-900">{{ quoted.byArea ? '按建筑面积' : '按户固定' }} · {{ fenToYuan(quoted.amount) }} 元/{{ quoted.byArea ? '㎡' : '户' }}</dd>
+        </dl>
+        <div class="flex flex-wrap justify-between gap-3 rounded-lg bg-[#eff9f4] px-5 py-4 text-sm text-[#34604f]">
+          <div>本次新增<div class="mt-1 text-xl font-semibold text-[#087653]">{{ preview.added }} 户</div></div>
+          <div class="text-right">本次应收<div class="mt-1 text-xl font-semibold text-[#087653]">¥{{ fenToYuan(preview.total) }}</div></div>
+        </div>
+        <p v-if="!preview.households" class="text-sm text-gray-500">当前范围内暂无房屋，请修改出账范围。</p>
+        <p v-else-if="preview.existing" class="text-sm leading-6 text-amber-700">
+          {{ preview.existing }} 户在该账期已有「{{ quoted.item }}」账单，不重复收费。{{ preview.added ? '本次仅向其余房屋出账。' : '本次无新增账单。' }}
+        </p>
+      </div>
       <template #footer>
-        <el-button @click="genVisible = false">取消</el-button>
-        <el-button v-if="preview.length" type="primary" :loading="saving" @click="issue">确认出账</el-button>
-        <el-button v-else type="primary" :loading="saving" @click="confirmGenerate">出账预览</el-button>
+        <el-button :disabled="saving" @click="genVisible = false">取消</el-button>
+        <el-button v-if="preview" :disabled="saving" @click="preview = undefined">返回修改</el-button>
+        <el-button v-if="preview" type="primary" :loading="saving" :disabled="!preview.added" @click="issue">确认出账</el-button>
+        <el-button v-else type="primary" :loading="saving" :disabled="loadingHomes" @click="confirmGenerate">出账预览</el-button>
       </template>
     </el-dialog>
   </div>

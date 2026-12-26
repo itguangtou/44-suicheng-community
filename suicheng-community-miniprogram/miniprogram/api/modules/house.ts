@@ -41,7 +41,6 @@ export interface HouseMemberVo {
   validUntil?: string
   rejectReason?: string
   auditRemark?: string
-  authPerms?: string
   auditorName?: string
   auditTime?: string
   createdAt?: string
@@ -83,7 +82,6 @@ export interface HouseVerifyApplyPayload {
   certInfo?: string
   certUrls?: string
   isMain?: boolean
-  authPerms?: string
   building?: string
   unit?: string
   roomNo?: string
@@ -160,15 +158,6 @@ export const houseApi = {
 
   setMainHouse(memberId: number | string) {
     return request<void>({ url: `/house-member/main/${memberId}`, method: 'PUT', showLoading: true })
-  },
-
-  updateFamilyPerms(memberId: number | string, authPerms: string) {
-    return request<void>({
-      url: `/house-member/perms/${memberId}`,
-      method: 'PUT',
-      data: { authPerms },
-      showLoading: true,
-    })
   },
 
   pageVerify(params: Record<string, unknown>) {

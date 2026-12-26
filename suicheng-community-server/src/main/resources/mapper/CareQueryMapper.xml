@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itguangtou.mapper.CareQueryMapper">
+    <sql id="validGrant">
+        and ((g.scope_name='contact' and exists(select 1 from tb_user u where u.id=g.delegate_id and u.phone=p.emergency_phone and u.status=1 and u.deleted=0))
+        or (g.scope_name&lt;>'contact' and exists(select 1 from tb_house_member m where m.house_id=p.house_id and m.user_id=g.delegate_id
+        and (g.scope_name&lt;>'booking_pay' or m.relation in (2,3,5))
+        and m.community_id=p.community_id and m.auth_status=2 and m.deleted=0 and (m.valid_until is null or m.valid_until>=current_date))))
+    </sql>
+
+    <select id="memberIds" resultType="Long">
+        select m.id from tb_house_member m join tb_house h on h.id=m.house_id and h.deleted=0 and h.community_id=m.community_id
+        where m.house_id=#{house} and m.community_id=#{community} and m.user_id=#{user} and m.deleted=0 and m.auth_status=2
+        <if test="familyOnly">and m.relation in (2,3,5)</if>
+        and (m.valid_until is null or m.valid_until>=current_date)
+    </select>
+
+    <select id="profiles" resultType="com.itguangtou.mapper.CareQueryMapper$ProfilesRow">
+        select p.*,h.full_room from tb_care_profile p join tb_house h on h.id=p.house_id and h.deleted=0
+        where p.community_id=#{community}
+        <if test="actor != null">and (p.user_id=#{actor} or exists(select 1 from tb_care_grant g where g.profile_id=p.id and g.delegate_id=#{actor} and g.enabled=1 <include refid="com.itguangtou.mapper.CareQueryMapper.validGrant"/>))</if>
+        order by p.id
+    </select>
+
+    <select id="allowedProfiles" resultType="Long">
+        select g.profile_id from tb_care_grant g join tb_care_profile p on p.id=g.profile_id where g.profile_id=#{profile} and g.delegate_id=#{actor} and g.scope_name=#{scope} and g.enabled=1 <include refid="com.itguangtou.mapper.CareQueryMapper.validGrant"/>
+    </select>
+
+    <select id="alerts" resultType="com.itguangtou.mapper.CareQueryMapper$AlertsRow">
+        select a.*,p.name,h.full_room from tb_care_alert a join tb_care_profile p on p.id=a.profile_id
+        join tb_house h on h.id=p.house_id where p.community_id=#{community} and
+        (a.kind&lt;>'health' or (p.share_health=1 and p.collect_health=1)) order by a.id desc
+    </select>
+
+    <update id="resolveAlert">
+        update tb_care_alert set resolution=#{resolution},handled_at=current_timestamp where id=#{id} and handled_at is null and
+        profile_id in (select id from tb_care_profile where community_id=#{community} and (tb_care_alert.kind&lt;>'health' or (share_health=1 and collect_health=1)))
+    </update>
+</mapper>

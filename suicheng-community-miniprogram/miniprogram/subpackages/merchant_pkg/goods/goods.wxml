@@ -21,7 +21,7 @@
   <!-- 3. 商品列表 -->
   <view class="card g-card" wx:for="{{list}}" wx:key="id">
     <view class="g-thumb {{item.status === 'off' ? 'off' : ''}}">
-      <image class="g-img" src="{{item.cover}}" mode="aspectFill" />
+      <image class="media-cover g-img" src="{{item.cover}}" mode="aspectFill" />
     </view>
     <view class="flex1 min-w-0">
       <view class="g-name ellipsis">{{item.name}}</view>

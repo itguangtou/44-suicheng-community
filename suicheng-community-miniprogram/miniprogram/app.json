@@ -26,8 +26,13 @@
         "house/house",
         "address/address",
         "repair/repair",
+        "repairRecords/repairRecords",
+        "personalRecords/personalRecords",
         "charging/charging",
-        "coupons/coupons"
+        "coupons/coupons",
+        "couponCenter/couponCenter",
+        "agreements/agreements",
+        "about/about"
       ]
     },
     {
@@ -92,6 +97,7 @@
     "t-icon": "tdesign-miniprogram/icon/icon",
     "app-navbar": "/components/ui/app-navbar/app-navbar",
     "empty-state": "/components/ui/empty-state/empty-state",
+    "identity-sheet": "/components/ui/identity-sheet/identity-sheet",
     "role-tabbar": "/components/ui/role-tabbar/role-tabbar"
   },
   "window": {

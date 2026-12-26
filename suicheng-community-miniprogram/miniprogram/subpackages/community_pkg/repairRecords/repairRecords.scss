@@ -1,0 +1,39 @@
+@import '../../../assets/styles/personal.scss';
+@import '../../../assets/styles/account-page.scss';
+
+.tabs { display: flex; background: #fff; }
+.tab {
+  flex: 1;
+  position: relative;
+  padding: 22rpx 0;
+  text-align: center;
+  font-size: 27rpx;
+  color: #596779;
+}
+.selected {
+  color: #1677ff;
+  font-weight: 600;
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: calc(50% - 22rpx);
+    width: 44rpx;
+    height: 5rpx;
+    border-radius: 4rpx;
+    background: #1677ff;
+  }
+}
+.pressed { opacity: .72; }
+.status { flex-shrink: 0; color: #126ad9; font-size: 25rpx; }
+.pending { color: #b96008; }
+.completed { color: #138164; }
+.description { margin-top: 18rpx; font-size: 27rpx; word-break: break-all; }
+.location, .footer { color: #718096; font-size: 24rpx; }
+.location { margin-top: 12rpx; gap: 6rpx; }
+.footer {
+  margin-top: 22rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid #edf0f5;
+  .row { color: #42536b; }
+}

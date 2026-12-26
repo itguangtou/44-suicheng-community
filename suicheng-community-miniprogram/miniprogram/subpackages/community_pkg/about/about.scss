@@ -1,0 +1,31 @@
+@import '../../../assets/styles/variables.scss';
+
+.brand { padding: 56rpx 0 24rpx; text-align: center; }
+.brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20rpx;
+  width: 122rpx;
+  height: 122rpx;
+  background: $owner-gradient;
+  border-radius: 32rpx;
+}
+.brand-name { font-size: 38rpx; font-weight: 600; }
+.version { font-size: 25rpx; margin-top: 8rpx; color: $text-secondary; }
+.section-heading { font-size: 30rpx; font-weight: 600; }
+.intro { margin-top: 18rpx; font-size: 28rpx; line-height: 1.8; color: $text-secondary; }
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 26rpx;
+  padding: 26rpx 0;
+  font-size: 28rpx;
+  border-bottom: 1rpx solid $border-light;
+  &:last-child { padding-bottom: 4rpx; border-bottom: 0; }
+}
+.info-row > text:first-child { flex-shrink: 0; color: $text-secondary; }
+.value { text-align: right; }
+.hotline { display: flex; align-items: center; gap: 10rpx; }
+.hotline, .retry { color: $owner-primary; }
+.pressed { opacity: .55; }

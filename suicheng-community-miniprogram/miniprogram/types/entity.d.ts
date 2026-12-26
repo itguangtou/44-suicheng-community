@@ -87,8 +87,8 @@ export interface NoticeItem {
   type: string
   top: boolean
   time: string
-  read: number
-  total: number
+  read?: number
+  total?: number
   content: string
 }
 
@@ -252,7 +252,7 @@ export interface CouponItem {
   used: number
   validDays: number
   perUser: number
-  status: 'draft' | 'pending' | 'on' | 'paused' | 'rejected' | 'ended'
+  status: 'draft' | 'pending' | 'on' | 'public' | 'paused' | 'rejected' | 'ended'
   targetType: 'all' | 'building' | 'tag' | 'custom'
   targetValue?: string
   targetText: string

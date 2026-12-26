@@ -19,7 +19,7 @@ class RepairServiceTests {
         db.execute("create table tb_house_member(house_id bigint,community_id bigint,user_id bigint,auth_status int,deleted int,valid_until date)");
         db.execute("insert into tb_house_member values(1,1,10,2,0,null)");
         db.execute(Files.readString(Path.of("../doc/sql/05_repair.sql")));
-        var s = new RepairService(db);
+        var s = MapperFixture.service(db, RepairService.class);
         var f = new Form(1L,"indoor","水电","漏水","下午",List.of());
         assertThrows(BusinessException.class, () -> s.submit(9,f));
         s.submit(10,f);

@@ -1,0 +1,30 @@
+<app-navbar title="领券中心" back="{{true}}" theme="light" fallbackUrl="/pages/profile/profile" />
+<view class="center bottom-safe">
+  <view class="between center-head">
+    <text>社区优惠</text>
+    <view class="row wallet" bindtap="goWallet">我的优惠券<t-icon name="chevron-right" size="28rpx" /></view>
+  </view>
+  <view wx:if="{{failed}}" class="blank wallet" bindtap="load">加载失败，点击重试</view>
+  <view wx:elif="{{loading && !rows.length}}" class="blank">加载中…</view>
+  <view wx:elif="{{!rows.length}}" class="blank">
+    <image class="empty-icon" src="/assets/icons/profile_coupon.png" mode="aspectFit" />
+    <view class="cp-name">{{eligible ? '暂无可领取的优惠券' : '请先认证房屋'}}</view>
+    <view class="cp-note">{{eligible ? '物业开放领取后，优惠券会显示在这里' : '认证后即可领取本小区的优惠券'}}</view>
+    <view wx:if="{{!eligible}}" class="btn-mini btn-primary" bindtap="goHouse">去认证</view>
+  </view>
+  <view class="cp-card {{item.state !== 'available' ? 'used' : ''}}" wx:for="{{rows}}" wx:key="id">
+    <view class="cp-left tabular">
+      <view class="cp-amt {{item.amountText.length > 5 ? 'compact' : ''}}"><text class="cp-sym">¥</text>{{item.amountText}}</view>
+      <view class="cp-cond">{{item.condition}}</view>
+    </view>
+    <view class="cp-right">
+      <view class="cp-name">{{item.name}}</view>
+      <view class="cp-type">{{item.typeText}} · 领取后 {{item.validDays}} 天有效</view>
+      <view wx:if="{{item.note}}" class="cp-note">{{item.note}}</view>
+      <view class="cp-foot">
+        <text class="cp-expire">已领 {{item.received}} / {{item.perUser}} 张</text>
+        <button class="claim" disabled="{{item.state !== 'available' || loading || !!claiming}}" loading="{{claiming === item.id}}" data-index="{{index}}" bindtap="claim">{{item.action}}</button>
+      </view>
+    </view>
+  </view>
+</view>

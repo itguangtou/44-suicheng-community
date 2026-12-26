@@ -1,3 +1,5 @@
 @import '../../../assets/styles/personal.scss';
 .bars { display:flex; align-items:flex-end; justify-content:space-around; font-size:22rpx; }
 .bars > view > view { width:30rpx; background:#288568; margin:8rpx auto; border-radius:8rpx 8rpx 0 0; }
+
+@import '../../../assets/styles/account-page.scss';

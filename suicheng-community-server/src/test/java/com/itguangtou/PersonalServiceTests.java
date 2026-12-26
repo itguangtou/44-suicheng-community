@@ -23,10 +23,10 @@ class PersonalServiceTests {
         tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
         var db = new JdbcTemplate(ds);
         db.execute("DROP ALL OBJECTS");
-        db.execute("CREATE TABLE tb_user(id BIGINT PRIMARY KEY)");
-        db.execute("INSERT INTO tb_user VALUES (1),(2)");
+        db.execute("CREATE TABLE tb_user(id BIGINT PRIMARY KEY,deleted int default 0)");
+        db.execute("INSERT INTO tb_user(id) values (1),(2)");
         db.execute(Files.readString(Path.of("../doc/sql/03_personal.sql")));
-        service = new PersonalService(db);
+        service = MapperFixture.service(db, PersonalService.class);
     }
 
     @Test void addressIsolationAndDefault() {

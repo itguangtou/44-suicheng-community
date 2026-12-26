@@ -53,11 +53,6 @@ public class HouseMemberDto {
      */
     private Boolean isMain;
 
-    /**
-     * 家属授权权限标识（如 order_pay,health_view,confirm_service,alert_notify）
-     */
-    private String authPerms;
-
     // --- 以下为审核与分页查询特例参数 ---
 
     /**

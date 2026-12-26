@@ -28,6 +28,7 @@ const COUPON_STATUS: Record<CouponItem['status'], string> = {
   draft: '草稿',
   pending: '待审核',
   on: '发放中',
+  public: '开放自领',
   paused: '已暂停',
   rejected: '已驳回',
   ended: '已结束',
@@ -43,6 +44,7 @@ interface CouponView extends CouponItem {
   canReview: boolean
   canSubmit: boolean
   canGrant: boolean
+  active: boolean
 }
 
 interface PromoView extends PromoItem {
@@ -160,7 +162,8 @@ Page({
         statusText: COUPON_STATUS[c.status] || c.status,
         canReview: c.status === 'pending' && perm.canApprove,
         canSubmit: (c.status === 'draft' || c.status === 'rejected') && perm.canCreate,
-        canGrant: c.status === 'on' && left > 0 && perm.canGrant,
+        active: c.status === 'on' || c.status === 'public',
+        canGrant: (c.status === 'on' || c.status === 'public') && left > 0 && perm.canGrant,
       }
     })
 
@@ -221,7 +224,7 @@ Page({
     const c = this.data.coupons.find((x) => x.id === id)
     if (!c) return
     if (!c.canGrant) {
-      wx.showToast({ title: c.status === 'on' ? '当前库存或权限不足' : `当前状态：${c.statusText}`, icon: 'none' })
+      wx.showToast({ title: c.active ? '当前库存或权限不足' : `当前状态：${c.statusText}`, icon: 'none' })
       return
     }
     this.setData(
@@ -425,6 +428,17 @@ Page({
   },
   submitCoupon(e: WechatMiniprogram.BaseEvent) { this.change(e.currentTarget.dataset.id, 'submit') },
   removeCoupon(e: WechatMiniprogram.BaseEvent) { this.change(e.currentTarget.dataset.id, 'delete') },
+  async togglePublic(e: WechatMiniprogram.BaseEvent) {
+    const voucher = this.data.coupons.find(c => c.id === e.currentTarget.dataset.id)
+    if (!voucher || !voucher.active || !this.data.perm.canApprove) return
+    const publish = voucher.status === 'on'
+    const result = await wx.showModal({
+      title: publish ? '开放住户自领？' : '停止住户自领？',
+      content: publish ? '本小区所有已认证住户均可领取该券，与定向发放共用库存、个人限额和月度预算。' : '该券将从领券中心下架，已领取的券仍然有效。',
+      confirmText: publish ? '开放自领' : '停止自领',
+    })
+    if (result.confirm) await this.change(voucher.id, publish ? 'publish' : 'unpublish')
+  },
   toggleCoupon(e: WechatMiniprogram.BaseEvent) { this.change(e.currentTarget.dataset.id, 'toggle') },
 
   openReview(e: WechatMiniprogram.BaseEvent) {

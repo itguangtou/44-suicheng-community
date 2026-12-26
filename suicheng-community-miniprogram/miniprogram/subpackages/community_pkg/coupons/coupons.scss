@@ -4,31 +4,6 @@
   min-height: 100vh;
 }
 
-.cp-hero {
-  padding: 28rpx 32rpx 34rpx;
-  background: $owner-gradient;
-  color: #ffffff;
-  text-align: center;
-}
-
-.cp-hero-num {
-  font-size: 60rpx;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.cp-hero-label {
-  margin-top: 8rpx;
-  font-size: 26rpx;
-  font-weight: 500;
-}
-
-.cp-hero-sub {
-  margin-top: 8rpx;
-  font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.82);
-}
-
 .cp-tabs {
   display: flex;
   background: #ffffff;
@@ -64,9 +39,9 @@
 .cp-card {
   margin: 20rpx 24rpx 0;
   display: flex;
-  border-radius: $radius-lg;
+  border-radius: 24rpx;
   background: #ffffff;
-  border: 1rpx solid $border;
+  border: 0;
   overflow: hidden;
 
   &.used,
@@ -74,7 +49,8 @@
     opacity: 0.65;
 
     .cp-left {
-      background: #9ca3af;
+      background: #eef0f4;
+      color: #737d8a;
     }
   }
 }
@@ -82,8 +58,9 @@
 .cp-left {
   width: 196rpx;
   padding: 28rpx 16rpx;
-  background: $owner-gradient;
-  color: #ffffff;
+  background: #eaf4ff;
+  color: $owner;
+  border-right: 2rpx dashed #c4dbf5;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -105,7 +82,7 @@
 .cp-cond {
   margin-top: 8rpx;
   font-size: 21rpx;
-  color: rgba(255, 255, 255, 0.88);
+  color: inherit;
 }
 
 .cp-right {

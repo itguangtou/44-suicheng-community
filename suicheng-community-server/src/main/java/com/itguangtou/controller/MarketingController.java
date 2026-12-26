@@ -7,10 +7,9 @@ import com.itguangtou.handler.Result;
 import com.itguangtou.interceptor.RequireLogin;
 import com.itguangtou.interceptor.RequireSysPerm;
 import com.itguangtou.service.MarketingService;
+import com.itguangtou.service.MarketingStaffService;
 import com.itguangtou.service.MarketingService.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import static com.itguangtou.utils.UserContext.*;
@@ -22,7 +21,7 @@ import static com.itguangtou.constant.SecurityConstants.USER_TYPE_MP;
 @RequireLogin
 public class MarketingController {
     private final MarketingService service;
-    private final JdbcTemplate db;
+    private final MarketingStaffService staffService;
 
     private Staff staff() {
         var u=require();
@@ -30,7 +29,7 @@ public class MarketingController {
         String role=u.getRole();
         if (USER_TYPE_MP.equals(u.getUserType())) {
             if (!MpRoleEnum.PROPERTY.getValue().equals(role)) throw new BusinessException(ResultCodeEnum.FORBIDDEN);
-            role=service.role(u.getCommunityId(),u.getUserId());
+            role=staffService.role(u.getCommunityId(),u.getUserId());
         }
         if (!List.of("manager","operator","service").contains(role)) throw new BusinessException(ResultCodeEnum.FORBIDDEN);
         return new Staff(u.getCommunityId(),u.getUserId(),u.getDisplayName(),role);
@@ -41,20 +40,24 @@ public class MarketingController {
 
     @PutMapping("/staff")
     @RequireSysPerm("sys")
-    @Transactional
     public Result<Void> assign(@RequestBody Assignment a) {
-        Staff s=staff();
-        s.manager();
-        if (!List.of("manager","operator","service").contains(a.role) ||
-            db.queryForList("select id from tb_user where id=? and community_id=? and role=3 and deleted=0 for update",
-                a.userId,s.community()).isEmpty()) throw new BusinessException("请指定本小区的物业人员");
-        db.update("delete from tb_marketing_staff where community_id=? and user_id=?",s.community(),a.userId);
-        db.update("insert into tb_marketing_staff values(?,?,?)",s.community(),a.userId,a.role);
+        staffService.assign(staff(), a.userId(), a.role());
         return Result.ok();
     }
 
     @GetMapping("/wallet")
     public Result<List<Wallet>> wallet() { return Result.ok(service.wallet(currentCommunityId(),requireMpUserId())); }
+
+    @GetMapping("/center")
+    public Result<Center> center() {
+        return Result.ok(service.center(currentCommunityId(),requireMpUserId()));
+    }
+
+    @PostMapping("/vouchers/{id}/claim")
+    public Result<Void> claim(@PathVariable long id,@RequestParam int received) {
+        service.claim(currentCommunityId(),requireMpUserId(),id,received);
+        return Result.ok();
+    }
 
     @GetMapping("/dashboard")
     public Result<Dashboard> dashboard() { return Result.ok(service.dashboard(staff())); }

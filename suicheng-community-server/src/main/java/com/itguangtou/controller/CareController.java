@@ -4,6 +4,7 @@ import com.itguangtou.enums.MpRoleEnum;
 import com.itguangtou.enums.ResultCodeEnum;
 import com.itguangtou.exception.BusinessException;
 import com.itguangtou.handler.Result;
+import com.itguangtou.handler.PageResult;
 import com.itguangtou.interceptor.RequireLogin;
 import com.itguangtou.interceptor.RequireSysPerm;
 import com.itguangtou.service.CareService;
@@ -61,7 +62,28 @@ public class CareController {
     }
 
     @GetMapping("/items")
-    public Result<List<Item>> items() { return Result.ok(visits.items(currentCommunityId())); }
+    public Result<List<Item>> items(@RequestParam(required=false) String serviceType) {
+        return Result.ok(visits.items(currentCommunityId()).stream()
+            .filter(i->serviceType==null || serviceType.equals(i.serviceType())).toList());
+    }
+
+    @GetMapping("/items/page") @RequireSysPerm("elder")
+    public Result<PageResult<Item>> itemPage(@ModelAttribute ItemFilter filter,
+            @RequestParam(defaultValue="1") int current, @RequestParam(defaultValue="10") int size) {
+        return Result.ok(visits.itemPage(staff(),filter,current,size));
+    }
+
+    @PutMapping("/items/{id}/enabled") @RequireSysPerm("elder")
+    public Result<Void> setEnabled(@PathVariable long id, @RequestParam boolean enabled) {
+        visits.setEnabled(staff(),id,enabled);
+        return Result.ok();
+    }
+
+    @GetMapping("/workers/page") @RequireSysPerm("elder")
+    public Result<PageResult<Worker>> workerPage(@ModelAttribute WorkerFilter filter,
+            @RequestParam(defaultValue="1") int current, @RequestParam(defaultValue="10") int size) {
+        return Result.ok(visits.workerPage(staff(),filter,current,size));
+    }
 
     @PostMapping("/items") @RequireSysPerm("elder")
     public Result<Void> save(@RequestBody Item item) {
@@ -79,7 +101,25 @@ public class CareController {
     }
 
     @GetMapping("/visits")
-    public Result<List<Visit>> list() { return Result.ok(visits.list(currentCommunityId(),requireMpUserId())); }
+    public Result<List<Visit>> list(@RequestParam(required=false) String serviceType,@RequestParam(required=false) String state) {
+        return filtered(visits.list(currentCommunityId(),requireMpUserId()),serviceType,state);
+    }
+
+    private Result<List<Visit>> filtered(List<Visit> rows,String type,String state) {
+        return Result.ok(rows.stream().filter(v->type==null || type.equals(v.serviceType()))
+            .filter(v->state==null || state.equals(v.state())).toList());
+    }
+
+    @GetMapping("/visits/{id}")
+    public Result<Visit> detail(@PathVariable String id) {
+        return Result.ok(visits.detail(currentCommunityId(),requireMpUserId(),id));
+    }
+
+    @GetMapping("/booking-options")
+    public Result<Options> bookingOptions(@RequestParam long itemId, @RequestParam java.time.LocalDate date,
+                                          @RequestParam(required=false) Long profileId) {
+        return Result.ok(visits.options(currentCommunityId(),requireMpUserId(),itemId,date,profileId));
+    }
 
     @PostMapping("/visits")
     public Result<String> book(@RequestBody Booking booking) {
@@ -93,7 +133,9 @@ public class CareController {
     }
 
     @GetMapping("/desk")
-    public Result<List<Visit>> desk() { return Result.ok(visits.list(staff(),null)); }
+    public Result<List<Visit>> desk(@RequestParam(required=false) String serviceType,@RequestParam(required=false) String state) {
+        return filtered(visits.list(staff(),null),serviceType,state);
+    }
 
     @PutMapping("/desk/{id}")
     public Result<Void> handle(@PathVariable String id,@RequestBody Command command) {

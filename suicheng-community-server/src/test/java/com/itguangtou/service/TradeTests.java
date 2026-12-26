@@ -1,5 +1,7 @@
 package com.itguangtou.service;
 
+import com.itguangtou.MapperFixture;
+
 import com.itguangtou.exception.BusinessException;
 import com.itguangtou.service.TradeService.*;
 import org.junit.jupiter.api.*;
@@ -14,7 +16,7 @@ class TradeTests {
     private JdbcTemplate db;
     private final Instant start = Instant.parse("2026-01-01T00:00:00Z");
     private TradeService at(long seconds) {
-        return new TradeService(db, Clock.fixed(start.plusSeconds(seconds),ZoneOffset.UTC));
+        return MapperFixture.service(db, TradeService.class, Clock.fixed(start.plusSeconds(seconds),ZoneOffset.UTC));
     }
     private Checkout cart() {
         return new Checkout("request-1",List.of(new Pick(1,1),new Pick(2,2)),"delivery","甲","13800000000","一栋","",350,null);
@@ -22,19 +24,20 @@ class TradeTests {
     @BeforeEach void init() throws Exception {
         db=new JdbcTemplate(new DriverManagerDataSource("jdbc:h2:mem:trade;MODE=MySQL;DB_CLOSE_DELAY=-1"));
         db.execute("drop all objects");
-        db.execute("create table tb_user(id bigint primary key)");
-        db.execute("insert into tb_user values(1),(2),(3)");
+        db.execute("create table tb_user(id bigint primary key,deleted int default 0)");
+        db.execute("insert into tb_user(id) values(1),(2),(3)");
         for (String sql: List.of("03_personal","06_catalog","07_trade","08_operations","09_marketing"))
             db.execute(Files.readString(Path.of("../doc/sql/"+sql+".sql")));
-        var merchants=new PersonalService(db);
-        var catalog=new CatalogService(db);
+        var merchants=MapperFixture.service(db, PersonalService.class);
+        var catalog=MapperFixture.service(db, CatalogService.class);
         for (int i=1;i<=2;i++) {
             merchants.submit(1,i,new PersonalService.Application(null,"商店"+i,"甲","13800000000","一栋",
                 "/api/uploads/20261211/"+"a".repeat(32)+".png",true,null,null));
             merchants.review(1,9,i,true,"");
-            catalog.save(1,i,new CatalogService.Product(null,null,null,"商品","日用百货","",100,"盒","盒",2,0,"/assets/images/goods_ribs.jpg",null,null));
+            catalog.save(1,i,new CatalogService.Product(null,null,null,"商品","日用百货","",100,"盒","盒",2,0,i==1 ? "/assets/images/goods_ribs.jpg" : "/api/uploads/goods/goods_ribs.jpg",null,null));
             assertEquals(i-1,catalog.products(1,null,true).size());
             catalog.review(1,9,i,true,"");
+            assertEquals("/api/uploads/goods/goods_ribs.jpg", catalog.products(1,(long)i,true).get(0).cover());
         }
         at(0).configure(1,new Rule("1",50));
     }
@@ -101,7 +104,7 @@ class TradeTests {
         assertEquals("refunding",s.list(2,1L).get(0).state());
         at(86401).expire();
         assertEquals("arbitrating",s.list(2,1L).get(0).state());
-        var ops=new OperationsService(db);
+        var ops=MapperFixture.service(db, OperationsService.class);
         var entry=ops.ledger(1,2L).get(0);
         ops.arbitrate(1,9,entry.id(),new OperationsService.Decision(false,"已核实"));
         assertEquals("delivered",s.list(2,1L).get(0).state());

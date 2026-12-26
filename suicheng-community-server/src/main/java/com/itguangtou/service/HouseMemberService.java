@@ -58,9 +58,4 @@ public interface HouseMemberService extends IService<HouseMember> {
      * 查询某条房屋认证申请的完整审核流程流水
      */
     List<HouseAuditLogVo> listAuditLogs(Long memberId);
-
-    /**
-     * 调整或撤回家属授权权限
-     */
-    void updatePerms(Long operatorId, boolean isPcAdmin, Long memberId, HouseMemberDto dto);
 }

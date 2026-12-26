@@ -1,0 +1,26 @@
+<app-navbar title="报修记录" back="{{true}}" theme="light" fallbackUrl="/pages/profile/profile" />
+<view class="tabs">
+  <view wx:for="{{tabs}}" wx:key="*this" class="tab {{active === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="switchTab">{{item}}</view>
+</view>
+<view class="personal account-page">
+  <view wx:if="{{failed}}" class="empty link" bindtap="load">加载失败，点击重试</view>
+  <view wx:elif="{{!rows.length}}" class="empty">
+    <image wx:if="{{!loading}}" class="empty-icon" src="/assets/icons/profile_repair.png" />
+    {{loading ? '加载中…' : (active === 0 ? '暂无报修记录' : '暂无' + tabs[active] + '的报修记录')}}
+  </view>
+  <view wx:for="{{rows}}" wx:key="id" class="card" hover-class="pressed" data-id="{{item.id}}" bindtap="openTicket">
+    <view class="between">
+      <view class="heading ellipsis">{{item.type}}</view>
+      <text class="status {{item.status}}">{{item.statusText}}</text>
+    </view>
+    <view class="description ellipsis2">{{item.desc}}</view>
+    <view class="location row">
+      <t-icon name="location" size="26rpx" />
+      <text class="ellipsis">{{item.areaText}} · {{item.room}}</text>
+    </view>
+    <view class="between footer">
+      <text class="tabular">{{item.createTime}}</text>
+      <view class="row">查看详情<t-icon name="chevron-right" size="26rpx" /></view>
+    </view>
+  </view>
+</view>

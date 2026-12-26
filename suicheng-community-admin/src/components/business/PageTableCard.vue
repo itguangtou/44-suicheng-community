@@ -8,6 +8,7 @@ withDefaults(
     subtitle?: string
     total?: number
     page?: number
+    pageSizes?: number[]
     pageSize?: number
     showPagination?: boolean
   }>(),
@@ -17,6 +18,7 @@ withDefaults(
     total: 0,
     page: 1,
     pageSize: 8,
+    pageSizes: () => [8, 12, 20, 50],
     showPagination: true,
   },
 )
@@ -72,7 +74,7 @@ function onSizeChange(val: number) {
         <el-pagination
           :current-page="page"
           :page-size="pageSize"
-          :page-sizes="[8, 12, 20, 50]"
+          :page-sizes="pageSizes"
           :total="total"
           background
           layout="total, sizes, prev, pager, next, jumper"

@@ -24,6 +24,7 @@ const GROUP_META: Array<{ group: string; icon: string }> = [
   { group: '工程服务', icon: 'wrench' },
   { group: '内容运营', icon: 'megaphone' },
   { group: '社区商城', icon: 'store' },
+  { group: '服务管理', icon: 'clipboard' },
   { group: '居家养老', icon: 'elder' },
   { group: '数据与系统', icon: 'settings' },
 ]

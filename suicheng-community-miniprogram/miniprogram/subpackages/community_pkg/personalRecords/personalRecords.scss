@@ -1,0 +1,18 @@
+@import '../../../assets/styles/personal.scss';
+@import '../../../assets/styles/account-page.scss';
+
+.caption { margin: 26rpx 32rpx 0; color: #65758a; font-size: 26rpx; }
+.empty-title { color: #263449; font-size: 30rpx; font-weight: 600; }
+.card { gap: 20rpx; }
+.cover, .symbol { width: 88rpx; height: 88rpx; border-radius: 18rpx; }
+.symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #eaf3ff;
+  color: #1677ff;
+}
+.detail { margin-top: 10rpx; color: #596779; font-size: 26rpx; }
+.date { margin-top: 8rpx; color: #758399; font-size: 23rpx; }
+.pressed { opacity: .7; }

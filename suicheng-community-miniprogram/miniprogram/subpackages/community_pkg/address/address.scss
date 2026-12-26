@@ -1,1 +1,75 @@
 @import '../../../assets/styles/personal.scss';
+@import '../../../assets/styles/account-page.scss';
+
+.address-page { padding-bottom: calc(148rpx + env(safe-area-inset-bottom)); }
+page { background: #fff; }
+.form { background: #f5f6f8; min-height: 100vh; }
+.personal.address-page.book { padding-top: 0; }
+.tool {
+  padding: 0 18rpx;
+  height: 44px;
+  line-height: 44px;
+  font-size: 28rpx;
+  color: #252e3b;
+}
+.add { color: #126ef2; font-weight: 500; }
+.entry {
+  margin: 0 32rpx;
+  padding: 32rpx 0;
+  gap: 20rpx;
+  border-bottom: 1rpx solid #edf0f4;
+}
+.detail { font-size: 31rpx; font-weight: 600; line-height: 1.45; word-break: break-all; }
+.contact { margin-top: 14rpx; gap: 10rpx 14rpx; flex-wrap: wrap; font-size: 27rpx; word-break: break-all; }
+.flag { padding: 1rpx 10rpx; border-radius: 6rpx; color: #536783; background: #f1f4f8; font-size: 22rpx; }
+.default { background: #eaf3ff; color: #126ad9; }
+.edit { display: flex; padding: 22rpx; margin: -12rpx -22rpx -12rpx 0; }
+.pressed { opacity: .65; }
+.end { color: #8a95a4; font-size: 24rpx; text-align: center; padding: 28rpx; }
+.check {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 40rpx;
+  height: 40rpx;
+  border: 2rpx solid #bcc5d0;
+  border-radius: 50%;
+}
+.checked { background: #1677ff; border-color: #1677ff; }
+.address-dock.batch { justify-content: space-between; padding: 14rpx 32rpx calc(14rpx + env(safe-area-inset-bottom)); border-top: 1rpx solid #edf0f4; }
+.all { gap: 16rpx; padding-right: 32rpx; }
+.batch button.delete {
+  width: auto;
+  margin: 0;
+  padding: 0 34rpx;
+  border-radius: 40rpx;
+  background: #e73b42;
+  color: white;
+  font-size: 27rpx;
+  font-weight: 500;
+  line-height: 72rpx;
+  &::after { border: none; }
+  &[disabled] { opacity: .45; }
+}
+.field-name { width: 116rpx; }
+.detail-head { margin-top: 8rpx; }
+.detail-head .link { font-size: 24rpx; gap: 6rpx; }
+.home-option { padding: 16rpx; background: #f2f7ff; margin-bottom: 8rpx; }
+.detail-input { width: 100%; height: 126rpx; padding: 12rpx 0; font-size: 28rpx; }
+.default-switch { transform: scale(.8); transform-origin: right center; }
+.address-dock {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  gap: 20rpx;
+  padding: 18rpx 24rpx calc(20rpx + env(safe-area-inset-bottom));
+  background: #fff;
+  box-shadow: 0 -4rpx 24rpx rgba(31,52,86,.035);
+}
+.address-dock button.primary, .address-dock button.cancel { margin: 0; }
+.address-dock button.cancel { background: #f2f4f8; color: #38465a; }

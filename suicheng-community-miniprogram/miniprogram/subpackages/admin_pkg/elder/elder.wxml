@@ -1,10 +1,10 @@
 <app-navbar title="上门与养老调度" back="{{true}}" theme="admin" fallbackUrl="/subpackages/admin_pkg/home/home" />
 <view class="personal">
-  <view class="card between"><text class="heading">服务与求助</text><text class="link" bindtap="toggle">{{history?'只看待办':'全部记录'}}</text><text class="link" bindtap="onShow">刷新</text></view>
+  <view class="card between"><picker range="{{groups}}" value="{{group}}" bindchange="selectGroup"><text class="heading">{{groups[group]}} ▾</text></picker><text class="link" bindtap="toggle">{{history?'只看待办':'全部记录'}}</text><text class="link" bindtap="onShow">刷新</text></view>
   <view wx:if="{{failed || busy}}" class="card empty">{{failed?'加载失败，请刷新':'加载中…'}}</view>
   <view wx:elif="{{!rows.length && !alerts.length}}" class="card empty">暂无记录</view>
   <block wx:for="{{alerts}}" wx:key="id">
-    <view wx:if="{{history || !item.resolution}}" class="card">
+    <view class="card">
       <view class="danger">{{item.note}}</view>
       <view class="hint">{{item.name}} · {{item.room}} · {{item.time}}</view>
       <view wx:if="{{item.resolution}}">{{item.resolution}}</view>
@@ -12,9 +12,9 @@
     </view>
   </block>
   <block wx:for="{{rows}}" wx:key="id">
-    <view wx:if="{{history || item.state==='pending' || item.state==='assigned' || item.state==='serving' || item.state==='delivered' || item.complaint}}" class="card">
-      <view class="between"><text class="heading">{{item.name}}</text><text class="badge">{{item.label}}</text></view>
-      <view>{{item.person || '上门服务'}} · {{item.room}}</view>
+    <view class="card">
+      <view class="between"><text class="heading">{{item.name}}</text><text class="badge">{{item.reviewDue?'待复核':item.label}}</text></view>
+      <view>{{item.person || item.contact || '便民服务'}} {{item.phone}} · {{item.room}}</view>
       <view class="hint">{{item.scheduled}} · {{item.staff || '待派单'}}</view>
       <view>{{item.remark}}</view>
       <view class="danger" wx:if="{{item.risky}}">双确认 · 本人{{item.selfOk?'已确认':'待确认'}} · 联系人{{item.contactOk?'已确认':'待确认'}}</view>

@@ -1,0 +1,27 @@
+<app-navbar title="关于我们" back="{{true}}" fallbackUrl="/pages/profile/profile" />
+<view class="brand">
+  <view class="brand-mark"><t-icon name="home" size="70rpx" color="#fff" /></view>
+  <view class="brand-name">绥城生活</view>
+  <view class="version" wx:if="{{version}}">{{version}}</view>
+</view>
+<view class="card">
+  <view class="section-heading">社区服务</view>
+  <view class="intro">绥城生活为社区居民提供物业缴费、故障报修、社区购物、上门预约和居家养老服务。你可以在「我的」查看订单和服务记录。</view>
+</view>
+<view class="card">
+  <view class="section-heading">物业服务中心</view>
+  <block wx:if="{{state === 'ready'}}">
+    <view class="info-row"><text>所在小区</text><text class="value">{{desk.name}}</text></view>
+    <view class="info-row"><text>服务时间</text><text class="value">{{desk.serviceTime || '暂未公布'}}</text></view>
+    <view class="info-row">
+      <text>服务热线</text>
+      <view wx:if="{{desk.phone}}" class="hotline" bindtap="dial" hover-class="pressed">
+        <t-icon name="call" size="32rpx" color="#1677ff" />{{desk.managerPhone}}
+      </view>
+      <text wx:else>暂未公布</text>
+    </view>
+  </block>
+  <view wx:elif="{{state === 'guest'}}" class="intro">登录后可查看所在小区的服务时间和联系电话。</view>
+  <view wx:elif="{{state === 'loading'}}" class="intro">正在获取小区服务信息…</view>
+  <view wx:else class="intro">暂未获取到小区服务信息。<text class="retry" bindtap="load">重新加载</text></view>
+</view>

@@ -1,8 +1,16 @@
 package com.itguangtou.service;
 
+import java.time.LocalDateTime;
+
 import com.itguangtou.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.itguangtou.mapper.DeliveryAddressMapper;
+import com.itguangtou.mapper.ShopApplicationMapper;
+import com.itguangtou.mapper.UserMapper;
+import com.itguangtou.pojo.entity.DeliveryAddress;
+import com.itguangtou.pojo.entity.ShopApplication;
+import com.itguangtou.pojo.entity.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -10,14 +18,17 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class PersonalService {
-    private final JdbcTemplate db;
+    private final DeliveryAddressMapper deliveryAddressMapper;
+    private final ShopApplicationMapper shopApplicationMapper;
+    private final UserMapper userMapper;
 
     public record Address(Long id, String recipient, String phone, String detail, String tag, boolean primary) {}
     public record Application(Long id, String shop, String contact, String phone, String location,
                               String license, boolean agreed, String status, String reason) {}
 
     private void lockUser(long user) {
-        if (db.queryForList("select id from tb_user where id=? for update", user).isEmpty())
+        if (userMapper.selectList(Wrappers.<User>lambdaQuery().select(User::getId)
+                .eq(User::getId, user).last("FOR UPDATE")).isEmpty())
             throw new BusinessException("用户不存在");
     }
 
@@ -33,9 +44,10 @@ public class PersonalService {
     }
 
     public List<Address> addresses(long user) {
-        return db.query("select * from tb_delivery_address where user_id=? order by preferred desc,id desc",
-            (rs,i) -> new Address(rs.getLong("id"), rs.getString("recipient"), rs.getString("phone"),
-                rs.getString("detail"), rs.getString("tag"), rs.getBoolean("preferred")), user);
+        return deliveryAddressMapper.selectList(Wrappers.<DeliveryAddress>lambdaQuery()
+                .eq(DeliveryAddress::getUserId, user).orderByDesc(DeliveryAddress::getPreferred)
+                .orderByDesc(DeliveryAddress::getId)).stream().map(rs -> new Address(rs.getId().longValue(), rs.getRecipient(), rs.getPhone(),
+                rs.getDetail(), rs.getTag(), Integer.valueOf(1).equals(rs.getPreferred()))).toList();
     }
 
     @Transactional
@@ -45,12 +57,17 @@ public class PersonalService {
         String name = text(a.recipient, 30), detail = text(a.detail, 200), mobile = phone(a.phone);
         Integer preferred = a.primary || addresses(user).isEmpty() ? 1 : null;
         if (preferred != null)
-            db.update("update tb_delivery_address set preferred=null where user_id=? and preferred=1", user);
+            deliveryAddressMapper.update(Wrappers.<DeliveryAddress>lambdaUpdate()
+                    .set(DeliveryAddress::getPreferred, null).eq(DeliveryAddress::getUserId, user)
+                    .eq(DeliveryAddress::getPreferred, 1));
         if (a.id == null) {
-            db.update("insert into tb_delivery_address(user_id,recipient,phone,detail,tag,preferred) values(?,?,?,?,?,?)",
-                user,name,mobile,detail,tag,preferred);
-        } else if (db.update("update tb_delivery_address set recipient=?,phone=?,detail=?,tag=?,preferred=? where user_id=? and id=?",
-                name,mobile,detail,tag,preferred,user,a.id) != 1) {
+            deliveryAddressMapper.insert(new DeliveryAddress().setUserId(user).setRecipient(name)
+                    .setPhone(mobile).setDetail(detail).setTag(tag).setPreferred(preferred));
+        } else if (deliveryAddressMapper.update(Wrappers.<DeliveryAddress>lambdaUpdate()
+                .set(DeliveryAddress::getRecipient, name).set(DeliveryAddress::getPhone, mobile)
+                .set(DeliveryAddress::getDetail, detail).set(DeliveryAddress::getTag, tag)
+                .set(DeliveryAddress::getPreferred, preferred).eq(DeliveryAddress::getUserId, user)
+                .eq(DeliveryAddress::getId, a.id)) != 1) {
             throw new BusinessException("地址不存在");
         }
     }
@@ -58,16 +75,17 @@ public class PersonalService {
     @Transactional
     public void remove(long user, long id) {
         lockUser(user);
-        if (db.update("delete from tb_delivery_address where user_id=? and id=?",user,id) != 1)
+        if (deliveryAddressMapper.delete(Wrappers.<DeliveryAddress>lambdaQuery()
+                .eq(DeliveryAddress::getUserId, user).eq(DeliveryAddress::getId, id)) != 1)
             throw new BusinessException("地址不存在");
     }
 
     public List<Application> applications(long community, Long user) {
-        String query = "select * from tb_shop_application where community_id=?";
-        return db.query(query + (user == null ? "" : " and user_id=?") + " order by submitted_at desc",
-            (r,i) -> new Application(r.getLong("id"),r.getString("shop"),r.getString("contact"),r.getString("phone"),
-                r.getString("location"),r.getString("license"),true,r.getString("status"),r.getString("reason")),
-            user == null ? new Object[]{community} : new Object[]{community,user});
+        return shopApplicationMapper.selectList(Wrappers.<ShopApplication>lambdaQuery()
+                .eq(ShopApplication::getCommunityId, community)
+                .eq(user != null, ShopApplication::getUserId, user)
+                .orderByDesc(ShopApplication::getSubmittedAt)).stream().map(r -> new Application(r.getId().longValue(),r.getShop(),r.getContact(),r.getPhone(),
+                r.getLocation(),r.getLicense(),true,r.getStatus(),r.getReason())).toList();
     }
 
     @Transactional
@@ -77,22 +95,28 @@ public class PersonalService {
         String shop = text(a.shop,80), contact = text(a.contact,30), location = text(a.location,200), mobile = phone(a.phone);
         lockUser(user);
         if (applications(community, user).isEmpty()) {
-            db.update("insert into tb_shop_application(shop,contact,phone,location,license,community_id,user_id) values(?,?,?,?,?,?,?)",
-                shop,contact,mobile,location,a.license,community,user);
-        } else if (db.update("""
-            update tb_shop_application set shop=?,contact=?,phone=?,location=?,license=?,status='pending',
-            reason='',submitted_at=current_timestamp,reviewer_id=null,reviewed_at=null
-            where community_id=? and user_id=? and status='rejected'
-            """, shop,contact,mobile,location,a.license,community,user) != 1)
+            shopApplicationMapper.insert(new ShopApplication().setShop(shop).setContact(contact)
+                    .setPhone(mobile).setLocation(location).setLicense(a.license).setCommunityId(community)
+                    .setUserId(user));
+        } else if (shopApplicationMapper.update(Wrappers.<ShopApplication>lambdaUpdate()
+                .set(ShopApplication::getShop, shop).set(ShopApplication::getContact, contact)
+                .set(ShopApplication::getPhone, mobile).set(ShopApplication::getLocation, location)
+                .set(ShopApplication::getLicense, a.license).set(ShopApplication::getStatus, "pending")
+                .set(ShopApplication::getReason, "").set(ShopApplication::getSubmittedAt, LocalDateTime.now())
+                .set(ShopApplication::getReviewerId, null).set(ShopApplication::getReviewedAt, null)
+                .eq(ShopApplication::getCommunityId, community).eq(ShopApplication::getUserId, user)
+                .eq(ShopApplication::getStatus, "rejected")) != 1)
             throw new BusinessException("申请已提交，不能重复提交");
     }
 
     @Transactional
     public void review(long community, long reviewer, long id, boolean approve, String reason) {
-        if (db.update("""
-            update tb_shop_application set status=?,reason=?,reviewer_id=?,reviewed_at=current_timestamp
-            where community_id=? and id=? and status='pending'
-            """, approve ? "approved" : "rejected", approve ? "" : text(reason,255),reviewer,community,id) != 1)
+        if (shopApplicationMapper.update(Wrappers.<ShopApplication>lambdaUpdate()
+                .set(ShopApplication::getStatus, approve ? "approved" : "rejected")
+                .set(ShopApplication::getReason, approve ? "" : text(reason,255))
+                .set(ShopApplication::getReviewerId, reviewer).set(ShopApplication::getReviewedAt, LocalDateTime.now())
+                .eq(ShopApplication::getCommunityId, community).eq(ShopApplication::getId, id)
+                .eq(ShopApplication::getStatus, "pending")) != 1)
             throw new BusinessException("申请不存在或已审核");
     }
 }

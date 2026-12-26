@@ -1,27 +1,75 @@
-<app-navbar title="缴费记录" back="{{true}}" theme="owner" fallbackUrl="/pages/service/service" />
+<app-navbar title="{{bill ? (receipt ? '电子收据' : '账单明细') : '缴费记录'}}" back="{{true}}" theme="light" fallbackUrl="/pages/service/service" />
 
 <view class="fr-page bottom-safe">
+  <view wx:if="{{busy}}" class="card">正在加载账单…</view>
+  <view wx:elif="{{failed}}" class="card" bindtap="onShow">加载失败，点击重试</view>
+  <block wx:elif="{{bill}}">
+    <view wx:if="{{!details.length}}" class="card">未找到该账单，请检查房屋授权或当前小区。</view>
+    <block wx:else>
+      <view class="fr-hero">
+        <image class="fr-community" src="{{feeBackground}}" mode="widthFix" aria-hidden="true" />
+        <view class="fr-label">{{details[0].method === '模拟支付' ? '模拟缴费金额' : (paid?'实缴金额':'应缴金额')}}（元）</view>
+        <view class="fr-amount tabular">¥ {{total}}</view>
+        <view class="fr-sub">{{paid?'已缴费':'待缴费'}} · 共 {{details.length}} 项</view>
+      </view>
+      <view class="card">
+        <view class="fr-item" wx:for="{{details}}" wx:key="id">
+          <view class="flex1">
+            <view class="fr-cycle">{{item.item}}</view>
+            <view class="fr-items">{{item.room}}</view>
+            <view class="fr-time">账期　{{item.cycleText}}</view>
+          </view>
+          <text class="fr-money">¥{{item.amountText}}</text>
+        </view>
+      </view>
+      <view wx:if="{{paid}}" class="card receipt-detail">
+        <view class="fr-cycle">电子收据</view>
+        <view user-select>收据号　{{details[0].receiptNo}}</view>
+        <view>缴费时间　{{details[0].payTime}}</view>
+        <view>缴费方式　{{details[0].method}}</view>
+        <view wx:if="{{details[0].method === '模拟支付'}}">模拟收据 · 未实际扣款，仅供测试</view>
+        <view wx:else>开具单位　建宁城投物业服务有限公司</view>
+        <view class="fr-time">仅显示当前小区内已授权房屋的缴费明细及金额。</view>
+      </view>
+      <button wx:else class="bill-pay" bindtap="pay">去缴费</button>
+    </block>
+  </block>
+  <block wx:else>
   <!-- 1. 累计缴纳头部 -->
   <view class="fr-hero">
-    <view class="fr-label">累计缴纳（元）</view>
+    <image class="fr-community fr-summary-community" src="{{feeBackground}}" mode="widthFix" aria-hidden="true" />
+    <view class="fr-summary-head">
+      <view class="fr-label">累计缴纳（元）</view>
+      <view class="fr-invoice" bindtap="applyInvoice" hover-class="pressed" aria-role="button" aria-label="电子发票暂未开通，查看说明">
+        <text>电子发票</text>
+        <text class="fr-invoice-status">暂未开通</text>
+      </view>
+    </view>
     <view class="fr-amount tabular">¥ {{total}}</view>
     <view class="fr-sub tabular">共 {{list.length}} 笔 · 物业费在线电子账单</view>
   </view>
 
   <!-- 2. 缴费明细列表 -->
   <view class="card card-tight fr-card">
-    <view class="fr-item" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="openReceipt">
-      <view class="flex1">
-        <view class="fr-cycle">{{item.cycleText}} 物业费</view>
-        <view class="fr-items">{{item.items}}</view>
-        <view class="fr-time tabular">{{item.payTime}} · {{item.method}}</view>
-      </view>
-      <view class="fr-right">
-        <view class="fr-money tabular">¥{{item.amount}}</view>
-        <view class="fr-receipt row">
-          <text>电子收据</text>
-          <t-icon name="chevron-right" size="24rpx" color="#1677ff" />
+    <view class="fr-entry" wx:for="{{list}}" wx:key="id">
+      <view class="fr-item" data-id="{{item.id}}" bindtap="openReceipt">
+        <view class="flex1">
+          <view class="fr-cycle">{{item.cycleText}} 物业费</view>
+          <view class="fr-items">{{item.items}}</view>
+          <view class="fr-time tabular">{{item.payTime}} · {{item.method}}</view>
         </view>
+        <view class="fr-right">
+          <view class="fr-money tabular">¥{{item.amount}}</view>
+          <view class="fr-receipt row">
+            <text>{{expandedId === item.id ? '收起收据' : '电子收据'}}</text>
+            <t-icon name="{{expandedId === item.id ? 'chevron-up' : 'chevron-down'}}" size="24rpx" color="#1677ff" />
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{expandedId === item.id}}" class="receipt-detail">
+        <view user-select>收据号　{{item.receiptNo}}</view>
+        <view wx:if="{{item.method === '模拟支付'}}">模拟收据 · 未实际扣款，仅供测试</view>
+        <view wx:else>开具单位　建宁城投物业服务有限公司</view>
       </view>
     </view>
 
@@ -32,16 +80,5 @@
       subText="已缴物业账单将按账期记录于此"
     />
   </view>
-
-  <!-- 3. 电子发票申请 -->
-  <view class="card invoice" bindtap="applyInvoice">
-    <view class="invoice-icon">
-      <t-icon name="bill" size="40rpx" color="#1677ff" />
-    </view>
-    <view class="flex1">
-      <view class="invoice-title">需要报销？可申请电子发票</view>
-      <view class="invoice-sub">物业费、车位费均可开具，3 个工作日内开出</view>
-    </view>
-    <t-icon name="chevron-right" size="32rpx" color="#9ca3af" />
-  </view>
+  </block>
 </view>

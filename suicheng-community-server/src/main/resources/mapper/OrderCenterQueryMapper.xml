@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itguangtou.mapper.OrderCenterQueryMapper">
+    <select id="mallEntries" resultType="com.itguangtou.mapper.OrderCenterQueryMapper$MallEntriesRow">
+        select o.id,t.created_at,o.state,t.delivery,
+        exists(select 1 from tb_order_review r where r.order_id=o.id) reviewed
+        from tb_shop_order o join tb_trade t on t.id=o.trade_id
+        where t.user_id=#{user} and t.community_id=#{community}
+    </select>
+
+    <select id="feeEntries" resultType="com.itguangtou.mapper.OrderCenterQueryMapper$FeeEntriesRow">
+        select min(b.id) bill_id, b.receipt_no, max(coalesce(r.paid_at,b.created_at)) sort_time
+        from tb_fee_bill b join tb_house h on h.id=b.house_id and h.community_id=b.community_id
+        left join tb_fee_receipt r on r.receipt_no=b.receipt_no
+        where b.active=1 and b.community_id=#{community} and h.deleted=0 and <include refid="com.itguangtou.mapper.FeeQueryMapper.paymentAccess"/>
+        group by b.receipt_no,case when b.receipt_no is null then b.id else null end
+    </select>
+
+    <select id="visitEntries" resultType="com.itguangtou.mapper.OrderCenterQueryMapper$VisitEntriesRow">
+        select v.id,v.profile_id,v.created_at,v.status,v.stars,v.finished_at,v.reviewed_at
+        from tb_visit v join tb_house h on h.id=v.house_id left join tb_care_profile p on p.id=v.profile_id
+        where v.community_id=#{community}
+        <include refid="com.itguangtou.mapper.VisitQueryMapper.memberScope"/>
+        <if test="module == 'normal'">and v.profile_id is null</if>
+
+        <if test="module == 'elder'">and v.profile_id is not null</if>
+
+    </select>
+
+    <select id="mallLines" resultType="com.itguangtou.mapper.OrderCenterQueryMapper$MallLinesRow">
+        select o.id,o.shop,o.trade_id,o.amount,l.name,l.cover,l.qty from tb_shop_order o
+        left join tb_trade_line l on l.order_id=o.id where o.id in (
+        <foreach collection="ids" item="id" separator=",">#{id}</foreach>
+        ) order by l.product_id
+    </select>
+
+    <select id="feeLines" resultType="com.itguangtou.mapper.OrderCenterQueryMapper$FeeLinesRow">
+        select a.id anchor_id,b.id,h.full_room,b.cycle,b.item,b.amount
+        from tb_fee_bill a join tb_fee_bill b on a.community_id=b.community_id
+          and (a.id=b.id or a.receipt_no=b.receipt_no)
+        join tb_house h on h.id=b.house_id and h.community_id=b.community_id
+        where a.active=1 and a.id in (
+        <foreach collection="ids" item="id" separator=",">#{id}</foreach>
+        ) and b.active=1 and b.community_id=#{community} and h.deleted=0 and <include refid="com.itguangtou.mapper.FeeQueryMapper.paymentAccess"/> order by b.cycle desc,b.id
+    </select>
+
+    <select id="visitLines" resultType="com.itguangtou.mapper.OrderCenterQueryMapper$VisitLinesRow">
+        select v.id,v.profile_id,v.name,v.price,v.benefit,v.discount,v.scheduled_at,p.name person,w.name staff,
+        coalesce(nullif(v.cover_snapshot,''),s.cover_url) cover from tb_visit v
+        left join tb_visit_service s on s.id=v.service_id and s.community_id=v.community_id
+        left join tb_care_profile p on p.id=v.profile_id left join tb_care_staff w on w.id=v.staff_id
+        where v.id in (
+        <foreach collection="ids" item="id" separator=",">#{id}</foreach>
+        )
+    </select>
+</mapper>

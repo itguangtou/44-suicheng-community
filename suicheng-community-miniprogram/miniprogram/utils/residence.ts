@@ -7,5 +7,6 @@ export async function myResidence() {
   const rows = await houseApi.listMyHouses()
   if (token !== userStore.token) return
   const main = rows.find(h => h.isMain) || rows[0]
-  return { main, count: rows.length }
+  const local = rows.filter(h => String(h.communityId) === String(userStore.communityId))
+  return { main, localMain: local.find(h => h.isMain) || local[0], count: rows.length }
 }

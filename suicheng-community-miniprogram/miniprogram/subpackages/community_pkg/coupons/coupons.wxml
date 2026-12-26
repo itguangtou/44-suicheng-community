@@ -1,13 +1,6 @@
-<app-navbar title="我的优惠券" back="{{true}}" theme="owner" fallbackUrl="/pages/profile/profile" />
+<app-navbar title="我的优惠券" back="{{true}}" theme="light" fallbackUrl="/pages/profile/profile" />
 
 <view class="cp-page bottom-safe">
-  <!-- 1. 头部统计 -->
-  <view class="cp-hero">
-    <view class="cp-hero-num tabular">{{usableCount}}</view>
-    <view class="cp-hero-label">张优惠券可用</view>
-    <view class="cp-hero-sub">物业发放 · 物业缴费与小区市集通用</view>
-  </view>
-
   <!-- 2. Tab 切换 -->
   <view class="cp-tabs">
     <view class="cp-tab {{tab === 'usable' ? 'on' : ''}}" data-tab="usable" bindtap="switchTab">

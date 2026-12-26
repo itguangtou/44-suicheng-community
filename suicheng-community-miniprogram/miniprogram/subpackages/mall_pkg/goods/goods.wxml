@@ -3,7 +3,7 @@
 <view class="detail bottom-safe" wx:if="{{goods}}">
   <!-- 1. 商品主图区 -->
   <view class="hero">
-    <image class="hero-img" src="{{goods.cover || '/assets/images/banner_market.jpg'}}" mode="aspectFill" />
+    <image class="media-cover hero-img" src="{{goods.cover || defaultCover}}" mode="aspectFill" />
     <view class="hero-cat">{{goods.cat}}</view>
   </view>
 

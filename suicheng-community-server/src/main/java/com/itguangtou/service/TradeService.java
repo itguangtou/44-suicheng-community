@@ -1,18 +1,49 @@
 package com.itguangtou.service;
 
 import com.itguangtou.exception.BusinessException;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.itguangtou.mapper.DeliveryRuleMapper;
+import com.itguangtou.mapper.ShopApplicationMapper;
+import com.itguangtou.mapper.ShopOrderMapper;
+import com.itguangtou.mapper.ShopProductMapper;
+import com.itguangtou.mapper.StockEventMapper;
+import com.itguangtou.mapper.TradeEventMapper;
+import com.itguangtou.mapper.TradeLineMapper;
+import com.itguangtou.mapper.TradeQueryMapper;
+import com.itguangtou.mapper.TradeRecordMapper;
+import com.itguangtou.mapper.UserMapper;
+import com.itguangtou.mapper.UserVoucherMapper;
+import com.itguangtou.pojo.entity.DeliveryRule;
+import com.itguangtou.pojo.entity.ShopApplication;
+import com.itguangtou.pojo.entity.ShopOrder;
+import com.itguangtou.pojo.entity.ShopProduct;
+import com.itguangtou.pojo.entity.StockEvent;
+import com.itguangtou.pojo.entity.TradeEvent;
+import com.itguangtou.pojo.entity.TradeLine;
+import com.itguangtou.pojo.entity.TradeRecord;
+import com.itguangtou.pojo.entity.User;
+import com.itguangtou.pojo.entity.UserVoucher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.*;
 import java.util.*;
 
 @Service
+@lombok.RequiredArgsConstructor
 public class TradeService {
-    private final JdbcTemplate db;
+    private final DeliveryRuleMapper deliveryRuleMapper;
+    private final ShopApplicationMapper shopApplicationMapper;
+    private final ShopOrderMapper shopOrderMapper;
+    private final ShopProductMapper shopProductMapper;
+    private final StockEventMapper stockEventMapper;
+    private final TradeEventMapper tradeEventMapper;
+    private final TradeLineMapper tradeLineMapper;
+    private final TradeRecordMapper tradeRecordMapper;
+    private final UserMapper userMapper;
+    private final UserVoucherMapper userVoucherMapper;
+    private final TradeQueryMapper queries;
+
     private final Clock clock;
-    @org.springframework.beans.factory.annotation.Autowired public TradeService(JdbcTemplate db) { this(db, Clock.systemDefaultZone()); }
-    TradeService(JdbcTemplate db, Clock clock) { this.db=db; this.clock=clock; }
 
     public record Pick(long id,int qty) {}
     public record Checkout(String key,List<Pick> items,String delivery,String recipient,String phone,String address,String remark,long amount,Long voucherId) {}
@@ -28,31 +59,39 @@ public class TradeService {
     private LocalDateTime now() { return LocalDateTime.now(clock).withNano(0); }
     private static void check(boolean ok,String message) { if (!ok) throw new BusinessException(message); }
     private void event(String order,String action,String note) {
-        db.update("insert into tb_trade_event(order_id,action_name,note,created_at) values(?,?,?,?)",order,action,note,now());
+        tradeEventMapper.insert(new TradeEvent().setOrderId(order).setActionName(action).setNote(note)
+                .setCreatedAt(now()));
     }
 
     @Transactional
     public void configure(long community,Rule rule) {
         if (rule.shopId!=null && !rule.shopId.isBlank()) {
             check(rule.fee>=0 && rule.fee<=Integer.MAX_VALUE && rule.shopId.matches("[1-9][0-9]{0,18}"),"配送配置无效");
-            check(!db.queryForList("select id from tb_shop_application where community_id=? and id=? and status='approved' for update",
-                community,rule.shopId).isEmpty(),"请选择本小区已审核商家");
+            check(!shopApplicationMapper.selectList(Wrappers.<ShopApplication>lambdaQuery()
+                    .select(ShopApplication::getId).eq(ShopApplication::getCommunityId, community)
+                    .eq(ShopApplication::getId, rule.shopId).eq(ShopApplication::getStatus, "approved")
+                    .last("FOR UPDATE")).isEmpty(),"请选择本小区已审核商家");
         }
-        db.update("delete from tb_delivery_rule where community_id=?",community);
+        deliveryRuleMapper.delete(Wrappers.<DeliveryRule>lambdaQuery()
+                .eq(DeliveryRule::getCommunityId, community));
         if (rule.shopId!=null && !rule.shopId.isBlank())
-            db.update("insert into tb_delivery_rule(community_id,shop_id,fee) values(?,?,?)",community,rule.shopId,rule.fee);
+            deliveryRuleMapper.insert(new DeliveryRule().setCommunityId(community)
+                    .setShopId(Long.valueOf(rule.shopId)).setFee(rule.fee));
     }
 
     public Rule rule(long community) {
-        return db.query("select shop_id,fee from tb_delivery_rule where community_id=?",
-            (r,i)->new Rule(r.getString(1),r.getLong(2)),community).stream().findFirst().orElse(null);
+        return deliveryRuleMapper.selectList(Wrappers.<DeliveryRule>lambdaQuery()
+                .select(DeliveryRule::getShopId, DeliveryRule::getFee)
+                .eq(DeliveryRule::getCommunityId, community)).stream().map(r -> new Rule(r.getShopId().toString(),r.getFee().longValue())).findFirst().orElse(null);
     }
 
     @Transactional
     public String create(long community,long user,Checkout form) {
         check(form.key!=null && form.key.matches("[a-zA-Z0-9_-]{8,64}"),"请求编号无效");
-        check(!db.queryForList("select id from tb_user where id=? for update",user).isEmpty(),"用户不存在");
-        var prev=db.queryForList("select id from tb_trade where user_id=? and request_key=?",String.class,user,form.key);
+        check(!userMapper.selectList(Wrappers.<User>lambdaQuery().select(User::getId)
+                .eq(User::getId, user).last("FOR UPDATE")).isEmpty(),"用户不存在");
+        var prev=tradeRecordMapper.selectList(Wrappers.<TradeRecord>lambdaQuery().select(TradeRecord::getId)
+                .eq(TradeRecord::getUserId, user).eq(TradeRecord::getRequestKey, form.key)).stream().map(TradeRecord::getId).toList();
         if (!prev.isEmpty()) return prev.get(0);
         boolean delivery="delivery".equals(form.delivery);
         check(delivery || "pickup".equals(form.delivery),"配送方式无效");
@@ -68,11 +107,7 @@ public class TradeService {
         for (var entry:selected.entrySet()) {
             long product=entry.getKey();
             int qty=entry.getValue();
-            var row=db.query("""
-                select p.shop_id,s.shop,p.name,p.price,p.stock,p.cover from tb_product p join tb_shop_application s on s.id=p.shop_id
-                where p.id=? and s.community_id=? and s.status='approved' and p.status='on' for update
-                """,(r,i)->new Product(r.getLong(1),r.getString(2),r.getString(3),r.getLong(4),r.getInt(5),r.getString(6)),
-                product,community).stream().findFirst().orElseThrow(()->new BusinessException("商品已下架或超出服务范围"));
+            var row=queries.lockProduct(product, community).stream().map(r -> new Product(r.getShopId().longValue(),r.getShop(),r.getName(),r.getPrice().longValue(),r.getStock(),r.getCover())).findFirst().orElseThrow(()->new BusinessException("商品已下架或超出服务范围"));
             check(row.stock>=qty,"库存不足："+row.name);
             shops.put(row.shopId,row.shop);
             groups.computeIfAbsent(row.shopId,k->new ArrayList<>()).add(new Line(String.valueOf(product),row.name,row.price,qty,row.cover));
@@ -81,11 +116,7 @@ public class TradeService {
         long goodsTotal=total;
         long discount=0;
         if (form.voucherId!=null) {
-            var amounts=db.queryForList("""
-                select v.amount from tb_user_voucher u join tb_voucher v on u.voucher_id=v.id
-                where u.id=? and u.user_id=? and u.state='usable' and u.expires_at>? and v.category='mall'
-                and v.community_id=? and v.min_spend<=? and v.amount<? for update
-                """,Long.class,form.voucherId,user,now(),community,goodsTotal,goodsTotal);
+            var amounts=queries.lockDiscount(form.voucherId, user, now(), community, goodsTotal);
             check(!amounts.isEmpty(),"所选优惠券已过期或不适用");
             discount=amounts.get(0);
             total-=discount;
@@ -98,13 +129,15 @@ public class TradeService {
         check(total==form.amount && total>0,"金额已变化，请刷新确认");
         String trade=id();
         LocalDateTime start=now();
-        db.update("""
-            insert into tb_trade(id,community_id,user_id,request_key,amount,delivery,recipient,phone,address,remark,state,created_at,expires_at)
-            values(?,?,?,?,?,?,?,?,?,?,'unpaid',?,?)
-            """,trade,community,user,form.key,total,form.delivery,form.recipient,form.phone,delivery?form.address:"",form.remark,start,start.plusMinutes(30));
-        if (form.voucherId!=null) check(db.update("""
-            update tb_user_voucher set state='locked',trade_id=? where id=? and user_id=? and state='usable'
-            """,trade,form.voucherId,user)==1,"优惠券已锁定");
+        tradeRecordMapper.insert(new TradeRecord().setId(trade).setCommunityId(community)
+                .setUserId(user).setRequestKey(form.key).setAmount(total).setDelivery(form.delivery)
+                .setRecipient(form.recipient).setPhone(form.phone).setAddress(delivery?form.address:"")
+                .setRemark(form.remark).setState("unpaid").setCreatedAt(start)
+                .setExpiresAt(start.plusMinutes(30)));
+        if (form.voucherId!=null) check(userVoucherMapper.update(Wrappers.<UserVoucher>lambdaUpdate()
+                .set(UserVoucher::getState, "locked").set(UserVoucher::getTradeId, trade)
+                .eq(UserVoucher::getId, form.voucherId).eq(UserVoucher::getUserId, user)
+                .eq(UserVoucher::getState, "usable"))==1,"优惠券已锁定");
         long cumulative=0,applied=0;
         for (var entry:groups.entrySet()) {
             String order=id();
@@ -115,11 +148,11 @@ public class TradeService {
                 .divide(java.math.BigInteger.valueOf(goodsTotal)).longValueExact();
             long amount=subtotal+fee-(target-applied);
             applied=target;
-            db.update("insert into tb_shop_order(id,trade_id,shop_id,shop,amount,fee,state) values(?,?,?,?,?,?,'unpaid')",
-                order,trade,entry.getKey(),shops.get(entry.getKey()),amount,fee);
+            shopOrderMapper.insert(new ShopOrder().setId(order).setTradeId(trade).setShopId(entry.getKey())
+                    .setShop(shops.get(entry.getKey())).setAmount(amount).setFee(fee).setState("unpaid"));
             for (var line:entry.getValue()) {
-                db.update("insert into tb_trade_line(order_id,product_id,name,price,qty,cover) values(?,?,?,?,?,?)",
-                    order,line.id,line.name,line.price,line.qty,line.cover);
+                tradeLineMapper.insert(new TradeLine().setOrderId(order).setProductId(Long.valueOf(line.id))
+                        .setName(line.name).setPrice(line.price).setQty(line.qty).setCover(line.cover));
                 adjust(line.id,-line.qty,order);
             }
             event(order,"create","已提交，等待统一付款");
@@ -128,108 +161,130 @@ public class TradeService {
     }
 
     private void adjust(String product,int qty,String order) {
-        check(db.update("update tb_product set stock=stock+? where id=? and stock+?>=0",qty,product,qty)==1,"库存更新失败");
-        db.update("insert into tb_stock_event(product_id,qty_change,note) values(?,?,?)",product,qty,order);
+        check(shopProductMapper.update(Wrappers.<ShopProduct>lambdaUpdate()
+                .setIncrBy(ShopProduct::getStock, qty).eq(ShopProduct::getId, product)
+                .ge(ShopProduct::getStock, -qty))==1,"库存更新失败");
+        stockEventMapper.insert(new StockEvent().setProductId(Long.valueOf(product)).setQtyChange(qty).setNote(order));
     }
 
     // No client endpoint. Only the verified payment adapter may call this method.
     @Transactional
     public void paid(String trade,long amount,String channel) {
         check(channel!=null && !channel.isBlank(),"缺少渠道流水");
-        var states=db.queryForList("select state from tb_trade where id=? and amount=? for update",String.class,trade,amount);
+        var states=tradeRecordMapper.selectList(Wrappers.<TradeRecord>lambdaQuery().select(TradeRecord::getState)
+                .eq(TradeRecord::getId, trade).eq(TradeRecord::getAmount, amount).last("FOR UPDATE")).stream().map(TradeRecord::getState).toList();
         check(!states.isEmpty(),"支付金额不符");
         if ("paid".equals(states.get(0))) {
-            check(!db.queryForList("select id from tb_trade where id=? and channel_id=?",trade,channel).isEmpty(),"渠道流水不匹配");
+            check(!tradeRecordMapper.selectList(Wrappers.<TradeRecord>lambdaQuery().select(TradeRecord::getId)
+                    .eq(TradeRecord::getId, trade).eq(TradeRecord::getChannelId, channel)).isEmpty(),"渠道流水不匹配");
             return;
         }
         check(Set.of("unpaid","paying").contains(states.get(0)),"订单已关闭，需核对渠道流水");
-        db.update("update tb_trade set state='paid',channel_id=? where id=?",channel,trade);
-        db.update("update tb_user_voucher set state='used' where trade_id=? and state='locked'",trade);
-        db.update("update tb_shop_order set state='pending' where trade_id=?",trade);
-        for (String order:db.queryForList("select id from tb_shop_order where trade_id=?",String.class,trade)) {
-            for (var line:lines(order)) db.update("update tb_product set sales=sales+? where id=?",line.qty,line.id);
+        tradeRecordMapper.update(Wrappers.<TradeRecord>lambdaUpdate()
+                .set(TradeRecord::getState, "paid").set(TradeRecord::getChannelId, channel)
+                .eq(TradeRecord::getId, trade));
+        userVoucherMapper.update(Wrappers.<UserVoucher>lambdaUpdate()
+                .set(UserVoucher::getState, "used").eq(UserVoucher::getTradeId, trade)
+                .eq(UserVoucher::getState, "locked"));
+        shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate().set(ShopOrder::getState, "pending")
+                .eq(ShopOrder::getTradeId, trade));
+        for (String order:shopOrderMapper.selectList(Wrappers.<ShopOrder>lambdaQuery().select(ShopOrder::getId)
+                .eq(ShopOrder::getTradeId, trade)).stream().map(ShopOrder::getId).toList()) {
+            for (var line:lines(order)) shopProductMapper.update(Wrappers.<ShopProduct>lambdaUpdate()
+                    .setIncrBy(ShopProduct::getSales, line.qty).eq(ShopProduct::getId, line.id));
             event(order,"paid","已付款，等待商家接单");
         }
     }
 
     private List<Line> lines(String order) {
-        return db.query("select * from tb_trade_line where order_id=? order by product_id",
-            (r,i)->new Line(r.getString("product_id"),r.getString("name"),r.getLong("price"),r.getInt("qty"),r.getString("cover")),order);
+        return tradeLineMapper.selectList(Wrappers.<TradeLine>lambdaQuery().eq(TradeLine::getOrderId, order)
+                .orderByAsc(TradeLine::getProductId)).stream().map(r -> new Line(r.getProductId().toString(),r.getName(),r.getPrice().longValue(),r.getQty(),r.getCover())).toList();
     }
 
     public List<Order> list(long user, Long merchantCommunity) {
         boolean owner=merchantCommunity==null;
-        String scope=owner ? "t.user_id=?" : "s.user_id=? and s.community_id=? and s.status='approved' and t.state='paid'";
-        return db.query("""
-            select o.*,exists(select 1 from tb_order_review v where v.order_id=o.id) reviewed,t.amount total,t.created_at,t.expires_at,t.delivery,t.recipient,t.phone,t.address,t.remark
-            from tb_shop_order o join tb_trade t on t.id=o.trade_id join tb_shop_application s on s.id=o.shop_id
-            where
-            """+scope+" order by t.created_at desc,o.trade_id,o.shop_id",(r,i)->{
-            String order=r.getString("id");
-            List<Event> events=db.query("select note,created_at from tb_trade_event where order_id=? order by id",
-                (e,j)->new Event(e.getString(1),e.getString(2)),order);
-            return new Order(order,r.getString("trade_id"),r.getString("shop_id"),r.getString("shop"),
-                r.getLong("amount"),r.getLong("fee"),r.getString("state"),r.getString("deadline"),
-                r.getString("created_at"),r.getString("expires_at"),owner?r.getLong("total"):r.getLong("amount"),
-                r.getString("delivery"),r.getString("recipient"),r.getString("phone"),r.getString("address"),
-                r.getString("remark"),r.getBoolean("reviewed"),lines(order),events);
-        },owner?new Object[]{user}:new Object[]{user,merchantCommunity});
+        return queries.orders(user, merchantCommunity).stream().map(r -> {
+            String order=r.getId();
+            List<Event> events=tradeEventMapper.selectList(Wrappers.<TradeEvent>lambdaQuery()
+                    .select(TradeEvent::getNote, TradeEvent::getCreatedAt).eq(TradeEvent::getOrderId, order)
+                    .orderByAsc(TradeEvent::getId)).stream().map(e -> new Event(e.getNote(),e.getCreatedAt().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))).toList();
+            return new Order(order,r.getTradeId(),r.getShopId(),r.getShop(),
+                r.getAmount().longValue(),r.getFee().longValue(),r.getState(),r.getDeadline(),
+                r.getCreatedAt(),r.getExpiresAt(),owner?r.getTotal().longValue():r.getAmount().longValue(),
+                r.getDelivery(),r.getRecipient(),r.getPhone(),r.getAddress(),
+                r.getRemark(),r.getReviewed(),lines(order),events);
+        }).toList();
     }
 
     @Transactional
     public void act(String order,long user,Long merchantCommunity,String action,String note) {
         boolean owner=merchantCommunity==null;
-        String scope=owner ? "t.user_id=?" : "s.user_id=? and s.community_id=? and s.status='approved'";
-        var current=db.queryForList("""
-            select o.state from tb_shop_order o join tb_trade t on o.trade_id=t.id
-            join tb_shop_application s on o.shop_id=s.id where o.id=? and t.state='paid' and
-            """+scope+" for update",String.class,owner?new Object[]{order,user}:new Object[]{order,user,merchantCommunity});
+        var current=queries.lockOrder(order, user, merchantCommunity);
         check(!current.isEmpty(),"订单不存在");
         String state=current.get(0);
         if (!owner && "accept".equals(action) && state.equals("pending")) {
-            db.update("update tb_shop_order set state='accepted' where id=?",order);
+            shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate().set(ShopOrder::getState, "accepted")
+                    .eq(ShopOrder::getId, order));
             event(order,action,"商家已接单");
         } else if (!owner && "start".equals(action) && state.equals("accepted")) {
-            db.update("update tb_shop_order set state='delivering' where id=?",order);
+            shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate()
+                    .set(ShopOrder::getState, "delivering").eq(ShopOrder::getId, order));
             event(order,action,"备货或配送中");
         } else if (!owner && "deliver".equals(action) && state.equals("delivering")) {
-            db.update("update tb_shop_order set state='delivered',deadline=? where id=?",now().plusHours(24),order);
+            shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate().set(ShopOrder::getState, "delivered")
+                    .set(ShopOrder::getDeadline, now().plusHours(24)).eq(ShopOrder::getId, order));
             event(order,action,"商家已交付，请在 24 小时内确认");
         } else if (owner && "confirm".equals(action) && state.equals("delivered")) {
             complete(order,false);
         } else if (owner && "refund".equals(action) && Set.of("delivering","delivered").contains(state)) {
             check(note!=null && !note.isBlank() && note.length()<=200,"请填写售后原因");
-            var deadline=db.queryForObject("select deadline from tb_shop_order where id=?",LocalDateTime.class,order);
+            var deadline=shopOrderMapper.selectOne(Wrappers.<ShopOrder>lambdaQuery().select(ShopOrder::getId, ShopOrder::getDeadline)
+                    .eq(ShopOrder::getId, order)).getDeadline();
             Long remaining=deadline==null ? null : Math.max(0,Duration.between(now(),deadline).getSeconds());
-            db.update("update tb_shop_order set prior_state=state,state='refunding',remaining_seconds=?,deadline=? where id=?",
-                remaining,now().plusHours(24),order);
+            shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate().set(ShopOrder::getPriorState, state)
+                    .set(ShopOrder::getState, "refunding").set(ShopOrder::getRemainingSeconds, remaining)
+                    .set(ShopOrder::getDeadline, now().plusHours(24)).eq(ShopOrder::getId, order));
             event(order,action,"业主申请售后："+note);
         } else if (!owner && "agree".equals(action) && state.equals("refunding")) {
-            db.update("update tb_shop_order set state='refund_pending',deadline=null where id=?",order);
+            shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate()
+                    .set(ShopOrder::getState, "refund_pending").set(ShopOrder::getDeadline, null)
+                    .eq(ShopOrder::getId, order));
             event(order,action,"商家同意，等待原路退款");
         } else throw new BusinessException("当前状态不允许此操作");
     }
 
     private void complete(String order,boolean automatic) {
-        if (db.update("update tb_shop_order set state='completed',completed_at=?,deadline=null where id=? and state='delivered'",
-            now(),order)==1) event(order,"completed",automatic?"送达满 24 小时自动确认":"业主已确认完成");
+        if (shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate().set(ShopOrder::getState, "completed")
+                .set(ShopOrder::getCompletedAt, now()).set(ShopOrder::getDeadline, null)
+                .eq(ShopOrder::getId, order).eq(ShopOrder::getState, "delivered"))==1) event(order,"completed",automatic?"送达满 24 小时自动确认":"业主已确认完成");
     }
 
     @Transactional
     public void expire() {
         var time=now();
         // Only trades that never entered a payment channel are safe to release immediately.
-        for (String trade:db.queryForList("select id from tb_trade where state='unpaid' and expires_at<=? order by id limit 100 for update",String.class,time)) {
-            db.update("update tb_user_voucher set state='usable',trade_id=null where trade_id=? and state='locked'",trade);
-            db.update("update tb_trade set state='closed' where id=?",trade);
-            db.update("update tb_shop_order set state='closed' where trade_id=?",trade);
-            for (String order:db.queryForList("select id from tb_shop_order where trade_id=?",String.class,trade)) {
+        for (String trade:tradeRecordMapper.selectList(Wrappers.<TradeRecord>lambdaQuery().select(TradeRecord::getId)
+                .eq(TradeRecord::getState, "unpaid").le(TradeRecord::getExpiresAt, time)
+                .orderByAsc(TradeRecord::getId).last("LIMIT 100 FOR UPDATE")).stream().map(TradeRecord::getId).toList()) {
+            userVoucherMapper.update(Wrappers.<UserVoucher>lambdaUpdate()
+                    .set(UserVoucher::getState, "usable").set(UserVoucher::getTradeId, null)
+                    .eq(UserVoucher::getTradeId, trade).eq(UserVoucher::getState, "locked"));
+            tradeRecordMapper.update(Wrappers.<TradeRecord>lambdaUpdate()
+                    .set(TradeRecord::getState, "closed").eq(TradeRecord::getId, trade));
+            shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate().set(ShopOrder::getState, "closed")
+                    .eq(ShopOrder::getTradeId, trade));
+            for (String order:shopOrderMapper.selectList(Wrappers.<ShopOrder>lambdaQuery().select(ShopOrder::getId)
+                    .eq(ShopOrder::getTradeId, trade)).stream().map(ShopOrder::getId).toList()) {
                 for (Line line:lines(order)) adjust(line.id,line.qty,order);
                 event(order,"closed","超过 30 分钟未付，订单已关闭");
             }
         }
-        for (String order:db.queryForList("select id from tb_shop_order where state in ('delivered','refunding') and deadline<=? order by id limit 100 for update",String.class,time)) {
-            if (db.update("update tb_shop_order set state='arbitrating',deadline=null where id=? and state='refunding'",order)==1)
+        for (String order:shopOrderMapper.selectList(Wrappers.<ShopOrder>lambdaQuery().select(ShopOrder::getId)
+                .in(ShopOrder::getState, "delivered", "refunding").le(ShopOrder::getDeadline, time)
+                .orderByAsc(ShopOrder::getId).last("LIMIT 100 FOR UPDATE")).stream().map(ShopOrder::getId).toList()) {
+            if (shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate()
+                    .set(ShopOrder::getState, "arbitrating").set(ShopOrder::getDeadline, null)
+                    .eq(ShopOrder::getId, order).eq(ShopOrder::getState, "refunding"))==1)
                 event(order,"arbitrating","售后超过 24 小时未处理，已转物业仲裁");
             else complete(order,true);
         }

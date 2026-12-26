@@ -48,6 +48,12 @@ public class AuthServiceImpl implements AuthService {
     public AuthVo wxLogin(AuthDto dto) {
         String openid = wechatMiniAppUtils.code2Openid(dto.getCode());
         User user = userService.lambdaQuery().eq(User::getOpenid, openid).one();
+        if (Boolean.TRUE.equals(dto.getExistingOnly()) && (user == null
+                || !Boolean.TRUE.equals(user.getAgreedTerms()) || StrUtil.isBlank(user.getNickname()))) {
+            AuthVo pending = new AuthVo();
+            pending.setNeedCompleteProfile(true);
+            return pending;
+        }
         if (user == null) {
             user = new User();
             user.setCommunityId(dto.getCommunityId() != null ? dto.getCommunityId() : SecurityConstants.DEFAULT_COMMUNITY_ID);

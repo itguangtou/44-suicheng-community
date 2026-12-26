@@ -14,6 +14,18 @@
 # User uploads
 /uploads/*
 !/uploads/.gitkeep
+!/uploads/goods/
+/uploads/goods/*
+!/uploads/goods/*.jpg
+!/uploads/services/
+/uploads/services/*
+!/uploads/services/*.jpg
+!/uploads/banners/
+/uploads/banners/*
+!/uploads/banners/*.jpg
+!/uploads/care/
+/uploads/care/*
+!/uploads/care/*.jpg
 
 # Dependencies & Build outputs
 node_modules/

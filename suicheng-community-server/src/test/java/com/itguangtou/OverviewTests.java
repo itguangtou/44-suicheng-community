@@ -22,7 +22,7 @@ class OverviewTests {
             (1,1,'2026-01','物业',100,'abc'),(1,2,'2026-01','物业',300,null),
             (2,1,'2026-01','物业',900,null),(1,1,'2025-12','物业',500,null)
             """);
-        var service=new OverviewService(db);
+        var service=MapperFixture.service(db, OverviewService.class);
         var day=LocalDate.of(2026,1,2);
         var report=service.report(1,day,Set.of("verify","bill","repair","mall","settle","elder"));
         assertEquals(25.0,report.get("feeRate"));

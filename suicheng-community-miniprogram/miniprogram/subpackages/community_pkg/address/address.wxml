@@ -1,33 +1,63 @@
-<app-navbar title="{{editing ? '编辑收货地址' : '收货地址'}}" back="{{true}}" theme="light" fallbackUrl="/pages/profile/profile" />
-<view class="personal">
+<app-navbar wx:if="{{editing}}" title="{{draft.id ? '编辑收货地址' : '新增收货地址'}}" theme="light" />
+<app-navbar wx:else title="{{choosing ? '选择收货地址' : '收货地址'}}" inlineActions="{{true}}" theme="light">
+  <view slot="right" class="toolbar row">
+    <view wx:if="{{list.length && !error}}" class="tool" bindtap="toggleManage">{{managing ? '完成' : '管理'}}</view>
+    <view wx:if="{{!managing}}" class="tool add" bindtap="edit">新增</view>
+  </view>
+</app-navbar>
+<view class="personal account-page address-page {{editing ? 'form' : 'book'}}">
   <block wx:if="{{editing}}">
     <view class="card">
-      <view class="heading">收货信息</view>
-      <view class="line">收货人<input data-key="recipient" value="{{draft.recipient}}" bindinput="input" maxlength="30" placeholder="姓名" /></view>
-      <view class="line">手机号<input data-key="phone" value="{{draft.phone}}" bindinput="input" type="number" maxlength="11" placeholder="收货联系电话" /></view>
-      <view class="link" bindtap="importHouse">从已认证房屋导入地址</view>
-      <view class="line" wx:for="{{homes}}" wx:key="*this" data-name="{{item}}" bindtap="useHouse">{{item}}</view>
-      <textarea style="width:100%;height:140rpx" maxlength="200" data-key="detail" value="{{draft.detail}}" bindinput="input" placeholder="小区、楼栋、单元及门牌号" />
-      <view class="line">标签<input data-key="tag" value="{{draft.tag}}" bindinput="input" maxlength="10" placeholder="家、父母家、公司（选填）" /></view>
-      <view class="between">设为默认地址<switch checked="{{draft.primary}}" color="#1677ff" bindchange="toggle" /></view>
+      <view class="line"><text class="field-name">收货人</text><input data-key="recipient" value="{{draft.recipient}}" bindinput="input" maxlength="30" placeholder="姓名" /></view>
+      <view class="line"><text class="field-name">手机号</text><input data-key="phone" value="{{draft.phone}}" bindinput="input" type="number" maxlength="11" placeholder="收货联系电话" /></view>
+      <view class="between detail-head">
+        <text>详细地址</text>
+        <view class="row link" bindtap="importHouse"><t-icon name="location" size="28rpx" />从认证房屋导入</view>
+      </view>
+      <view class="home-option" wx:for="{{homes}}" wx:key="*this" data-name="{{item}}" bindtap="useHouse">{{item}}</view>
+      <textarea class="detail-input" maxlength="200" data-key="detail" value="{{draft.detail}}" bindinput="input" placeholder="小区、楼栋、单元及门牌号" />
     </view>
-    <button class="primary" bindtap="save" loading="{{busy}}" disabled="{{busy}}">保存地址</button>
-    <view class="link" style="text-align:center" bindtap="cancel">取消编辑</view>
+    <view class="card">
+      <view class="line"><text class="field-name">标签</text><input data-key="tag" value="{{draft.tag}}" bindinput="input" maxlength="10" placeholder="家、父母家、公司（选填）" /></view>
+      <view class="between line">设为默认地址<switch class="default-switch" checked="{{draft.primary}}" color="#1677ff" bindchange="toggle" /></view>
+    </view>
+    <view class="address-dock">
+      <button class="cancel" disabled="{{busy}}" bindtap="cancel">取消</button>
+      <button class="primary" bindtap="save" loading="{{busy}}" disabled="{{busy}}">保存地址</button>
+    </view>
   </block>
-  <view wx:elif="{{error}}" class="card empty link" bindtap="load">地址加载失败，点击重试</view>
+  <view wx:elif="{{error}}" class="empty link" bindtap="load">地址加载失败，点击重试</view>
   <block wx:else>
-    <view class="card empty" wx:if="{{!list.length}}">{{busy ? '正在加载…' : '还没有收货地址'}}</view>
-    <view class="card" wx:for="{{list}}" wx:key="id">
-      <view data-index="{{index}}" bindtap="choose">
-        <view class="heading">{{item.recipient}}　{{item.phone}}</view>
-        <text class="badge" wx:if="{{item.primary}}">默认</text><text class="badge" wx:if="{{item.tag}}">{{item.tag}}</text>{{item.detail}}
+    <view class="empty" wx:if="{{!list.length}}">
+      <image wx:if="{{!busy}}" class="empty-icon" src="/assets/icons/profile_address.png" />
+      {{busy ? '正在加载…' : '还没有收货地址'}}
+    </view>
+    <view class="entry row" wx:for="{{list}}" wx:key="id" data-index="{{index}}" bindtap="tapAddress" hover-class="pressed">
+      <view wx:if="{{managing}}" class="check {{selected[item.id] ? 'checked' : ''}}">
+        <t-icon wx:if="{{selected[item.id]}}" name="check" size="28rpx" color="#fff" />
       </view>
-      <view class="actions">
-        <text wx:if="{{choosing}}" class="link" data-index="{{index}}" bindtap="choose">选用</text>
-        <text class="link" data-index="{{index}}" bindtap="edit">编辑</text>
-        <text class="danger" data-id="{{item.id}}" bindtap="remove">删除</text>
+      <view class="flex1">
+        <view class="detail">{{item.detail}}</view>
+        <view class="contact row">
+          <text>{{item.recipient}}</text>
+          <text class="tabular">{{item.phone}}</text>
+          <text class="flag default" wx:if="{{item.primary}}">默认</text>
+          <text class="flag" wx:if="{{item.tag}}">{{item.tag}}</text>
+        </view>
+      </view>
+      <view wx:if="{{!managing}}" class="edit" data-index="{{index}}" catchtap="edit" aria-label="编辑地址">
+        <t-icon name="edit-1" size="40rpx" color="#7d8b9c" />
       </view>
     </view>
-    <button class="primary" disabled="{{busy}}" bindtap="edit">＋ 新增收货地址</button>
+    <view wx:if="{{list.length}}" class="end">共 {{list.length}} 个收货地址</view>
+    <view wx:if="{{managing}}" class="address-dock batch">
+      <view class="row all" bindtap="toggleAll">
+        <view class="check {{selectedCount === list.length ? 'checked' : ''}}">
+          <t-icon wx:if="{{selectedCount === list.length}}" name="check" size="28rpx" color="#fff" />
+        </view>
+        全选
+      </view>
+      <button class="delete" disabled="{{busy || !selectedCount}}" bindtap="removeSelected">删除（{{selectedCount}}）</button>
+    </view>
   </block>
 </view>

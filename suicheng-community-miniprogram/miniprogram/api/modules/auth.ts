@@ -22,8 +22,8 @@ export interface ServerUserVo {
 }
 
 export interface AuthResponse {
-  token: string
-  userType: 'MP' | 'PC'
+  token?: string
+  userType?: 'MP' | 'PC'
   mpUser?: ServerUserVo
   needCompleteProfile?: boolean
 }
@@ -74,35 +74,84 @@ function mapServerUser(vo: ServerUserVo): UserProfile {
   }
 }
 
+let loginFlight: Promise<UserProfile | null> | undefined
+let checking: Promise<void> | undefined
+
+async function exchange(silent: boolean, existingOnly: boolean): Promise<AuthResponse> {
+  const version = userStore.sessionVersion
+  const login = await new Promise<WechatMiniprogram.LoginSuccessCallbackResult>((resolve, reject) => {
+    wx.login({ success: resolve, fail: reject })
+  })
+  if (version !== userStore.sessionVersion) throw new Error('登录已取消')
+  const res = await request<AuthResponse>({
+    url: '/auth/wx-login', method: 'POST', silent, showLoading: !silent,
+    data: { code: login.code, communityId: userStore.communityId || 1, existingOnly },
+  })
+  if (version !== userStore.sessionVersion) throw new Error('登录已取消')
+  return res
+}
+
+async function resume(silent: boolean): Promise<UserProfile | null> {
+  const previousId = userStore.userInfo?.id
+  const version = userStore.sessionVersion
+  const res = await exchange(silent, true)
+  if (version !== userStore.sessionVersion || !res.token || !res.mpUser) return null
+  const user = mapServerUser(res.mpUser)
+  if (!user.agreedTerms || !user.profileCompleted || (silent && previousId !== user.id)) return null
+  userStore.setSession(res.token, user)
+  return user
+}
+
 export const authApi = {
-  /** 微信小程序静默/主动登录，并同步本地 userStore */
-  async wxLogin(silent = false): Promise<{ token: string; user: UserProfile; needCompleteProfile: boolean }> {
-    const loginRes = await new Promise<WechatMiniprogram.LoginSuccessCallbackResult>((resolve, reject) => {
-      wx.login({ success: resolve, fail: reject })
-    })
-    const res = await request<AuthResponse>({
-      url: '/auth/wx-login',
-      method: 'POST',
-      data: {
-        code: loginRes.code,
-        communityId: userStore.communityId || 1,
-      },
-      showLoading: !silent,
-      silent,
-    })
-    const user = mapServerUser(res.mpUser as ServerUserVo)
-    userStore.setSession(res.token, user)
-    return {
-      token: res.token,
-      user,
-      needCompleteProfile: Boolean(res.needCompleteProfile),
+  async wxLogin(silent = false): Promise<UserProfile | null> {
+    if (!userStore.hasAuthorized || (silent && (userStore.manualLoggedOut || !userStore.token))) return null
+    if (!loginFlight) {
+      loginFlight = resume(silent).finally(() => { loginFlight = undefined })
     }
+    return loginFlight
   },
 
-  /** 获取当前登录用户最新状态（含审核通过后升级后的最新 role） */
+  // 首次登录的临时凭证只用于提交头像、昵称。保存成功后再写入登录态。
+  async finishOnboarding(nickname: string, avatarPath: string, agreedTerms: boolean): Promise<UserProfile> {
+    if (!agreedTerms || !nickname.trim() || !avatarPath) throw new Error('请完成授权')
+    const version = userStore.sessionVersion
+    const { token, mpUser } = await exchange(false, false)
+    if (!token || !mpUser) throw new Error('未获取到登录信息')
+    const avatar = await uploadFile('/common/upload', avatarPath, token)
+    const vo = await request<ServerUserVo>({
+      url: '/user/profile', method: 'PUT', onboardingToken: token, showLoading: true,
+      data: { nickname, avatarUrl: avatar.url, agreedTerms },
+    })
+    if (version !== userStore.sessionVersion || String(vo.id) !== String(mpUser.id)
+        || !vo.agreedTerms || !vo.profileCompleted) throw new Error('资料未保存')
+    const user = mapServerUser(vo)
+    userStore.setSession(token, user)
+    return user
+  },
+
+  async ensureLogin(): Promise<boolean> {
+    if (checking) await checking
+    if (userStore.isLoggedIn) return !userStore.needCompleteProfile
+    return Boolean(await authApi.wxLogin())
+  },
+
+  // 冷启动与页面显示共享同一次校验。普通网络失败不清除本地会话。
+  restoreSession(): Promise<void> {
+    if (checking) return checking
+    if (!userStore.token || userStore.manualLoggedOut) return Promise.resolve()
+    checking = authApi.getMe(true).then(() => {}, () => {}).finally(() => { checking = undefined })
+    return checking
+  },
+
   async getMe(silent = true): Promise<UserProfile> {
+    const version = userStore.sessionVersion
     const res = await request<AuthResponse>({ url: '/auth/me', method: 'GET', silent })
-    const user = mapServerUser(res.mpUser as ServerUserVo)
+    if (!res.mpUser || version !== userStore.sessionVersion || !userStore.token) throw new Error('登录状态已改变')
+    const user = mapServerUser(res.mpUser)
+    if (user.id !== userStore.userInfo?.id || !user.agreedTerms || !user.profileCompleted) {
+      userStore.logout(false)
+      throw new Error('请重新授权')
+    }
     userStore.updateUserInfo(user)
     return user
   },

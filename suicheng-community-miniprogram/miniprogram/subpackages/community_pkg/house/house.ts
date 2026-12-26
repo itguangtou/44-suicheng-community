@@ -5,17 +5,9 @@ import { userStore } from '../../../store/userStore'
 
 const RELATIONS = ['本人', '配偶', '子女', '租户', '监护家属'] as const
 
-const PERM_DEFS = [
-  { key: 'order_pay', label: '代订代付', desc: '允许代长辈下单并支付生活服务' },
-  { key: 'health_view', label: '查看健康简报', desc: '允许查看血压、血糖等健康监测简报' },
-  { key: 'confirm_service', label: '代确认服务完成', desc: '高风险照护项目可代表家属二次确认' },
-  { key: 'alert_notify', label: '接收异常预警', desc: '体征超阈或一键SOS时同步推送通知' },
-]
-
 interface HouseMemberView extends HouseMemberVo {
   statusText: string
   statusClass: string
-  canFamilyPerm: boolean
 }
 
 function toFullUrl(url: string): string {
@@ -51,9 +43,6 @@ Page({
     certInfo: '',
     certUrls: [] as string[],
     certPreviewUrls: [] as string[],
-    showPermModal: false,
-    activeMemberId: '' as string | number,
-    permOptions: PERM_DEFS.map((p) => ({ ...p, checked: false })),
   },
 
   onShow() {
@@ -80,7 +69,6 @@ Page({
           area: item.area || 0,
           statusText,
           statusClass,
-          canFamilyPerm: item.relation === '配偶' || item.relation === '子女' || item.relation === '监护家属',
         }
       })
       const approvedHouses = houses.filter((h) => h.authStatus === 'approved')
@@ -331,9 +319,15 @@ Page({
     this.setData({ typeIndex: Number(e.currentTarget.dataset.index) })
   },
 
-  chooseCertImage() {
+  async chooseCertImage() {
     const remain = 3 - this.data.certUrls.length
     if (remain <= 0) return
+    const decision = await wx.showModal({
+      title: '上传房屋证明',
+      content: '选中后将立即上传，提交申请后由本社区物业核验居住资格。材料可能暴露身份、住址和财产信息，请先遮挡无关信息。取消将不上传，可能无法完成认证。',
+      confirmText: '同意上传',
+    })
+    if (!decision.confirm) return
     wx.chooseMedia({
       count: remain,
       mediaType: ['image'],
@@ -410,7 +404,7 @@ Page({
       await this.refresh()
       wx.showModal({
         title: isResubmit ? '已重新提交审核' : '已提交物业审核',
-        content: '物业核验通过后，您的账户将自动升级为已认证业主。',
+        content: '物业核验通过后，您可在绑定有效期内查看并缴纳该房屋的物业费。',
         showCancel: false,
       })
     } catch {
@@ -427,43 +421,6 @@ Page({
       await authApi.getMe(true).catch(() => {})
       await this.refresh()
       wx.showToast({ title: '已设为默认房屋', icon: 'success' })
-    } catch {
-      // request 层已提示
-    }
-  },
-
-  openPermModal(e: WechatMiniprogram.BaseEvent) {
-    const id = String(e.currentTarget.dataset.id)
-    const target = this.data.houses.find((h) => String(h.id) === id)
-    const activePerms = (target?.authPerms || '').split(',').map((s) => s.trim()).filter(Boolean)
-    this.setData({
-      showPermModal: true,
-      activeMemberId: id,
-      permOptions: PERM_DEFS.map((p) => ({
-        ...p,
-        checked: activePerms.includes(p.key),
-      })),
-    })
-  },
-
-  closePermModal() {
-    this.setData({ showPermModal: false })
-  },
-
-  togglePerm(e: WechatMiniprogram.BaseEvent) {
-    const key = String(e.currentTarget.dataset.key)
-    this.setData({
-      permOptions: this.data.permOptions.map((p) => (p.key === key ? { ...p, checked: !p.checked } : p)),
-    })
-  },
-
-  async savePerms() {
-    const authPerms = this.data.permOptions.filter((p) => p.checked).map((p) => p.key).join(',')
-    try {
-      await houseApi.updateFamilyPerms(this.data.activeMemberId, authPerms)
-      this.setData({ showPermModal: false })
-      await this.refresh()
-      wx.showToast({ title: '授权设置已保存', icon: 'success' })
     } catch {
       // request 层已提示
     }

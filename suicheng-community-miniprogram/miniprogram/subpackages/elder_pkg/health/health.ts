@@ -1,8 +1,8 @@
 import { care, type Profile, type Reading } from '../../../api/modules/care'
 import { userStore } from '../../../store/userStore'
 
-const scopes = ['health','booking','confirm','contact']
-const labels = ['查看健康记录','代为预约','代确认（含高风险项目）','紧急联系人双确认']
+const scopes = ['health','booking_pay','booking','confirm','contact']
+const labels = ['查看健康记录','养老代订代付','代预约（仅零元订单）','代确认（含高风险项目）','紧急联系人双确认']
 Page({
   data: {
     account: '', profile: null as Profile|null, rows: [] as Reading[], days: 7,
@@ -59,7 +59,13 @@ Page({
     const delegate = ['collect','property'].includes(scope) ? null : d.delegate || this.data.delegate
     if (delegate!==null && !/^[1-9]\d{0,18}$/.test(delegate)) { wx.showToast({title:'请填写家属账号 ID',icon:'none'}); return }
     const label = scope==='collect' ? '采集并保存健康记录' : scope==='property' ? '物业查看记录和提醒' : labels[scopes.indexOf(scope)]
-    if ((await wx.showModal({title:d.enabled?'确认授权':'确认撤销',content:(delegate?'账号 '+delegate+' · ':'')+label+
+    const purpose:Record<string,string> = {
+      collect:'保存血压、血糖等测量值与时间，用于跟踪变化和提醒。',
+      property:'允许本社区物业查看健康数据与提醒，用于照护跟进。',
+      health:'允许该家属查看健康记录，了解您的身体情况。',
+    }
+    const notice = d.enabled && scope==='booking_pay' ? '。允许该家属代订养老服务并自行付款，不会从您的账户扣款。您可随时撤销。' : d.enabled && purpose[scope] ? '。'+purpose[scope]+'健康信息泄露可能导致歧视或诈骗。可在此撤销，拒绝只影响此项功能。' : ''
+    if ((await wx.showModal({confirmText:d.enabled?'同意授权':'确认撤销',title:d.enabled?'确认授权':'确认撤销',content:(delegate?'账号 '+delegate+' · ':'')+label+notice+
       (scope==='collect'&&!d.enabled?'。同时关闭家属和物业的健康查看权限。':'')})).confirm)
       await this.save('consent',{scope,delegate,enabled:d.enabled})
   },

@@ -7,13 +7,24 @@ function blank(): Address {
 }
 
 Page({
-  data: { homes: [] as string[], list: [] as Address[], draft: blank(), editing: false, busy: false, error: false, choosing: false },
+  data: {
+    homes: [] as string[],
+    list: [] as Address[],
+    draft: blank(),
+    editing: false,
+    busy: false,
+    error: false,
+    choosing: false,
+    managing: false,
+    selected: {} as Record<string, boolean>,
+    selectedCount: 0,
+  },
   onLoad(query: Record<string, string | undefined>) {
     this.setData({ choosing: query.choose === '1' })
     this.load()
   },
   async load() {
-    this.setData({ busy: true, error: false })
+    this.setData({ busy: true, error: false, managing: false, selected: {}, selectedCount: 0 })
     try {
       const list = await personalApi.addresses()
       this.setData({ list })
@@ -21,14 +32,38 @@ Page({
       this.setData({ error: true })
     } finally { this.setData({ busy: false }) }
   },
-  choose(e: WechatMiniprogram.TouchEvent) {
-    if (!this.data.choosing || this.data.busy) return
-    this.getOpenerEventChannel?.().emit?.('address', this.data.list[e.currentTarget.dataset.index])
+  toggleManage() {
+    if (this.data.busy || this.data.error || !this.data.list.length) return
+    this.setData({ managing: !this.data.managing, selected: {}, selectedCount: 0 })
+  },
+  toggleAll() {
+    const { list, managing, busy, selectedCount } = this.data
+    if (!managing || busy) return
+    const selected: Record<string, boolean> = {}
+    if (selectedCount !== list.length) {
+      for (const row of list) if (row.id != null) selected[row.id] = true
+    }
+    this.setData({ selected, selectedCount: Object.keys(selected).length })
+  },
+  tapAddress(e: WechatMiniprogram.TouchEvent) {
+    if (this.data.busy) return
+    const row = this.data.list[e.currentTarget.dataset.index]
+    if (!row || row.id == null) return
+    if (this.data.managing) {
+      const selected = { ...this.data.selected }
+      if (selected[row.id]) delete selected[row.id]
+      else selected[row.id] = true
+      this.setData({ selected, selectedCount: Object.keys(selected).length })
+      return
+    }
+    if (!this.data.choosing) return this.edit(e)
+    this.getOpenerEventChannel?.().emit?.('address', row)
     wx.navigateBack()
   },
   edit(e: WechatMiniprogram.TouchEvent) {
+    if (this.data.busy || this.data.managing) return
     const row = this.data.list[e.currentTarget.dataset.index]
-    this.setData({ draft: row ? { ...row } : { ...blank(), primary: !this.data.list.length }, editing: true })
+    this.setData({ draft: row ? { ...row } : { ...blank(), primary: !this.data.list.length }, editing: true, homes: [] })
   },
   cancel() { if (!this.data.busy) this.setData({ editing: false }) },
   input(e: WechatMiniprogram.Input) {
@@ -60,13 +95,32 @@ Page({
       await this.load()
     } catch { this.setData({ busy: false }) }
   },
-  async remove(e: WechatMiniprogram.TouchEvent) {
-    const id = e.currentTarget.dataset.id
-    if (this.data.busy || !(await wx.showModal({ title: '删除收货地址？', content: '历史订单的地址不会改变。' })).confirm) return
+  async removeSelected() {
+    const { managing, busy, selected, list } = this.data
+    if (!managing || busy) return
+    const ids = list.map(row => row.id).filter((id): id is string | number => id != null && selected[id])
+    if (!ids.length) return
     this.setData({ busy: true })
+    let removed = 0
     try {
-      await personalApi.remove(id)
+      const result = await wx.showModal({
+        title: '删除选中的 ' + ids.length + ' 个地址？',
+        content: '删除后无法恢复，历史订单的地址不会改变。',
+        confirmText: '删除',
+        confirmColor: '#d93036',
+      })
+      if (!result.confirm) return
+      for (const id of ids) {
+        await personalApi.remove(id)
+        removed++
+      }
+      wx.showToast({ title: '已删除 ' + removed + ' 个地址', icon: 'success' })
       await this.load()
-    } catch { this.setData({ busy: false }) }
+    } catch {
+      await this.load()
+      wx.showToast({ title: removed ? '已删除 ' + removed + ' 个，其余请重试' : '删除失败，请重试', icon: 'none' })
+    } finally {
+      this.setData({ busy: false })
+    }
   },
 })

@@ -260,35 +260,120 @@
 
 /* 物业缴费 */
 .fee-hero {
-  background: $owner-gradient;
-  color: #ffffff;
-  padding: 28rpx 28rpx 72rpx;
+  position: relative;
+  background: #edf7fe;
+  color: #142d4c;
+  text-align: center;
+  padding: 20rpx 24rpx 68rpx;
+}
+
+.fh-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100% - 40rpx);
+  pointer-events: none;
+}
+
+.fh-header, .fh-label, .fh-amount, .fh-sub { position: relative; }
+
+.fh-header {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin: -12rpx 0;
+}
+
+.fh-record {
+  color: #105dbd;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 76rpx;
+  padding-left: 8rpx;
+  font-size: 24rpx;
+  white-space: nowrap;
 }
 
 .fh-house {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  min-height: 44rpx;
   font-size: 26rpx;
-  opacity: 0.9;
+  font-weight: 500;
+}
+
+.fh-room { min-width: 0; text-align: left; }
+
+.fh-switch {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  padding: 4rpx 12rpx;
+  background: rgba(22, 119, 255, .09);
+  color: #105dbd;
+  border-radius: 24rpx;
+  font-size: 22rpx;
 }
 
 .fh-label {
-  font-size: 24rpx;
-  opacity: 0.85;
   margin-top: 14rpx;
+  font-size: 24rpx;
+  opacity: .86;
 }
 
 .fh-amount {
-  font-size: 56rpx;
-  font-weight: 700;
   margin-top: 4rpx;
+  font-size: 64rpx;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.fh-currency {
+  margin-right: 6rpx;
+  font-size: 36rpx;
+  font-weight: 600;
 }
 
 .fh-sub {
-  font-size: 22rpx;
-  opacity: 0.85;
-  margin-top: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 640rpx;
+  margin: 16rpx auto 0;
+  font-size: 24rpx;
+  line-height: 34rpx;
+}
+
+.fh-period {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 0 8rpx;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 10rpx;
+  text:first-child { opacity: .84; }
+  text:last-child { font-weight: 500; overflow-wrap: anywhere; }
+  & + &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    height: 24rpx;
+    margin-top: -12rpx;
+    width: 1px;
+    background: rgba(20, 45, 76, .28);
+  }
 }
 
 .fee-list-card {
+  position: relative;
   margin-top: -40rpx;
 }
 
@@ -296,8 +381,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 22rpx 0;
-  border-bottom: 1rpx solid $border-light;
+  margin: 0 -24rpx;
+  padding: 18rpx 24rpx;
+  background: $bg-page;
+  font-weight: 600;
+  font-size: 28rpx;
+  line-height: 40rpx;
 }
 
 .bill-all {
@@ -318,8 +407,8 @@
 
 .bill-item {
   display: flex;
-  align-items: center;
-  gap: 16rpx;
+  align-items: flex-start;
+  gap: 14rpx;
   padding: 24rpx 0;
   border-bottom: 1rpx solid $border-light;
 }
@@ -349,38 +438,51 @@
   border-color: #d1d5db;
 }
 
+.bill-primary, .bill-secondary {
+  display: flex;
+  align-items: baseline;
+  gap: 16rpx;
+}
+
+.bill-primary { line-height: 40rpx; }
+
 .bill-name {
   font-size: 28rpx;
   font-weight: 500;
   color: $text-main;
+  overflow-wrap: anywhere;
 }
 
-.bill-note {
-  font-size: 22rpx;
-  color: $text-muted;
-  margin-top: 4rpx;
-}
-
-.bill-right {
-  text-align: right;
-}
+/* 抵消全角左括号自带的字面留白，仅调整首行。 */
+.bill-bracket { text-indent: -0.45em; }
 
 .bill-amount {
+  flex-shrink: 0;
   font-size: 30rpx;
   font-weight: 600;
   color: $text-main;
 }
 
-.bill-status {
-  font-size: 20rpx;
+.bill-secondary {
   margin-top: 4rpx;
+  font-size: 22rpx;
+  line-height: 32rpx;
 }
+
+.bill-note {
+  min-width: 0;
+  color: $text-muted;
+  overflow-wrap: anywhere;
+}
+
+.bill-status { flex-shrink: 0; }
 
 .bill-status.unpaid {
   color: $status-danger;
 }
 
 .bill-status.paid {
+  margin-left: auto;
   color: $owner-primary;
 }
 
@@ -389,19 +491,6 @@
   font-size: 23rpx;
   color: $text-muted;
   padding: 8rpx 4rpx;
-}
-
-.link-row {
-  margin: 16rpx 24rpx;
-  padding: 24rpx;
-  background: #ffffff;
-  border: 1rpx solid $border-color;
-  border-radius: 14rpx;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 27rpx;
-  color: $text-main;
 }
 
 .fee-bottom-bar {
@@ -583,113 +672,126 @@
   color: $text-secondary;
 }
 
-/* 弹层内样式 */
-.sheet-addr {
-  padding: 18rpx 22rpx;
-  border-radius: 12rpx;
-  background: $bg-page;
-  font-size: 27rpx;
-  color: $text-main;
-}
-
-.sheet-input {
-  height: 80rpx;
-  padding: 0 22rpx;
-  background: $bg-page;
-  border: 1rpx solid $border-color;
-  border-radius: 12rpx;
-  font-size: 27rpx;
-}
-
-.sheet-total {
-  display: flex;
-  align-items: baseline;
-  gap: 8rpx;
-}
-
-.sheet-total-lbl {
-  font-size: 24rpx;
-  color: $text-secondary;
-}
-
-.sheet-amount {
-  font-size: 36rpx;
-}
-
-.pay-btn {
-  padding: 18rpx 42rpx;
-  border-radius: 12rpx;
-  background: $owner-primary;
-  color: #ffffff;
-  font-size: 28rpx;
-  font-weight: 600;
-}
-
-.pay-btn.off {
-  background: #c7cdd4;
-}
-
-.pay-list {
-  border-bottom: 1rpx solid $border-light;
-}
-
-.pay-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.fee-info {
+  border-top: 1rpx solid $border-light;
   padding: 16rpx 0;
+  color: $text-secondary;
+  font-size: 24rpx;
+  line-height: 40rpx;
+
+  view {
+    display: flex;
+    justify-content: space-between;
+    gap: 16rpx;
+  }
+  text:first-child { flex-shrink: 0; }
+  text:last-child { text-align: right; }
 }
 
-.pay-item-name {
-  font-size: 27rpx;
-  font-weight: 500;
+.service-tools, .service-switch, .reservation-link { display: flex; align-items: center; }
+.service-tools { justify-content: space-between; padding: 10rpx 24rpx 0; }
+.service-choice {
+  display: flex;
+  align-items: center;
+  height: 76rpx;
+  font-size: 30rpx;
+  color: #697586;
+  & + &::before {
+    content: '';
+    width: 2rpx;
+    height: 24rpx;
+    margin: 0 24rpx;
+    background: #d7dce4;
+  }
+  &.chosen { color: $text-main; font-weight: 600; }
 }
+.reservation-link { height: 76rpx; color: #526176; font-size: 26rpx; gap: 4rpx; }
+.reservation-link .count { background: #e74439; padding: 0 9rpx; border-radius: 24rpx; font-size: 22rpx; color: white; }
 
-.pay-item-note {
-  font-size: 22rpx;
-  color: $text-muted;
-  margin-top: 4rpx;
-}
-
-.pay-item-amt {
+.fee-tabs {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  justify-content: space-around;
   font-size: 28rpx;
+  color: $text-secondary;
+  border-bottom: 1rpx solid $border-light;
+  view { padding: 24rpx 0; }
+  .active { color: #1677ff; font-weight: 600; border-bottom: 4rpx solid #1677ff; }
+}
+.fee-empty { padding: 58rpx 20rpx; text-align: center; color: $text-secondary; font-size: 26rpx; }
+
+.cashier {
+  text-align: center;
+  color: #191919;
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow-y: auto;
+}
+.cashier-head {
+  position: relative;
+  padding: 32rpx 100rpx;
+  font-size: 32rpx;
   font-weight: 600;
 }
-
-.pay-total-row {
+.cashier-close {
+  position: absolute;
+  left: 12rpx;
+  top: 10rpx;
+  width: 88rpx;
+  line-height: 88rpx;
+}
+.cashier-body { padding: 24rpx 48rpx 36rpx; }
+.cashier-merchant { font-size: 32rpx; }
+.cashier-title { font-size: 36rpx; font-weight: 600; margin-top: 24rpx; }
+.cashier-amount {
+  font-size: 82rpx;
+  font-weight: 600;
+  margin: 12rpx 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text { font-size: 48rpx; margin-right: 8rpx; }
+}
+.cashier-caption { color: #73777d; font-size: 26rpx; line-height: 48rpx; }
+.cashier-method {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid $border-light;
+  text-align: left;
+  font-size: 30rpx;
+  margin: 40rpx 0 32rpx;
+  padding: 32rpx 0;
+  border-top: 1rpx solid #ededed;
+  border-bottom: 1rpx solid #ededed;
 }
-
-.pay-total-k {
-  font-size: 26rpx;
-  color: $text-secondary;
-}
-
-.pay-total-v {
-  font-size: 34rpx;
-  font-weight: 700;
-  color: $status-danger;
-}
-
-.pay-meta {
-  margin-top: 12rpx;
-}
-
-.pay-meta-row {
+.cashier-wallet {
   display: flex;
-  justify-content: space-between;
-  padding: 10rpx 0;
-  font-size: 25rpx;
+  align-items: center;
+  justify-content: center;
+  background: #e9a22b;
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 14rpx;
+  margin-right: 20rpx;
 }
-
-.pm-k {
-  color: $text-muted;
+.cashier-action {
+  color: #fff;
+  background: #07b55c;
+  font-size: 32rpx;
+  font-weight: 600;
+  width: 440rpx;
+  line-height: 92rpx;
+  border-radius: 14rpx;
+  margin: 40rpx auto 6rpx;
+  &::after { border: none; }
+  &:active { background: #069c50; }
 }
-
-.pm-v {
-  color: $text-main;
+.cashier-link { color: #526786; font-size: 28rpx; line-height: 88rpx; }
+.cashier-spinner {
+  width: 72rpx;
+  height: 72rpx;
+  margin: 56rpx auto 36rpx;
+  border: 7rpx solid #e0f7ec;
+  border-top-color: #07b55c;
+  border-radius: 50%;
+  animation: cashier-spin .8s linear infinite;
 }
+@keyframes cashier-spin { to { transform: rotate(360deg); } }

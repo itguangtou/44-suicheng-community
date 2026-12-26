@@ -4,7 +4,7 @@
   <view class="note-box h-tip">
     <t-icon name="lock-on" size="30rpx" color="#1677ff" />
     <text class="flex1" wx:if="{{approvedHouses.length > 0}}">支持多小区多房屋绑定，经物业核验通过后即可开通对应小区的缴费、报修与便民服务。</text>
-    <text class="flex1" wx:else>选择所属小区与房号提交绑定，经物业核验通过后，账号身份将自动升级为认证业主。</text>
+    <text class="flex1" wx:else>选择所属小区与房号提交绑定，经物业审核通过后，绑定有效期内可查看并缴纳该房屋的物业费。</text>
   </view>
 
   <!-- 我的房屋（仅已认证） -->
@@ -35,9 +35,6 @@
         <view class="h-ops">
           <text class="h-set" wx:if="{{!item.isMain}}" data-id="{{item.id}}" bindtap="setMain">
             设为默认
-          </text>
-          <text class="h-set h-perm" wx:if="{{item.canFamilyPerm}}" data-id="{{item.id}}" bindtap="openPermModal">
-            家属授权
           </text>
         </view>
       </view>
@@ -107,8 +104,8 @@
   <view class="card h-note">
     <view class="h-note-title">绑定须知</view>
     <view class="h-note-item">1. 请选择本小区房号并上传不动产权证、购房合同或租赁合同照片；</view>
-    <view class="h-note-item">2. 家属/监护人可进一步配置代订代付、健康简报查看及养老服务双确认授权；</view>
-    <view class="h-note-item">3. 物业审核通过后，小程序账户自动升级为已认证业主。</view>
+    <view class="h-note-item">2. 养老代订代付由档案本人在「居家养老 → 授权管理」中单独授权，不影响物业缴费；</view>
+    <view class="h-note-item">3. 房屋绑定到期或解除后，将停止该房屋的缴费权限。</view>
   </view>
 
   <view class="sheet-mask" wx:if="{{showForm}}" bindtap="closeForm"></view>
@@ -188,26 +185,4 @@
     </view>
   </view>
 
-  <!-- 家属授权弹窗 -->
-  <view class="sheet-mask" wx:if="{{showPermModal}}" bindtap="closePermModal"></view>
-  <view class="sheet-panel" wx:if="{{showPermModal}}">
-    <view class="sheet-head">
-      <view class="sheet-title">家属授权权限设置</view>
-      <view class="sheet-close" bindtap="closePermModal">
-        <t-icon name="close" size="34rpx" color="#6b7280" />
-      </view>
-    </view>
-    <view class="sheet-body">
-      <view class="perm-item" wx:for="{{permOptions}}" wx:key="key" data-key="{{item.key}}" bindtap="togglePerm">
-        <view class="flex1">
-          <view class="perm-name">{{item.label}}</view>
-          <view class="perm-desc">{{item.desc}}</view>
-        </view>
-        <view class="perm-check {{item.checked ? 'on' : ''}}">{{item.checked ? '✓' : ''}}</view>
-      </view>
-    </view>
-    <view class="sheet-foot">
-      <button class="btn-primary submit-btn" bindtap="savePerms">保存授权设置</button>
-    </view>
-  </view>
 </view>

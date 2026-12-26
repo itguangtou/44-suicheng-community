@@ -20,6 +20,9 @@ public class AuthDto {
      */
     private String code;
 
+    /** 仅恢复已同意协议的账号，禁止自动建档。 */
+    private Boolean existingOnly;
+
     /**
      * 微信 getPhoneNumber 动态令牌（wx-phone 接口必填）
      */

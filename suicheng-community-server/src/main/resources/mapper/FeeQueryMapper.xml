@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itguangtou.mapper.FeeQueryMapper">
+    <sql id="paymentAccess">
+        exists(select 1 from tb_house_member m where m.house_id=h.id and m.community_id=h.community_id
+         and m.user_id=#{user} and m.deleted=0 and m.auth_status=2 and (m.valid_until is null or m.valid_until>=current_date))
+    </sql>
+
+    <select id="homes" resultType="com.itguangtou.mapper.FeeQueryMapper$HomesRow">
+        select h.id,h.full_room,h.building from tb_house h where h.community_id=#{community} and h.deleted=0
+        <if test="user != null">and <include refid="com.itguangtou.mapper.FeeQueryMapper.paymentAccess"/></if>
+        order by h.building,h.full_room
+    </select>
+
+    <select id="bills" resultType="com.itguangtou.mapper.FeeQueryMapper$BillsRow">
+        select b.*,case when exists(select 1 from tb_fee_adjustment a where a.bill_id=b.id)
+         then '金额已更正' else basis.basis end pricing,h.full_room,h.owner_name,r.paid_at,r.method,
+         exists(select 1 from tb_fee_follow f where f.bill_id=b.id and f.revoked_at is null) reminded
+        from tb_fee_bill b join tb_house h on h.id=b.house_id and b.community_id=h.community_id
+        left join tb_fee_basis basis on basis.bill_id=b.id
+        left join tb_fee_receipt r on r.receipt_no=b.receipt_no where 1=1
+        <if test="!archive">and b.active=1</if>
+        <if test="community != null">and b.community_id=#{community}</if>
+
+        <if test="user != null">and h.deleted=0 and <include refid="com.itguangtou.mapper.FeeQueryMapper.paymentAccess"/></if>
+        order by b.cycle desc,b.id desc
+    </select>
+
+    <select id="followHistory" resultType="com.itguangtou.mapper.FeeQueryMapper$FollowHistoryRow">
+        select h.full_room,b.item,b.cycle,f.* from tb_fee_follow f
+        join tb_fee_bill b on b.id=f.bill_id join tb_house h on h.id=b.house_id
+        where b.community_id=#{community} order by f.id desc limit 200
+    </select>
+
+    <select id="lockBill" resultType="com.itguangtou.mapper.FeeQueryMapper$LockBillRow">
+        select b.community_id, b.house_id, b.amount, b.receipt_no
+        from tb_fee_bill b join tb_house h on h.id=b.house_id and h.community_id=b.community_id
+        where b.active=1 and h.deleted=0 and b.id=#{id} and <include refid="com.itguangtou.mapper.FeeQueryMapper.paymentAccess"/> for update
+    </select>
+
+    <select id="batches" resultType="com.itguangtou.mapper.FeeQueryMapper$BatchRow">
+        select batch_no, cycle, item, issued_by, min(created_at) created_at, count(*) total,
+               count(receipt_no) paid, count(active)-count(receipt_no) unpaid,
+               sum(case when active=1 and receipt_no is null then amount else 0 end) outstanding
+        from tb_fee_bill where community_id=#{community} and batch_no is not null
+        group by batch_no, cycle, item, issued_by order by min(id) desc
+    </select>
+</mapper>

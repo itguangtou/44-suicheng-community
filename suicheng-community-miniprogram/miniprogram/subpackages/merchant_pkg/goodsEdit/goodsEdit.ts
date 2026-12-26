@@ -6,13 +6,13 @@ import { navigateBack } from '../../../utils/router'
 const CATS = ['熟食热菜','生鲜蔬果','时令水果','粮油调味','日用百货']
 const CAT_ICONS = ['rice', 'watermelon', 'shop']
 const COVERS = [
-  { label: '家常菜', url: '/assets/images/goods_ribs.jpg' },
-  { label: '时令蔬', url: '/assets/images/goods_lettuce.jpg' },
-  { label: '鲜水果', url: '/assets/images/goods_strawberry.jpg' },
-  { label: '水产河鲜', url: '/assets/images/goods_fish.jpg' },
-  { label: '粮油鸡蛋', url: '/assets/images/goods_eggs.jpg' },
-  { label: '日用饮水', url: '/assets/images/goods_water.jpg' },
-]
+  { label: '家常菜', path: '/api/uploads/goods/goods_ribs.jpg' },
+  { label: '时令蔬', path: '/api/uploads/goods/goods_lettuce.jpg' },
+  { label: '鲜水果', path: '/api/uploads/goods/goods_strawberry.jpg' },
+  { label: '水产河鲜', path: '/api/uploads/goods/goods_fish.jpg' },
+  { label: '粮油鸡蛋', path: '/api/uploads/goods/goods_eggs.jpg' },
+  { label: '日用饮水', path: '/api/uploads/goods/goods_water.jpg' },
+].map(item => ({ ...item, url: resolveMediaUrl(item.path) }))
 
 Page({
   data: {
@@ -119,8 +119,10 @@ Page({
     this.saving = true
     try {
       let cover = this.data.cover
-      if (cover === resolveMediaUrl(this.savedCover)) cover = this.savedCover
-      else if (!cover.startsWith('/assets/')) cover = (await uploadFile('/common/upload',cover)).url
+      const preset = COVERS.find(item => item.url === cover)
+      if (preset) cover = preset.path
+      else if (cover === resolveMediaUrl(this.savedCover)) cover = this.savedCover
+      else cover = (await uploadFile('/common/upload',cover)).url
       await catalog.save({
         id: this.editId || undefined, cat: CATS[this.data.catIndex], name: f.name.trim(),
         desc: f.desc.trim(), price, unit: f.unit.trim() || '份', spec: f.spec.trim() || '标准份',

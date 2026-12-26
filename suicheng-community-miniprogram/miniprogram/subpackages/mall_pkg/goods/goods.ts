@@ -1,3 +1,4 @@
+import { resolveMediaUrl } from '../../../utils/media'
 import { operations } from '../../../api/modules/operations'
 import { catalog } from '../../../api/modules/catalog'
 import { cartStore } from '../../../store/cartStore'
@@ -16,6 +17,7 @@ interface ReviewView {
 
 Page({
   data: {
+    defaultCover: resolveMediaUrl('/api/uploads/banners/banner_market.jpg'),
     goods: null as GoodsItem | null,
     merchant: {} as Partial<MerchantItem>,
     score: '—',

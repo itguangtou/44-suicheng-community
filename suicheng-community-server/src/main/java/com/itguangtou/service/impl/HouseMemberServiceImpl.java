@@ -254,7 +254,7 @@ public class HouseMemberServiceImpl extends ServiceImpl<HouseMemberMapper, House
 
         // 认证通过后直接同步升级小程序用户 role 与认证标记
         if (member.getUserId() != null) {
-            User user = Db.getById(member.getUserId(), User.class);
+            User user = Db.lambdaQuery(User.class).eq(User::getId, member.getUserId()).last("FOR UPDATE").one();
             if (user != null) {
                 MpRoleEnum targetRole = (user.getRole() == null || MpRoleEnum.GUEST.equals(user.getRole()))
                         ? MpRoleEnum.OWNER
@@ -401,24 +401,6 @@ public class HouseMemberServiceImpl extends ServiceImpl<HouseMemberMapper, House
         auditLog.setRemark(StrUtil.blankToDefault(remark, ""));
         auditLog.setCreatedAt(LocalDateTime.now());
         Db.save(auditLog);
-    }
-
-    @Override
-    public void updatePerms(Long operatorId, boolean isPcAdmin, Long memberId, HouseMemberDto dto) {
-        HouseMember member = getById(memberId);
-        if (member == null) {
-            throw new BusinessException(MessageConstants.DATA_NOT_EXIST);
-        }
-        if (!isPcAdmin && !Objects.equals(member.getUserId(), operatorId)) {
-            House house = Db.getById(member.getHouseId(), House.class);
-            User operator = Db.getById(operatorId, User.class);
-            boolean isHouseOwner = house != null && operator != null && StrUtil.equals(house.getOwnerPhone(), operator.getPhone());
-            if (!isHouseOwner) {
-                throw new BusinessException(ResultCodeEnum.FORBIDDEN.getCode(), MessageConstants.NO_PERMISSION);
-            }
-        }
-        member.setAuthPerms(dto != null ? StrUtil.blankToDefault(dto.getAuthPerms(), "") : "");
-        updateById(member);
     }
 
     private List<HouseMemberVo> enrichHouseInfo(List<HouseMember> list) {

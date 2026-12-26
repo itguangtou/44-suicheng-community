@@ -52,7 +52,7 @@
           <view class="mc-name">{{item.name}}</view>
           <view class="mc-cond tabular">满 {{item.thresholdText}} 元可用 · {{item.validDays}} 天有效</view>
         </view>
-        <view class="tag {{item.status === 'on' ? 'tag-owner' : item.status === 'pending' ? 'tag-warn' : item.status === 'rejected' ? 'tag-danger' : 'tag-gray'}}">
+        <view class="tag {{item.active ? 'tag-owner' : item.status === 'pending' ? 'tag-warn' : item.status === 'rejected' ? 'tag-danger' : 'tag-gray'}}">
           {{item.statusText}}
         </view>
       </view>
@@ -96,6 +96,10 @@
         <text class="mc-audit-v">{{item.reviewer}} · {{item.reviewTime}}</text>
       </view>
 
+      <view wx:if="{{perm.canApprove && item.active}}" class="between public-offer">
+        <text>住户领券中心</text>
+        <view class="btn-mini btn-line" data-id="{{item.id}}" bindtap="togglePublic">{{item.status === 'public' ? '停止自领' : '开放自领'}}</view>
+      </view>
       <view class="mc-foot">
         <text class="mc-budget tabular">预算成本 ¥{{item.budgetText}}</text>
         <view class="row mc-btns">
@@ -108,7 +112,7 @@
             <view class="btn-mini btn-admin" data-id="{{item.id}}" bindtap="submitCoupon">提交审核</view>
           </block>
           <block wx:else>
-            <view class="btn-mini btn-line" data-id="{{item.id}}" bindtap="toggleCoupon">{{item.status === 'on' ? '暂停' : '恢复'}}</view>
+            <view class="btn-mini btn-line" data-id="{{item.id}}" bindtap="toggleCoupon">{{item.active ? '暂停' : '恢复'}}</view>
             <view class="btn-mini {{item.canGrant ? 'btn-admin' : 'btn-disabled'}}" data-id="{{item.id}}" bindtap="openGrant">
               {{item.canGrant ? '发放' : item.statusText}}
             </view>

@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
+    "check:agreements": "node scripts/agreements.cjs --release",
+    "test:session": "node scripts/session.cjs",
+    "test:agreements": "node scripts/agreements.cjs",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],

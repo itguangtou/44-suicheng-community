@@ -9,21 +9,42 @@ interface RequestOptions {
   header?: Record<string, string>
   showLoading?: boolean
   silent?: boolean
+  onboardingToken?: string
 }
 
-export function resolveMediaUrl(path?: string): string {
-  if (!path) return ''
-  if (/^(https?:|wxfile:|data:|\/assets\/)/.test(path)) return path
-  const origin = API_CONFIG.baseUrl.replace(/\/api\/?$/, '')
-  return path.startsWith('/') ? `${origin}${path}` : `${origin}/${path}`
+export { resolveMediaUrl } from '../utils/media'
+
+let recoverSession: () => Promise<boolean> = async () => false
+
+export function setSessionRecovery(recover: () => Promise<boolean>) {
+  recoverSession = recover
 }
 
-export function uploadFile(url: string, filePath: string): Promise<{ url: string; filename: string }> {
+// 仅处理明确的 401，网络超时不重发。退出或切换账号后丢弃旧请求。
+async function onUnauthorized<T>(token: string, version: number, retry?: () => Promise<T>, silent = false): Promise<T> {
+  const current = () => version === userStore.sessionVersion && !!userStore.token
+  if (token && current()) {
+    if (retry) {
+      const restored = token !== userStore.token || await recoverSession().catch(() => false)
+      if (restored && current()) return retry()
+    }
+    if (current() && token === userStore.token) userStore.logout(false)
+  }
+  if (!silent) wx.showToast({ title: '请重新登录', icon: 'none' })
+  throw new Error('登录已失效')
+}
+
+export function uploadFile(url: string, filePath: string, onboardingToken?: string, retried = false): Promise<{ url: string; filename: string }> {
   const headers: Record<string, string> = {}
-  if (userStore.token) {
-    headers[API_CONFIG.tokenHeader] = `${API_CONFIG.tokenPrefix}${userStore.token}`
+  const { sessionVersion } = userStore
+  const token = onboardingToken || userStore.token
+  if (token) {
+    headers[API_CONFIG.tokenHeader] = `${API_CONFIG.tokenPrefix}${token}`
   }
 
+  const unauthorized = () => onUnauthorized<{ url: string; filename: string }>(
+    onboardingToken ? '' : token, sessionVersion, retried ? undefined : () => uploadFile(url, filePath, undefined, true),
+  )
   wx.showLoading({ title: '上传中', mask: true })
   return new Promise((resolve, reject) => {
     wx.uploadFile({
@@ -33,9 +54,11 @@ export function uploadFile(url: string, filePath: string): Promise<{ url: string
       header: headers,
       timeout: API_CONFIG.timeout,
       success(res) {
+        if (res.statusCode === 401) return resolve(unauthorized())
         if (res.statusCode >= 200 && res.statusCode < 300) {
           try {
             const body = JSON.parse(res.data) as ApiResult<{ url: string; filename: string }>
+            if (body?.code === 401) return resolve(unauthorized())
             if (body && body.code === 200 && body.data) {
               resolve(body.data)
               return
@@ -62,8 +85,8 @@ export function uploadFile(url: string, filePath: string): Promise<{ url: string
   })
 }
 
-export function request<T = unknown>(options: RequestOptions): Promise<T> {
-  const { url, method = 'GET', data, header = {}, showLoading = false, silent = false } = options
+export function request<T = unknown>(options: RequestOptions, retried = false): Promise<T> {
+  const { url, method = 'GET', data, header = {}, onboardingToken, showLoading = false, silent = false } = options
 
   if (showLoading) {
     wx.showLoading({ title: '加载中', mask: true })
@@ -73,8 +96,10 @@ export function request<T = unknown>(options: RequestOptions): Promise<T> {
     'Content-Type': 'application/json',
     ...header,
   }
-  if (userStore.token) {
-    headers[API_CONFIG.tokenHeader] = `${API_CONFIG.tokenPrefix}${userStore.token}`
+  const { sessionVersion } = userStore
+  const token = onboardingToken || userStore.token
+  if (token && url !== '/auth/wx-login') {
+    headers[API_CONFIG.tokenHeader] = `${API_CONFIG.tokenPrefix}${token}`
   }
 
   return new Promise<T>((resolve, reject) => {
@@ -85,15 +110,17 @@ export function request<T = unknown>(options: RequestOptions): Promise<T> {
       header: headers,
       timeout: API_CONFIG.timeout,
       success(res) {
+        const result = res.data as ApiResult<T>
+        if (url !== '/auth/wx-login' && (res.statusCode === 401 || result?.code === 401)) {
+          resolve(onUnauthorized<T>(onboardingToken ? '' : token, sessionVersion, retried ? undefined : () => request<T>(options, true), silent))
+          return
+        }
         if (res.statusCode >= 200 && res.statusCode < 300) {
           const body = res.data as ApiResult<T>
           if (body && typeof body.code === 'number') {
             if (body.code === 200) {
               resolve(body.data)
               return
-            }
-            if (body.code === 401) {
-              userStore.logout()
             }
             if (!silent) {
               wx.showToast({ title: body.msg || '请求失败', icon: 'none' })
@@ -122,4 +149,11 @@ export function request<T = unknown>(options: RequestOptions): Promise<T> {
       },
     })
   })
+}
+
+// 游客只访问独立的公开读接口，登录后仍由服务端根据会话确定小区。
+export function browse<T>(url: string): Promise<T> {
+  return userStore.token
+    ? request<T>({ url })
+    : request<T>({ url: '/public' + url, data: { communityId: userStore.communityId } })
 }

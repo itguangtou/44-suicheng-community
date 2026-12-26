@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS tb_care_profile (
  id BIGINT AUTO_INCREMENT PRIMARY KEY,community_id BIGINT NOT NULL,user_id BIGINT NOT NULL,house_id BIGINT NOT NULL,
  name VARCHAR(40) NOT NULL,birth DATE NOT NULL,ability VARCHAR(12) NOT NULL,
- emergency_name VARCHAR(40) NOT NULL,emergency_phone VARCHAR(11) NOT NULL,
+ emergency_name VARCHAR(40) NOT NULL,emergency_phone VARCHAR(11) /*! CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ NOT NULL,
  month_limit INT NOT NULL DEFAULT 0,visit_limit INT NOT NULL DEFAULT 0,benefit_until DATE,
  collect_health TINYINT NOT NULL DEFAULT 0,share_health TINYINT NOT NULL DEFAULT 0,
  UNIQUE(community_id,user_id)
@@ -15,6 +15,14 @@ CREATE TABLE IF NOT EXISTS tb_care_log (
  action_name VARCHAR(60) NOT NULL,detail VARCHAR(255) NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS tb_visit_service (
+ service_type VARCHAR(10) NOT NULL DEFAULT 'ELDER',
+ cover_url VARCHAR(500) NOT NULL DEFAULT '',
+ recommend_url VARCHAR(500) NOT NULL DEFAULT '',
+ description VARCHAR(500) NOT NULL DEFAULT '',
+ detail TEXT,
+ unit VARCHAR(20) NOT NULL DEFAULT '次',
+ sort_order INT NOT NULL DEFAULT 0,
+ recommended TINYINT NOT NULL DEFAULT 0,
  id BIGINT AUTO_INCREMENT PRIMARY KEY,community_id BIGINT NOT NULL,category VARCHAR(16) NOT NULL,
  name VARCHAR(64) NOT NULL,price INT NOT NULL,duration_minutes INT NOT NULL,capacity INT NOT NULL,
  levels VARCHAR(64) NOT NULL,risky TINYINT NOT NULL,enabled TINYINT NOT NULL,
@@ -26,6 +34,13 @@ CREATE TABLE IF NOT EXISTS tb_care_staff (
  enabled TINYINT NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS tb_visit (
+ contact_name VARCHAR(40) NOT NULL DEFAULT '',
+ contact_phone VARCHAR(20) NOT NULL DEFAULT '',
+ room_snapshot VARCHAR(255) NOT NULL DEFAULT '',
+ cover_snapshot VARCHAR(500) NOT NULL DEFAULT '',
+ voucher_id BIGINT,
+ discount INT NOT NULL DEFAULT 0,
+ reviewed_at TIMESTAMP NULL,
  id VARCHAR(32) PRIMARY KEY,community_id BIGINT NOT NULL,profile_id BIGINT,house_id BIGINT NOT NULL,
  booked_by BIGINT NOT NULL,service_id BIGINT NOT NULL,category VARCHAR(16) NOT NULL,name VARCHAR(64) NOT NULL,
  scheduled_at TIMESTAMP NOT NULL,duration_minutes INT NOT NULL,price INT NOT NULL,benefit INT NOT NULL,

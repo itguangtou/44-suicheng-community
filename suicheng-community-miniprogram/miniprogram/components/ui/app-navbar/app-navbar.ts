@@ -19,6 +19,10 @@ Component({
       type: Boolean,
       value: true,
     },
+    inlineActions: {
+      type: Boolean,
+      value: false,
+    },
     placeholder: {
       type: Boolean,
       value: true,
@@ -34,6 +38,7 @@ Component({
   },
   data: {
     statusBarHeight: 20,
+    capsuleInset: 104,
     iconColor: '#181c20',
   },
   lifetimes: {
@@ -45,7 +50,16 @@ Component({
       } catch {
         statusBarHeight = 20
       }
+      let capsuleInset = 104
+      if (this.properties.inlineActions) {
+        try {
+          const { windowWidth } = wx.getWindowInfo()
+          const { left } = wx.getMenuButtonBoundingClientRect()
+          if (left > 0 && left < windowWidth) capsuleInset = windowWidth - left + 6
+        } catch { /* 保留微信菜单的默认间距 */ }
+      }
       this.setData({
+        capsuleInset,
         statusBarHeight,
         iconColor: THEME_ICON_COLOR[this.properties.theme] || '#181c20',
       })

@@ -35,13 +35,7 @@
 .ob-brand-logo {
   width: 56rpx;
   height: 56rpx;
-  border-radius: 14rpx;
-  background: linear-gradient(135deg, #1677ff 0%, #0ca6e8 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 4rpx 12rpx rgba(22, 119, 255, 0.24);
 }
 
 .ob-head-text {
@@ -181,8 +175,8 @@
 .ob-check {
   width: 32rpx;
   height: 32rpx;
-  border-radius: 8rpx;
-  border: 2rpx solid #cbd5e1;
+  border-radius: 50%;
+  border: 2rpx solid #9ca3af;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -195,8 +189,10 @@
   border-color: #1677ff;
 }
 
+.ob-policy { display: inline-block; }
+
 .ob-agree-text {
-  font-size: 23rpx;
+  font-size: 26rpx;
   color: #59636e;
   line-height: 1.5;
 }

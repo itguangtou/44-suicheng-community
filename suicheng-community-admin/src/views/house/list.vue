@@ -319,8 +319,8 @@ async function submitHouse() {
           <el-table-column label="主房屋" width="76" align="center">
             <template #default="{ row }">{{ row.isMain ? '是' : '否' }}</template>
           </el-table-column>
-          <el-table-column prop="authPerms" label="家属授权权限" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.authPerms || '基础业主权限' }}</template>
+          <el-table-column prop="validUntil" label="绑定有效期至" align="center">
+            <template #default="{ row }">{{ row.validUntil || '长期' }}</template>
           </el-table-column>
         </el-table>
       </div>

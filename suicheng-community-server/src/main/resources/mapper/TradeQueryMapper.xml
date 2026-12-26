@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itguangtou.mapper.TradeQueryMapper">
+    <select id="lockProduct" resultType="com.itguangtou.mapper.TradeQueryMapper$LockProductRow">
+        select p.shop_id,s.shop,p.name,p.price,p.stock,p.cover from tb_product p join tb_shop_application s on s.id=p.shop_id
+        where p.id=#{product} and s.community_id=#{community} and s.status='approved' and p.status='on' for update
+    </select>
+
+    <select id="lockDiscount" resultType="Long">
+        select v.amount from tb_user_voucher u join tb_voucher v on u.voucher_id=v.id
+        where u.id=#{voucher} and u.user_id=#{user} and u.state='usable' and u.expires_at>#{time} and v.category='mall'
+        and v.community_id=#{community} and v.min_spend&lt;=#{total} and v.amount&lt;#{total} for update
+    </select>
+
+    <select id="orders" resultType="com.itguangtou.mapper.TradeQueryMapper$OrdersRow">
+        select o.*,exists(select 1 from tb_order_review v where v.order_id=o.id) reviewed,t.amount total,t.created_at,t.expires_at,t.delivery,t.recipient,t.phone,t.address,t.remark
+        from tb_shop_order o join tb_trade t on t.id=o.trade_id join tb_shop_application s on s.id=o.shop_id
+        where
+        <choose>
+            <when test="merchantCommunity == null">t.user_id=#{user}</when>
+            <otherwise>s.user_id=#{user} and s.community_id=#{merchantCommunity} and s.status='approved' and t.state='paid'</otherwise>
+        </choose>
+        order by t.created_at desc,o.trade_id,o.shop_id
+    </select>
+
+    <select id="lockOrder" resultType="String">
+        select o.state from tb_shop_order o join tb_trade t on o.trade_id=t.id
+        join tb_shop_application s on o.shop_id=s.id where o.id=#{order} and t.state='paid' and
+        <choose>
+            <when test="merchantCommunity == null">t.user_id=#{user}</when>
+            <otherwise>s.user_id=#{user} and s.community_id=#{merchantCommunity} and s.status='approved'</otherwise>
+        </choose>
+        for update
+    </select>
+</mapper>

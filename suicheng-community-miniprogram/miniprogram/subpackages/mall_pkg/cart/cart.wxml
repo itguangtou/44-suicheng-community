@@ -20,7 +20,7 @@
         <t-icon wx:if="{{item.checked}}" name="check" size="24rpx" color="#ffffff" />
       </view>
       <view class="c-thumb">
-        <image class="c-img" src="{{item.cover}}" mode="aspectFill" />
+        <image class="media-cover c-img" src="{{item.cover}}" mode="aspectFill" />
       </view>
       <view class="c-body">
         <view class="c-name ellipsis">{{item.name}}</view>
@@ -137,3 +137,5 @@
     </view>
   </view>
 </view>
+
+<onboarding-modal visible="{{showAuthModal}}" communityName="{{loginCommunity}}" bind:completed="afterLogin" bind:close="closeLogin"/>

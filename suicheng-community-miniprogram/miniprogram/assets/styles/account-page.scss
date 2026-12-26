@@ -1,0 +1,64 @@
+.personal.account-page {
+  color: #202b3c;
+  padding-top: 4rpx;
+  .card {
+    margin: 20rpx 24rpx;
+    border: 0;
+    border-radius: 24rpx;
+    padding: 24rpx 28rpx;
+    box-shadow: 0 4rpx 16rpx rgba(31,52,86,.035);
+  }
+  .heading { font-size: 30rpx; margin-bottom: 10rpx; word-break: break-all; }
+  .between .heading { margin: 0; }
+  .between { gap: 16rpx; }
+  .hint { margin: 10rpx 0; line-height: 1.55; word-break: break-all; }
+  .line { padding: 17rpx 0; border-color: #f0f2f6; }
+  .line:last-child { border: 0; padding-bottom: 4rpx; }
+  .line:first-child { padding-top: 4rpx; }
+  .line .link, .line .hint { padding: 0; margin: 0; }
+  .link { font-size: 26rpx; flex-shrink: 0; }
+  .badge {
+    font-size: 22rpx;
+    line-height: 32rpx;
+    padding: 0 10rpx;
+    margin-right: 10rpx;
+    border-radius: 7rpx;
+    vertical-align: 2rpx;
+    flex-shrink: 0;
+  }
+  .between .badge { margin-right: 0; }
+  .actions { gap: 16rpx; margin-top: 20rpx; flex-wrap: wrap; }
+  .actions:empty { display: none; }
+  .actions .link, .select {
+    padding: 0 24rpx;
+    line-height: 56rpx;
+    border-radius: 32rpx;
+    background: #edf5ff;
+    font-size: 25rpx;
+    color: #116ad9;
+  }
+  .empty { padding: 150rpx 32rpx; background: transparent; box-shadow: none; color: #778499; font-size: 27rpx; }
+  .empty.link { color: #156dd3; }
+  .empty-icon { display: block; width: 112rpx; height: 112rpx; margin: 0 auto 24rpx; }
+}
+.account-page button.primary, .account-page button.cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  box-sizing: border-box;
+  width: auto;
+  max-width: 320rpx;
+  min-width: 176rpx;
+  height: 76rpx;
+  min-height: 36px;
+  padding: 0 44rpx;
+  margin: 32rpx auto;
+  border-radius: 40rpx;
+  line-height: 1;
+  font-size: 28rpx;
+  font-weight: 500;
+  background: linear-gradient(110deg,#3598ff,#1269f7);
+  color: white;
+  &::after { border: 0; }
+}

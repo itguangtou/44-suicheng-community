@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itguangtou.mapper.OverviewQueryMapper">
+    <select id="feeTrend" resultType="com.itguangtou.mapper.OverviewQueryMapper$FeeTrendRow">
+        select cycle, count(*) as bill_count, sum(amount) as total, sum(case when receipt_no is null then amount else 0 end) as due, sum(case when receipt_no is null then 1 else 0 end) as unpaid_count
+        from tb_fee_bill
+        where active=1 and community_id=#{community} and cycle between #{start} and #{end} group by cycle
+    </select>
+
+    <select id="repairCategories" resultType="com.itguangtou.mapper.OverviewQueryMapper$RepairCategoriesRow">
+        select category, count(*) as quantity
+        from tb_repair where community_id=#{community} and created_at>=#{start} and created_at&lt;#{end}
+        group by category order by count(*)
+    </select>
+
+    <select id="arbitrations" resultType="Long">
+        select count(*) from tb_shop_order o join tb_trade t on t.id=o.trade_id where t.community_id=#{community} and o.state='arbitrating'
+    </select>
+
+    <select id="shopRanks" resultType="com.itguangtou.mapper.OverviewQueryMapper$ShopRanksRow">
+        select o.shop_id, max(o.shop) as shop, sum(case when o.state='refunded' then 0 else o.amount end) net, sum(case when o.state='refunded' then o.amount else 0 end) as refunded, sum(case when o.state&lt;>'refunded' and t.created_at>=#{today} then o.amount else 0 end) as today
+        from tb_shop_order o join tb_trade t on t.id=o.trade_id
+        where t.community_id=#{community} and t.state='paid' and t.created_at>=#{start} and t.created_at&lt;#{end}
+        group by o.shop_id order by net desc
+    </select>
+
+    <select id="settlementSummary" resultType="com.itguangtou.mapper.OverviewQueryMapper$SettlementSummaryRow">
+        select count(*) as quantity, coalesce(sum(s.amount),0) as total
+        from tb_settlement s join tb_shop_application a on s.shop_id=a.id
+        where a.community_id=#{community} and s.state='pending'
+    </select>
+
+    <select id="pendingAlerts" resultType="Long">
+        select count(*) from tb_care_alert a join tb_care_profile p on p.id=a.profile_id where p.community_id=#{community} and a.handled_at is null
+        and (a.kind&lt;>'health' or (p.share_health=1 and p.collect_health=1))
+    </select>
+
+    <select id="monthlyFees" resultType="com.itguangtou.mapper.OverviewQueryMapper$MonthlyFeesRow">
+        select cycle, sum(amount) as total, sum(case when receipt_no is null then 0 else amount end) as paid
+        from tb_fee_bill where active=1 and community_id=#{community} and cycle between #{start} and #{end} group by cycle
+    </select>
+
+    <select id="monthlySales" resultType="com.itguangtou.mapper.OverviewQueryMapper$MonthlySalesRow">
+        select year(t.created_at) as sale_year, month(t.created_at) as sale_month, sum(o.amount) as total, sum(case when o.state='refunded' then o.amount else 0 end) as refunded
+        from tb_trade t join tb_shop_order o on o.trade_id=t.id
+        where t.community_id=#{community} and t.state='paid' and t.created_at>=#{start} and t.created_at&lt;#{end}
+        group by year(t.created_at),month(t.created_at)
+    </select>
+
+    <select id="monthlyCoupons" resultType="com.itguangtou.mapper.OverviewQueryMapper$MonthlyCouponsRow">
+        select b.period, count(*) as issued, sum(case when v.state='used' then 1 else 0 end) as used
+        from tb_voucher_batch b join tb_user_voucher v on v.batch_id=b.id
+        where b.community_id=#{community} and b.period between #{start} and #{end} group by b.period
+    </select>
+
+    <select id="monthlyRepairs" resultType="com.itguangtou.mapper.OverviewQueryMapper$MonthlyRepairsRow">
+        select year(finished_at) as finish_year, month(finished_at) as finish_month, count(*) as quantity
+        from tb_repair
+        where community_id=#{community} and finished_at>=#{start} and finished_at&lt;#{end} group by year(finished_at),month(finished_at)
+    </select>
+</mapper>

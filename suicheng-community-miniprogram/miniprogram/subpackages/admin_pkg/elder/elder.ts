@@ -2,17 +2,35 @@ import { care, type Alert, type Worker } from '../../../api/modules/care'
 import { uploadFile } from '../../../api/request'
 
 Page({
-  data: { rows: [] as Awaited<ReturnType<typeof care.visits>>, alerts:[] as Alert[], workers:[] as Worker[],
+  orders: [] as Awaited<ReturnType<typeof care.visits>>,
+  notices: [] as Alert[],
+  data: { groups:['全部','便民服务','居家养老','待复核'], group:0, rows: [] as Awaited<ReturnType<typeof care.visits>>, alerts:[] as Alert[], workers:[] as Worker[],
     failed:false, busy:false, history:false },
   async onShow() {
     this.setData({busy:true,failed:false,rows:[],alerts:[]})
     try {
       const [rows,alerts,workers]=await Promise.all([care.visits(true),care.alerts(),care.workers()])
-      this.setData({rows,alerts,workers})
+      this.orders=rows; this.notices=alerts
+      this.setData({workers})
+      this.filterOrders()
     } catch { this.setData({failed:true}) }
     finally { this.setData({busy:false}) }
   },
-  toggle() { this.setData({history:!this.data.history}) },
+  filterOrders() {
+    const {group,history}=this.data
+    const alerts=this.notices.filter(a=>!group && (history || !a.resolution))
+    const rows=this.orders.filter(v=> {
+      if (group===3) return v.reviewDue
+      if (group && v.serviceType !== (group===1?'NORMAL':'ELDER')) return false
+      return history || ['pending','assigned','serving','delivered'].includes(v.state) || !!v.complaint
+    })
+    this.setData({rows,alerts})
+  },
+  selectGroup(e:WechatMiniprogram.PickerChange) {
+    this.setData({group:Number(e.detail.value)})
+    this.filterOrders()
+  },
+  toggle() { this.setData({history:!this.data.history}); this.filterOrders() },
   async action(e:WechatMiniprogram.TouchEvent) {
     const {id,action,category}=e.currentTarget.dataset
     let note='', workerId='', photo=''

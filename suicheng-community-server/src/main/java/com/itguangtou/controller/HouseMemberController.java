@@ -33,7 +33,6 @@ import java.util.List;
  * GET  /api/house-member/page         PC端分页查询业主认证审核列表
  * PUT  /api/house-member/approve/{id} PC端审核通过(同步升级用户role为owner)
  * PUT  /api/house-member/reject/{id}  PC端审核驳回
- * PUT  /api/house-member/perms/{id}   调整或撤回家属授权权限
  */
 @Slf4j
 @RestController
@@ -115,15 +114,5 @@ public class HouseMemberController {
     public Result<List<HouseAuditLogVo>> listAuditLogs(@PathVariable Long id) {
         log.debug("PC端查询房屋认证审核流程流水, memberId={}", id);
         return Result.ok(houseMemberService.listAuditLogs(id));
-    }
-
-    @RequireLogin
-    @PutMapping("/perms/{id}")
-    public Result<Void> updatePerms(@PathVariable Long id, @RequestBody HouseMemberDto dto) {
-        UserContext.LoginUser current = UserContext.require();
-        boolean isPcAdmin = SecurityConstants.USER_TYPE_PC.equals(current.getUserType());
-        log.info("调整房屋成员/家属授权, memberId={}, operator={}", id, current.getUserId());
-        houseMemberService.updatePerms(current.getUserId(), isPcAdmin, id, dto);
-        return Result.ok();
     }
 }

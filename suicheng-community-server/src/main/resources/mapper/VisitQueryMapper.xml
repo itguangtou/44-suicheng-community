@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itguangtou.mapper.VisitQueryMapper">
+    <sql id="memberScope">
+        and ((v.profile_id is null and v.booked_by=#{user}) or p.user_id=#{user} or exists(
+        select 1 from tb_care_grant g where g.profile_id=p.id and g.enabled=1 and g.delegate_id=#{user}
+        and g.scope_name in ('booking','confirm','contact')
+        <include refid="com.itguangtou.mapper.CareQueryMapper.validGrant"/>))
+    </sql>
+
+    <select id="subsidyUsed" resultType="Long">
+        select coalesce(sum(benefit),0) from tb_visit where profile_id=#{profile} and scheduled_at>=#{start} and scheduled_at&lt;#{end}
+        and status not in ('closed','aborted','cancelled')
+    </select>
+
+    <select id="homes" resultType="com.itguangtou.mapper.VisitQueryMapper$HomesRow">
+        select distinct h.id,h.full_room from tb_house_member m join tb_house h on h.id=m.house_id
+        where m.community_id=#{community} and m.user_id=#{actor} and m.auth_status=2 and m.deleted=0
+        and h.community_id=m.community_id and h.deleted=0 and (m.valid_until is null or m.valid_until>=current_date)
+        order by h.id
+    </select>
+
+    <select id="lockDiscount" resultType="Long">
+        select v.amount from tb_user_voucher u join tb_voucher v on u.voucher_id=v.id
+        where u.id=#{voucher} and u.user_id=#{actor} and u.state='usable' and u.expires_at>current_timestamp
+        and v.category='service' and v.community_id=#{community} and v.min_spend&lt;=#{price} and v.amount>0 for update
+    </select>
+
+    <select id="duplicates" resultType="Integer">
+        select count(*) from tb_visit where service_id=#{item} and house_id=#{house} and scheduled_at=#{slot}
+        and coalesce(profile_id,0)=#{profile} and status not in ('closed','aborted','cancelled')
+    </select>
+
+    <select id="visits" resultType="com.itguangtou.mapper.VisitQueryMapper$VisitsRow">
+        select v.*,p.name person,coalesce(nullif(v.room_snapshot,''),h.full_room) full_room,w.name staff,
+        coalesce(nullif(v.cover_snapshot,''),s.cover_url) cover_url
+        from tb_visit v join tb_house h on v.house_id=h.id
+        left join tb_visit_service s on s.id=v.service_id and s.community_id=v.community_id
+        left join tb_care_profile p on v.profile_id=p.id left join tb_care_staff w on w.id=v.staff_id
+        where v.community_id=#{community}
+        <if test="user != null"><include refid="com.itguangtou.mapper.VisitQueryMapper.memberScope"/></if>
+
+        <if test="visitId != null">and v.id=#{visitId}</if>
+        order by v.created_at desc
+    </select>
+
+    <select id="workers" resultType="com.itguangtou.mapper.VisitQueryMapper$WorkerRow">
+        select w.id, w.name, w.gender, w.skills, w.qualification,
+               (select count(*) from tb_visit v where v.staff_id=w.id and v.status in ('assigned','serving')) workload
+        from tb_care_staff w where w.community_id=#{community} and w.enabled=1
+        <if test="name != null">and locate(#{name},w.name)>0</if>
+        <if test="gender != null">and w.gender=#{gender}</if>
+        <if test="skill != null">and locate(concat(',',#{skill},','),concat(',',w.skills,','))>0</if>
+        <if test="qualification != null">and locate(#{qualification},w.qualification)>0</if>
+        <choose>
+            <when test="page != null">order by w.id desc</when>
+            <otherwise>order by workload,w.id</otherwise>
+        </choose>
+    </select>
+</mapper>

@@ -1,49 +1,67 @@
-import { groupOf, trade } from '../../../api/modules/trade'
-import { navigateTo, switchTab } from '../../../utils/router'
+import { orderCenter, modules, filtersFor } from '../../../api/modules/orderCenter'
+import { goToBill } from '../../../utils/feeNavigation'
+import { navigateTo } from '../../../utils/router'
+import { userStore } from '../../../store/userStore'
 
-const FILTERS = [
-  { key: 'all', name: '全部' },
-  { key: 'unpaid', name: '待付款' },
-  { key: 'pending', name: '待接单' },
-  { key: 'serving', name: '进行中' },
-  { key: 'review', name: '待评价' },
-  { key: 'aftersale', name: '售后' },
-]
-
+type Row = Awaited<ReturnType<typeof orderCenter.list>>['rows'][number]
 Page({
   data: {
-    groups: [] as Awaited<ReturnType<typeof trade.list>>,
-    filters: FILTERS,
-    active: 'all',
+    modules, module:'all', filters:filtersFor('all'), active:'all',
+    rows:[] as Row[], busy:false, failed:false, more:false,
+    navHeight: (wx.getWindowInfo().statusBarHeight || 20) + 44,
   },
-
-  onLoad(query: Record<string, string | undefined>) {
-    if (query.filter) {
-      this.setData({ active: query.filter })
+  version:0,
+  page:0,
+  onLoad(query:Record<string,string|undefined>) {
+    const module=modules.find(m=>m.key===query.module)?.key || 'all'
+    const filters=filtersFor(module)
+    const active=filters.find(f=>f.key===query.filter)?.key || 'all'
+    this.setData({module,filters,active})
+  },
+  onShow() { return this.load(1) },
+  onHide() { this.version++ },
+  onUnload() { this.version++ },
+  onReachBottom() {
+    if (this.data.more && !this.data.busy && !this.data.failed) return this.load(this.page+1)
+  },
+  retry() { return this.load(this.page+1) },
+  async load(page:number) {
+    const version=++this.version
+    const {module,active}=this.data
+    const token=userStore.token
+    if (page===1) {
+      this.page=0
+      this.setData({rows:[],more:false})
+    }
+    this.setData({busy:true,failed:false})
+    try {
+      const result=await orderCenter.list(module,active,page)
+      if (this.version!==version || userStore.token!==token) return
+      const keys=new Set(this.data.rows.map(o=>o.key))
+      this.page=page
+      this.setData({rows:this.data.rows.concat(result.rows.filter(o=>!keys.has(o.key))),more:result.more})
+    } catch {
+      if (this.version===version) this.setData({failed:true})
+    } finally {
+      if (this.version===version) this.setData({busy:false})
     }
   },
-
-  onShow() {
-    this.refresh()
+  chooseModule(e:WechatMiniprogram.TouchEvent) {
+    const module=String(e.currentTarget.dataset.key)
+    if (module===this.data.module) return
+    this.setData({module,filters:filtersFor(module),active:'all'})
+    return this.refresh()
   },
-
-  async refresh() {
-    const active = this.data.active
-    const orders = await trade.list('mine').catch(() => [])
-    if (active !== this.data.active) return
-    const groups = orders.filter(o => active === 'all' || groupOf(o.state,o.reviewed) === active)
-    this.setData({ groups })
+  chooseFilter(e:WechatMiniprogram.TouchEvent) {
+    const active=String(e.currentTarget.dataset.key)
+    if (active===this.data.active) return
+    this.setData({active})
+    return this.refresh()
   },
-
-  onFilter(e: WechatMiniprogram.BaseEvent) {
-    this.setData({ active: String(e.currentTarget.dataset.key) }, () => this.refresh())
+  refresh() {
+    wx.pageScrollTo({scrollTop:0,duration:0})
+    return this.load(1)
   },
-
-  openTrade(e: WechatMiniprogram.BaseEvent) {
-    navigateTo('/subpackages/mall_pkg/trade/trade?id=' + e.currentTarget.dataset.id)
-  },
-
-  goMall() {
-    switchTab('/pages/mall/mall')
-  },
+  goPay(e:WechatMiniprogram.TouchEvent) { goToBill(e.currentTarget.dataset.id) },
+  open(e:WechatMiniprogram.TouchEvent) { navigateTo(e.currentTarget.dataset.url) },
 })

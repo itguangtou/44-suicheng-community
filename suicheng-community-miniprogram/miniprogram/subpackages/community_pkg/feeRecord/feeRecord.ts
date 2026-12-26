@@ -1,3 +1,5 @@
+import { resolveMediaUrl } from '../../../utils/media'
+import { goToBill } from '../../../utils/feeNavigation'
 import { fees, type Fee } from '../../../api/modules/fees'
 import { yuan } from '../../../store/communityStore'
 
@@ -13,14 +15,35 @@ interface FeeRecordView {
 
 Page({
   data: {
+    feeBackground: resolveMediaUrl('/api/uploads/banners/fee-community.jpg'),
+    house:'', bill:'', receipt:false, busy:false, failed:false, paid:false,
+    details:[] as Array<Fee & {amountText:string}>,
+    expandedId: '',
     list: [] as FeeRecordView[],
     total: '0.00',
   },
 
+  onLoad(query:Record<string,string|undefined>) {
+    this.setData({house:query.house || '',bill:query.bill || '',receipt:query.receipt==='1'})
+  },
+  pay() {
+    if (this.data.details.length && !this.data.paid) goToBill(this.data.bill)
+  },
   async onShow() {
-    this.setData({ list: [], total: '0.00' })
+    const {bill}=this.data
+    this.setData({ details:[], busy:true, failed:false, list: [], total: '0.00' })
     try {
-      const rows = await fees.mine()
+      const rows = (await fees.mine()).filter(row => !this.data.house || row.houseId === this.data.house)
+      if (bill) {
+        const selected=rows.find(b=>b.id===bill)
+        if (!selected) return
+        const lines=selected.receiptNo ? rows.filter(b=>b.receiptNo===selected.receiptNo) : [selected]
+        this.setData({
+          details:lines.map(b=>({...b,amountText:yuan(b.amount)})),
+          total:yuan(lines.reduce((n,b)=>n+b.amount,0)),paid:!!selected.receiptNo,
+        })
+        return
+      }
       const groups = new Map<string, Fee[]>()
       let total = 0
       for (const b of rows) {
@@ -36,26 +59,13 @@ Page({
         amount: yuan(items.reduce((n,b) => n+b.amount,0)), method: items[0].method, payTime: items[0].payTime,
       }))
       this.setData({ list, total: yuan(total) })
-    } catch { /* 请求层提示 */ }
+    } catch { this.setData({failed:true}) }
+    finally { this.setData({busy:false}) }
   },
 
   openReceipt(e: WechatMiniprogram.BaseEvent) {
     const id = String(e.currentTarget.dataset.id)
-    const r = this.data.list.find((x) => x.id === id)
-    if (!r) return
-    wx.showModal({
-      title: '电子收据',
-      content:
-        `收据号：${r.receiptNo}\n` +
-        `账期：${r.cycleText}\n` +
-        `项目：${r.items}\n` +
-        `实缴金额：¥${r.amount}\n` +
-        `支付方式：${r.method}\n` +
-        `缴费时间：${r.payTime}\n` +
-        `开具单位：建宁城投物业服务有限公司`,
-      showCancel: false,
-      confirmText: '知道了',
-    })
+    this.setData({ expandedId: this.data.expandedId === id ? '' : id })
   },
 
   applyInvoice() {

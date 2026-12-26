@@ -52,22 +52,6 @@
   opacity: 0.88;
 }
 
-.hero-action {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 76rpx;
-  height: 76rpx;
-  border-radius: 12rpx;
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.hero-action-txt {
-  font-size: 18rpx;
-  margin-top: 2rpx;
-}
-
 .hero-cart {
   position: relative;
   width: 76rpx;
@@ -217,14 +201,6 @@
   color: $text-main;
 }
 
-.notice-more {
-  display: inline-flex;
-  align-items: center;
-  font-size: 22rpx;
-  color: $text-muted;
-  flex-shrink: 0;
-}
-
 .banner-wrap {
   margin: 0 24rpx 14rpx;
 }
@@ -239,107 +215,104 @@
 .banner {
   position: relative;
   height: 100%;
-  box-sizing: border-box;
   overflow: hidden;
-  background: linear-gradient(135deg, #eaf4ff 0%, #dceeff 100%);
-  border: 1rpx solid rgba(22, 119, 255, 0.12);
   border-radius: 18rpx;
-  padding: 22rpx 26rpx;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20rpx;
+  background: var(--paper);
+  color: var(--ink);
 
   &::after {
     content: '';
     position: absolute;
-    right: -40rpx;
-    top: -40rpx;
-    width: 240rpx;
-    height: 240rpx;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 70%);
-    pointer-events: none;
+    inset: 0;
+    background: linear-gradient(90deg, var(--paper), var(--wash) 55%, transparent 67%);
   }
+}
+
+.banner-art {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 318rpx;
+  height: 212rpx;
 }
 
 .banner-left {
   position: relative;
   z-index: 1;
-  flex: 1;
-  min-width: 0;
+  margin-left: 34rpx;
+  width: 390rpx;
 }
 
 .banner-title {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: $text-main;
+  font-size: 38rpx;
+  font-weight: 700;
+  line-height: 50rpx;
 }
 
 .banner-sub {
-  font-size: 23rpx;
-  color: $text-secondary;
-  margin-top: 8rpx;
+  font-size: 24rpx;
+  line-height: 34rpx;
+  margin-top: 4rpx;
+  opacity: 0.82;
 }
 
 .banner-btn {
-  display: inline-block;
-  margin-top: 18rpx;
-  padding: 8rpx 26rpx;
-  border-radius: 999rpx;
-  background: linear-gradient(135deg, #1677ff 0%, #0ca6e8 100%);
-  box-shadow: 0 4rpx 12rpx rgba(22, 119, 255, 0.24);
-  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 20rpx;
+  height: 48rpx;
+  padding: 0 23rpx;
+  border-radius: 24rpx;
+  color: #fff;
+  background: var(--accent);
   font-size: 23rpx;
-  font-weight: 500;
+  font-weight: 600;
 }
 
-.banner-img {
-  position: relative;
-  z-index: 1;
-  width: 208rpx;
-  height: 140rpx;
-  border-radius: 14rpx;
-  flex-shrink: 0;
-  box-shadow: 0 8rpx 18rpx rgba(15, 23, 42, 0.12);
+.banner-arrow {
+  width: 9rpx;
+  height: 9rpx;
+  margin-left: 10rpx;
+  border-top: 3rpx solid;
+  border-right: 3rpx solid;
+  transform: rotate(45deg);
 }
 
-.banner-illust {
-  position: relative;
-  z-index: 1;
-  width: 208rpx;
-  height: 144rpx;
-  flex-shrink: 0;
+.banner-mall {
+  --paper: #fff3db;
+  --wash: #ffdfb9;
+  --ink: #693313;
+  --accent: #dc4c12;
 }
 
 .banner-elder {
-  background: linear-gradient(135deg, #ebf8f3 0%, #d9f2e8 100%);
-  border-color: rgba(27, 107, 86, 0.12);
+  --paper: #f5fae6;
+  --wash: #ddf3df;
+  --ink: #164c3c;
+  --accent: #0b8265;
+}
 
-  .banner-btn {
-    background: linear-gradient(135deg, #1b6b56 0%, #0e8a5f 100%);
-    box-shadow: 0 4rpx 12rpx rgba(27, 107, 86, 0.22);
-  }
+.banner-service {
+  --paper: #eef8ff;
+  --wash: #cce9ff;
+  --ink: #133e74;
+  --accent: #1269dc;
 }
 
 .banner-repair {
-  background: linear-gradient(135deg, #fff5eb 0%, #ffe8d4 100%);
-  border-color: rgba(255, 107, 26, 0.14);
-
-  .banner-btn {
-    background: linear-gradient(135deg, #ff8a00 0%, #ff5500 100%);
-    box-shadow: 0 4rpx 12rpx rgba(255, 85, 0, 0.22);
-  }
+  --paper: #f1efff;
+  --wash: #ded8ff;
+  --ink: #302968;
+  --accent: #5044cc;
 }
 
 .banner-charging {
-  background: linear-gradient(135deg, #e8f8ff 0%, #d4f1ff 100%);
-  border-color: rgba(2, 132, 199, 0.14);
-
-  .banner-btn {
-    background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
-    box-shadow: 0 4rpx 12rpx rgba(2, 132, 199, 0.22);
-  }
+  --paper: #e8fffa;
+  --wash: #bef5ec;
+  --ink: #074c55;
+  --accent: #007b80;
 }
 
 .banner-dots {
@@ -520,3 +493,7 @@
   color: $text-muted;
   padding: 28rpx 24rpx 12rpx;
 }
+
+.guest-fee { font-size: 30rpx; font-weight: 600; margin-top: 10rpx; }
+
+.browse-hint { text-align: center; padding: 36rpx; color: #68758a; font-size: 26rpx; }

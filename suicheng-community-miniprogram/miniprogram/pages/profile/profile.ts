@@ -1,6 +1,7 @@
-import { callService, serviceDesk } from '../../utils/hotline'
+import { fees } from '../../api/modules/fees'
+import { goToBill } from '../../utils/feeNavigation'
 import { marketing } from '../../api/modules/marketing'
-import { trade, groupOf } from '../../api/modules/trade'
+import { orderCenter } from '../../api/modules/orderCenter'
 import { authApi } from '../../api/modules/auth'
 import { personalApi, type Application } from '../../api/modules/personal'
 import { myResidence } from '../../utils/residence'
@@ -9,14 +10,18 @@ import { userStore } from '../../store/userStore'
 import { navigateTo } from '../../utils/router'
 
 Page({
+  refreshVersion: 0,
   data: {
-    user: { id:'', name: '点击微信登录', phone: '', avatarText: '客', avatarUrl: '', points: 0 },
+    user: { name: '点击微信登录', phone: '', avatarText: '客', avatarUrl: '' },
     house: { name: '未绑定房屋' },
     houseCount: 0,
     couponCount: 0,
+    unpaidCount: '0',
     orderStats: [] as Array<{ key: string; name: string; img: string; num: number }>,
     application: null as Application | null,
     canAdmin: false,
+    canMerchant: false,
+    version: '',
     merchantLabel: '商家入驻',
     communityName: '',
     roleBadgeText: '未登录',
@@ -25,40 +30,46 @@ Page({
     showAuthModal: false,
   },
 
-  onShow() {
+  onLoad() {
+    this.setData({ version: wx.getAccountInfoSync().miniProgram.version || '' })
+  },
+
+  async onShow() {
     const tabBar = typeof this.getTabBar === 'function' ? this.getTabBar() : null
     if (tabBar) {
       tabBar.setData({ selected: 3 })
     }
+    await authApi.restoreSession()
     this.refresh()
-    if (userStore.isLoggedIn) {
-      authApi.getMe(true).catch(() => {}).then(() => this.refresh())
-    }
   },
 
-  async syncPersonal() {
+  async syncPersonal(version: number) {
     const token = userStore.token
     if (!token) return
+    const current = () => token === userStore.token && version === this.refreshVersion
     marketing.wallet(true).then(rows => {
-      if (userStore.token === token) this.setData({ couponCount: rows.filter(c => c.status === 'usable').length })
+      if (current()) this.setData({ couponCount: rows.filter(c => c.status === 'usable').length })
     }).catch(() => {})
-    trade.list('mine',true).then(rows => {
-      if (token !== userStore.token) return
+    orderCenter.counts().then(counts => {
+      if (!current()) return
       this.setData({ orderStats: this.data.orderStats.map(stat => ({
-        ...stat, num: rows.filter(o => groupOf(o.state,o.reviewed) === stat.key).length,
+        ...stat, num: counts[stat.key] || 0,
       })) })
     }).catch(() => {})
     personalApi.application(true).then(application => {
-      if (userStore.token !== token) return
+      if (!current()) return
       const status = application?.status
-      const merchantLabel = status === 'approved' || userStore.userInfo?.role === 'merchant'
-        ? '商家工作台' : status === 'pending' ? '入驻审核中' : status === 'rejected' ? '修改申请' : '商家入驻'
-      this.setData({ application: application || null, merchantLabel })
+      const canMerchant = status === 'approved'
+      const merchantLabel = status === 'pending' ? '审核进度' : status === 'rejected' ? '重新申请' : '商家入驻'
+      this.setData({ application: application || null, merchantLabel, canMerchant })
     }).catch(() => {})
     try {
       const result = await myResidence()
-      if (!result || token !== userStore.token) return
-      const main = result.main
+      if (!result || !current()) return
+      const main = result.localMain
+      fees.mine(true).then(rows => {
+        if (current()) this.setData({ unpaidCount: String(rows.filter(row => row.houseId === String(main?.id) && row.status === 'unpaid').length) })
+      }).catch(() => {})
       this.setData({
         communityName: main?.communityName || '',
         house: { name: main?.fullRoom || '待房屋认证' },
@@ -67,60 +78,58 @@ Page({
     } catch { /* 请求失败不显示演示房屋 */ }
   },
 
-  refresh() {
+  updateIdentity() {
     const isLoggedIn = userStore.isLoggedIn
     const realUser = isLoggedIn && userStore.userInfo ? userStore.userInfo : null
     const role = realUser?.role
     const roleBadgeText = realUser
-      ? (realUser.roleLabel || (realUser.verified ? '已认证业主' : '未认证用户'))
+      ? (realUser.verified ? '已认证业主' : '未认证用户')
       : '未登录'
     this.setData({
       isLoggedIn,
       user: realUser
         ? {
-            id:String(realUser.id), name: realUser.name,
-            phone: realUser.phone,
+            name: realUser.name,
+            phone: (realUser.phone || '').replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2'),
             avatarText: realUser.avatarText,
             avatarUrl: realUser.avatarUrl || '',
-            points: realUser.points,
           }
-        : { id:'', name: '点击微信登录', phone: '', avatarText: '客', avatarUrl: '', points: 0 },
-      application: null,
-      house: { name: isLoggedIn ? '待房屋认证' : '未绑定房屋' },
-      houseCount: 0,
-      couponCount: 0,
-      canAdmin: role === 'property' || role === 'admin',
-      merchantLabel: role === 'merchant' ? '商家工作台' : '商家入驻',
-      communityName: isLoggedIn && realUser?.verified ? (userStore.communityName || '') : '',
+        : { name: '点击微信登录', phone: '', avatarText: '客', avatarUrl: '' },
+      canAdmin: role === 'property',
+      canMerchant: this.data.application?.status === 'approved',
       roleBadgeText,
       needCompleteProfile: userStore.needCompleteProfile,
+    })
+  },
+
+  refresh() {
+    const version = ++this.refreshVersion
+    this.setData({
+      application: null,
+      house: { name: userStore.isLoggedIn ? '待房屋认证' : '未绑定房屋' },
+      houseCount: 0,
+      couponCount: 0,
+      unpaidCount: userStore.isLoggedIn ? '—' : '0',
+      merchantLabel: '商家入驻',
+      communityName: '',
       orderStats: [
         { key: 'unpaid', name: '待付款', img: '', num: 0 },
-        { key: 'pending', name: '待接单', img: '/assets/icons/order_pending.png', num: 0 },
         { key: 'serving', name: '进行中', img: '/assets/icons/order_serving.png', num: 0 },
+        { key: 'confirm', name: '待确认', img: '/assets/icons/order_pending.png', num: 0 },
         { key: 'review', name: '待评价', img: '/assets/icons/order_review.png', num: 0 },
         { key: 'aftersale', name: '售后', img: '/assets/icons/order_aftersale.png', num: 0 },
       ],
     })
-    this.syncPersonal()
+    this.updateIdentity()
+    this.syncPersonal(version)
   },
 
   async handleWxLogin() {
-    if (userStore.isLoggedIn) {
+    if (userStore.isLoggedIn && !userStore.needCompleteProfile) {
       this.setData({ showAuthModal: true })
       return
     }
-    try {
-      const res = await authApi.wxLogin(false)
-      this.refresh()
-      if (res.needCompleteProfile) {
-        this.setData({ showAuthModal: true })
-      } else {
-        wx.showToast({ title: '微信登录成功', icon: 'success' })
-      }
-    } catch {
-      // request 层已弹出具体失败提示
-    }
+    await this.ensureAuth()
   },
 
   onAuthClose() {
@@ -135,7 +144,9 @@ Page({
   handleLogout() {
     wx.showModal({
       title: '退出登录',
-      content: '确认退出当前微信登录状态吗？',
+      content: '退出后需要重新登录才能查看个人记录。',
+      confirmText: '退出登录',
+      confirmColor: '#c83232',
       success: (res) => {
         if (res.confirm) {
           communityStore.logoutMerchant()
@@ -148,121 +159,84 @@ Page({
     })
   },
 
-  ensureAuth(): boolean {
-    if (!userStore.isLoggedIn) {
-      this.handleWxLogin()
+  async ensureAuth(): Promise<boolean> {
+    const wasLoggedIn = userStore.isLoggedIn
+    try {
+      if (!await authApi.ensureLogin()) {
+        this.setData({ showAuthModal: true })
+        return false
+      }
+      if (!wasLoggedIn) this.refresh()
+      return true
+    } catch {
+      wx.showToast({ title: '登录失败，请重试', icon: 'none' })
       return false
     }
-    if (userStore.needCompleteProfile) {
-      this.setData({ showAuthModal: true })
-      return false
-    }
-    return true
   },
 
-  goOrders(e: WechatMiniprogram.TouchEvent) {
-    if (!this.ensureAuth()) return
+  async goOrders(e: WechatMiniprogram.TouchEvent) {
+    if (!(await this.ensureAuth())) return
     const key = (e.currentTarget.dataset.key as string) || 'all'
     navigateTo(`/subpackages/mall_pkg/orders/orders?filter=${key}`)
   },
 
-  goHouse() {
-    if (!this.ensureAuth()) return
+  async goHouse() {
+    if (!(await this.ensureAuth())) return
     navigateTo('/subpackages/community_pkg/house/house')
   },
 
-  goCoupons() {
-    if (!this.ensureAuth()) return
+  async goCoupons() {
+    if (!(await this.ensureAuth())) return
     navigateTo('/subpackages/community_pkg/coupons/coupons')
   },
 
-  goFeeRecord() {
-    if (!this.ensureAuth()) return
-    navigateTo('/subpackages/community_pkg/feeRecord/feeRecord')
+  async goUnpaid() {
+    if (await this.ensureAuth()) goToBill()
   },
 
-  goElder() {
-    if (!this.ensureAuth()) return
-    navigateTo('/subpackages/elder_pkg/elder/elder')
+  async goCouponCenter() {
+    if (await this.ensureAuth()) navigateTo('/subpackages/community_pkg/couponCenter/couponCenter')
   },
 
-  goAdmin() {
-    if (!this.ensureAuth()) return
-    const role = userStore.userInfo?.role
-    if (role !== 'property' && role !== 'admin') {
-      wx.showToast({ title: '需物业授权物业端角色后才可进入', icon: 'none' })
-      return
-    }
-    navigateTo('/subpackages/admin_pkg/home/home')
+  async goFeeRecord() {
+    if (!(await this.ensureAuth())) return
+    navigateTo('/subpackages/mall_pkg/orders/orders?module=fee&filter=completed')
   },
 
-  goMerchant() {
-    if (!this.ensureAuth()) return
-    const role = userStore.userInfo?.role
-    if (role !== 'merchant' && role !== 'property' && role !== 'admin') {
-      wx.showToast({ title: '当前账号暂无商家角色权限', icon: 'none' })
-      return
-    }
-    navigateTo('/subpackages/merchant_pkg/login/login')
+  async goRepairRecords() {
+    if (await this.ensureAuth()) navigateTo('/subpackages/community_pkg/repairRecords/repairRecords')
   },
 
-  showVisitor() {
-    wx.showModal({
-      title: '访客通行码',
-      content: '当前小区尚未接入门禁，请联系物业登记访客。',
-      showCancel: false,
-      confirmText: '知道了',
-    })
+  async goPersonalRecords(e: WechatMiniprogram.TouchEvent) {
+    if (!(await this.ensureAuth())) return
+    const kind = e.currentTarget.dataset.kind
+    navigateTo('/subpackages/community_pkg/personalRecords/personalRecords?kind=' + kind)
   },
 
-  openNotice() {
-    navigateTo('/subpackages/community_pkg/notice/notice')
+  openIdentity() {
+    this.selectComponent('#identities')?.open()
   },
 
-  callService() {
-    callService()
+  identityVisibility(e: WechatMiniprogram.CustomEvent<{ hidden: boolean }>) {
+    this.getTabBar()?.setData({ hidden: e.detail.hidden })
   },
 
-  async showAbout() {
-    const desk=await serviceDesk()
-    wx.showModal({
-      title: this.data.communityName ? `${this.data.communityName}物业服务中心` : '绥城智慧社区服务中心',
-      content: [desk?.name,desk?.phone && '服务热线 '+desk.managerPhone,desk?.serviceTime].filter(Boolean).join('\n') || '暂未获取到本小区服务信息',
-      showCancel: false,
-      confirmText: '知道了',
-    })
+  async goAddress() {
+    if (await this.ensureAuth()) navigateTo('/subpackages/community_pkg/address/address')
   },
-
-  goAddress() {
-    if (this.ensureAuth()) navigateTo('/subpackages/community_pkg/address/address')
-  },
-  goRepairs() {
-    if (!this.ensureAuth()) return
-    communityStore.setServiceTab('repair')
-    wx.switchTab({ url: '/pages/service/service' })
-  },
-  merchantEntry() {
-    if (!this.ensureAuth()) return
-    if (this.data.application?.status === 'approved') navigateTo('/subpackages/merchant_pkg/home/home?source=application')
-    else if (userStore.userInfo?.role === 'merchant') this.goMerchant()
+  async merchantEntry() {
+    if (!(await this.ensureAuth())) return
+    if (this.data.application?.status === 'approved') navigateTo('/subpackages/merchant_pkg/home/home')
     else navigateTo('/subpackages/merchant_pkg/apply/apply')
   },
-  agreements() {
-    wx.showActionSheet({
-      itemList: ['用户服务协议', '隐私政策'],
-      success: ({ tapIndex }) => {
-        const modal = this.selectComponent('#auth')
-        if (tapIndex === 0) modal?.showTerms()
-        else modal?.showPrivacy()
-      },
-    })
-  },
+
   settings() {
     wx.showActionSheet({
-      itemList: ['个人资料', '微信授权管理'],
+      itemList: this.data.isLoggedIn ? ['个人资料', '微信授权管理', '退出登录'] : ['个人资料', '微信授权管理'],
       success: ({ tapIndex }) => {
         if (tapIndex === 0) this.handleWxLogin()
-        else wx.openSetting({})
+        else if (tapIndex === 1) wx.openSetting({})
+        else if (tapIndex === 2 && userStore.isLoggedIn) this.handleLogout()
       },
     })
   },

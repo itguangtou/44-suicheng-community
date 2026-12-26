@@ -4,15 +4,24 @@ import type { UserProfile } from '../types/entity'
 import { storage } from '../utils/storage'
 
 const TOKEN_KEY = 'sc_mp_token'
+const AUTHORIZED_KEY = 'sc_mp_authorized'
 const USER_KEY = 'sc_mp_user'
 const COMMUNITY_KEY = 'sc_mp_community'
 const MANUAL_LOGOUT_KEY = 'sc_mp_manual_logout'
 
 const storedCommunity = storage.get<{ communityId: number | string; communityName: string }>(COMMUNITY_KEY)
 
+const storedToken = storage.get<string>(TOKEN_KEY)
+const storedUser = storage.get<UserProfile>(USER_KEY)
+const authorized = Boolean(storedUser?.agreedTerms && storedUser.profileCompleted)
+if (authorized) storage.set(AUTHORIZED_KEY, true)
+
 export const userStore = observable({
-  token: storage.get<string>(TOKEN_KEY) || '',
-  userInfo: storage.get<UserProfile>(USER_KEY),
+  // 旧版本可能在首次资料保存之前写入 token，不恢复未完成授权的会话。
+  token: authorized && storedToken ? storedToken : '',
+  userInfo: authorized && storedToken ? storedUser : null,
+  sessionVersion: 0,
+  hasAuthorized: authorized || Boolean(storage.get<boolean>(AUTHORIZED_KEY)),
   communityId: storedCommunity?.communityId || 1,
   communityName: storedCommunity?.communityName || '荷香东苑',
   manualLoggedOut: Boolean(storage.get<boolean>(MANUAL_LOGOUT_KEY)),
@@ -28,40 +37,40 @@ export const userStore = observable({
   setSession: action(function (
     this: {
       token: string
-      userInfo: UserProfile | null
       communityId: number | string
-      communityName: string
+      userInfo: UserProfile | null
       manualLoggedOut: boolean
+      updateUserInfo: (user: UserProfile) => void
     },
     token: string,
     userInfo: UserProfile,
   ) {
-    if (this.userInfo?.id !== userInfo.id) cartStore.clear()
+    if (this.userInfo?.id !== userInfo.id) {
+      if (this.userInfo || String(this.communityId) !== String(userInfo.communityId)) cartStore.clear()
+      this.userInfo = null
+    }
     this.token = token
-    this.userInfo = userInfo
     this.manualLoggedOut = false
-    if (userInfo.communityId) {
-      this.communityId = userInfo.communityId
-    }
-    if (userInfo.communityName) {
-      this.communityName = userInfo.communityName
-    }
+    this.updateUserInfo(userInfo)
     storage.set(TOKEN_KEY, token)
-    storage.set(USER_KEY, userInfo)
-    storage.set(COMMUNITY_KEY, { communityId: this.communityId, communityName: this.communityName })
     storage.remove(MANUAL_LOGOUT_KEY)
   }),
 
   updateUserInfo: action(function (
-    this: { userInfo: UserProfile | null; communityId: number | string; communityName: string },
+    this: { token: string; hasAuthorized: boolean; userInfo: UserProfile | null; communityId: number | string; communityName: string },
     userInfo: UserProfile,
   ) {
+    if (!this.token || (this.userInfo && this.userInfo.id !== userInfo.id)) return
     this.userInfo = userInfo
     if (userInfo.communityId) {
       this.communityId = userInfo.communityId
     }
     if (userInfo.communityName) {
       this.communityName = userInfo.communityName
+    }
+    if (userInfo.agreedTerms && userInfo.profileCompleted) {
+      this.hasAuthorized = true
+      storage.set(AUTHORIZED_KEY, true)
     }
     storage.set(USER_KEY, userInfo)
     storage.set(COMMUNITY_KEY, { communityId: this.communityId, communityName: this.communityName })
@@ -81,13 +90,14 @@ export const userStore = observable({
     storage.set(COMMUNITY_KEY, { communityId, communityName })
   }),
 
-  logout: action(function (this: { token: string; userInfo: UserProfile | null; manualLoggedOut: boolean }) {
+  logout: action(function (this: { token: string; userInfo: UserProfile | null; manualLoggedOut: boolean; sessionVersion: number }, manual = true) {
+    this.sessionVersion++
     cartStore.clear()
     this.token = ''
     this.userInfo = null
-    this.manualLoggedOut = true
+    this.manualLoggedOut = manual
     storage.remove(TOKEN_KEY)
     storage.remove(USER_KEY)
-    storage.set(MANUAL_LOGOUT_KEY, true)
+    storage.set(MANUAL_LOGOUT_KEY, manual)
   }),
 })

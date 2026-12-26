@@ -1,3 +1,4 @@
+import { goToBill } from '../../utils/feeNavigation'
 import { callService } from '../../utils/hotline'
 import { homeServices } from '../../api/modules/care'
 import { notices } from '../../api/modules/notices'
@@ -15,60 +16,16 @@ interface HomeBanner {
   title: string
   sub: string
   btnText: string
-  theme: 'owner' | 'elder' | 'repair' | 'charging'
   cover: string
-  isIllust?: boolean
   action: 'mall' | 'elder' | 'service' | 'repair' | 'charging'
 }
 
 const HOME_BANNERS: HomeBanner[] = [
-  {
-    id: 'b-mall',
-    title: '社区便民生活商城',
-    sub: '生鲜蔬果 · 厨房熟食 · 配送到家',
-    btnText: '进入商城',
-    theme: 'owner',
-    cover: '/assets/images/banner_market.jpg',
-    action: 'mall',
-  },
-  {
-    id: 'b-elder',
-    title: '社区居家养老服务',
-    sub: '助餐助洁 · 健康监测 · 家属可代办',
-    btnText: '进入专区',
-    theme: 'elder',
-    cover: '/assets/images/elder_cover.jpg',
-    action: 'elder',
-  },
-  {
-    id: 'b-service',
-    title: '物业实名上门服务',
-    sub: '居家保洁 · 家电清洗 · 明码标价',
-    btnText: '预约服务',
-    theme: 'owner',
-    cover: '/assets/images/svc_cleaning.jpg',
-    action: 'service',
-  },
-  {
-    id: 'b-repair',
-    title: '社区故障在线报修',
-    sub: '室内公区报修 · 派单进度实时跟踪',
-    btnText: '立即报修',
-    theme: 'repair',
-    cover: '/assets/icons/banner_repair.png',
-    isIllust: true,
-    action: 'repair',
-  },
-  {
-    id: 'b-charging',
-    title: '县域公共充电网络',
-    sub: '周边站点导航 · 实时查看空闲桩位',
-    btnText: '查看站点',
-    theme: 'charging',
-    cover: '/assets/icons/banner_charging.png',
-    isIllust: true,
-    action: 'charging',
-  },
+  { id: 'b-mall', action: 'mall', title: '今天吃点什么？', sub: '时令蔬果、熟食，家门口选购', btnText: '逛逛商城', cover: '/assets/banners/mall.jpg' },
+  { id: 'b-elder', action: 'elder', title: '给爸妈多一份照顾', sub: '助餐、助洁，家人也能代约', btnText: '养老服务', cover: '/assets/banners/elder.jpg' },
+  { id: 'b-service', action: 'service', title: '把周末留给自己', sub: '日常保洁、家电清洗可上门', btnText: '预约保洁', cover: '/assets/banners/service.jpg' },
+  { id: 'b-repair', action: 'repair', title: '家里哪里需要修？', sub: '在线提交报修，随时查看进度', btnText: '立即报修', cover: '/assets/banners/repair.jpg' },
+  { id: 'b-charging', action: 'charging', title: '出发前，充好电', sub: '查找附近充电站，一键导航', btnText: '查看站点', cover: '/assets/banners/charging.jpg' },
 ]
 
 const QUICK_ENTRIES = [
@@ -79,16 +36,18 @@ const QUICK_ENTRIES = [
   { key: 'elder', img: '/assets/icons/quick_elder.png', name: '居家养老' },
   { key: 'manager', img: '/assets/icons/quick_manager.png', name: '联系管家' },
   { key: 'charging', img: '/assets/icons/quick_charging.png', name: '充电桩' },
-  { key: 'orders', img: '/assets/icons/quick_orders.png', name: '我的订单' },
+  { key: 'notice', img: '/assets/icons/quick_orders.png', name: '社区公告' },
 ]
 
 Page({
   data: {
     house: { name: '' },
+    feeHouseId: '',
     feeTotal: '0.00',
     feeCount: 0,
     cartCount: 0,
     notice: { id: '', title: '' },
+    goodsHint: '', servicesHint: '',
     goods: [] as Array<{ id: string; name: string; desc: string; icon: string; cover: string; cat: string; price: string; unit: string }>,
     services: [] as Array<{ id: string; name: string; tag: string; icon: string; cover: string; desc: string; price: string; sold: number }>,
     quick: QUICK_ENTRIES,
@@ -101,34 +60,30 @@ Page({
     showAuthModal: false,
   },
 
-  autoLoginTried: false,
-
-  onShow() {
+  async onShow() {
     const tabBar = typeof this.getTabBar === 'function' ? this.getTabBar() : null
     if (tabBar) {
       tabBar.setData({ selected: 0 })
     }
-    if (userStore.isLoggedIn) {
-      authApi.getMe(true).then(() => this.syncMyHouse()).catch(() => {})
-      this.syncMyHouse()
-    } else if (!userStore.manualLoggedOut && !this.autoLoginTried) {
-      this.autoLoginTried = true
-      authApi.wxLogin(true).then(() => { this.refresh(); this.syncMyHouse() }).catch(() => {})
-    }
+    await authApi.restoreSession()
     this.refresh()
+    this.syncMyHouse()
   },
 
-  refresh() {
+  browseVersion: 0,
+  loadBrowse() {
+    const version = ++this.browseVersion
     const token = userStore.token
-    if (token) notices.list().then(rows => {
-      if (rows.length && token === userStore.token) this.setData({ notice: rows[0] })
-    }).catch(() => {})
-    if (token) fees.mine(true).then(rows => {
-      if (userStore.token !== token) return
-      const unpaid = rows.filter(b => b.status === 'unpaid')
-      this.setData({ feeCount: unpaid.length, feeTotal: yuan(unpaid.reduce((n,b) => n+b.amount,0)) })
-    }).catch(() => {})
-    catalog.load().catch(() => []).then(rows => {
+    const current = () => version === this.browseVersion && token === userStore.token
+    this.setData({ goods: [], services: [], goodsHint: '正在加载商品…', servicesHint: '正在加载服务…',
+      notice: { id: '', title: '正在加载公告…' } })
+    notices.list().then(rows => {
+      if (current()) this.setData({ notice: rows[0] || { id: '', title: token ? '暂无公告' : '暂无公开公告' } })
+    }).catch(() => {
+      if (current()) this.setData({ notice: { id: '', title: '公告加载失败，点击重试' } })
+    })
+    catalog.load().then(rows => {
+      if (!current()) return
       const goods = rows
       .filter((g) => g.status === 'on')
       .slice(0, 6)
@@ -142,11 +97,20 @@ Page({
         price: yuan(g.price),
         unit: g.unit,
       }))
-      this.setData({ goods })
+      this.setData({ goods, goodsHint: goods.length ? '' : '暂无上架商品' })
+    }).catch(() => {
+      if (current()) this.setData({ goodsHint: '商品加载失败，点击重试' })
     })
-    if (token) homeServices().then(list => {
-      if (token === userStore.token) this.setData({ services: list.slice(0,4).map(s => ({ ...s, price: s.priceText })) })
-    }).catch(() => {})
+    homeServices().then(list => {
+      if (current()) this.setData({ services: list.slice(0,4).map(s => ({ ...s, price: s.priceText })),
+        servicesHint: list.length ? '' : '暂无上门服务' })
+    }).catch(() => {
+      if (current()) this.setData({ servicesHint: '服务加载失败，点击重试' })
+    })
+  },
+
+  refresh() {
+    this.loadBrowse()
     const isLoggedIn = userStore.isLoggedIn
     const realUser = isLoggedIn ? userStore.userInfo : null
     const communityName = isLoggedIn && realUser?.verified ? (userStore.communityName || '') : ''
@@ -155,7 +119,7 @@ Page({
       ? (realUser?.verified ? mainHouse.name : (userStore.needCompleteProfile ? '绥城智慧社区 · 点击授权头像昵称' : '待房屋认证 · 点击选择小区'))
       : '绥城智慧社区 · 点击微信登录'
     const roleBadgeText = isLoggedIn
-      ? (realUser?.roleLabel || (realUser?.verified ? '已认证业主' : '未认证用户'))
+      ? (realUser?.verified ? '已认证业主' : '未认证用户')
       : '未登录'
 
     this.setData({
@@ -163,11 +127,10 @@ Page({
       houseTitle,
       roleBadgeText,
       isLoggedIn,
-      feeTotal: isLoggedIn ? '—' : '0.00',
+      feeHouseId: '',
+      feeTotal: '—',
       feeCount: 0,
       cartCount: cartStore.totalCount,
-      notice: { id: '', title: '暂无公告' },
-      services: [],
       communityName,
     })
   },
@@ -175,43 +138,48 @@ Page({
   async syncMyHouse() {
     if (!userStore.isLoggedIn) return
     try {
+      const token = userStore.token
       const result = await myResidence()
-      if (!result) return
-      const main = result.main
+      if (!result || token !== userStore.token) return
+      const main = result.localMain
       if (main) {
+        fees.mine(true).then(rows => {
+          if (token !== userStore.token || this.data.feeHouseId !== String(main.id)) return
+          const unpaid = rows.filter(b => b.houseId === String(main.id) && b.status === 'unpaid')
+          this.setData({ feeCount: unpaid.length, feeTotal: yuan(unpaid.reduce((sum,b) => sum+b.amount,0)) })
+        }).catch(() => {})
         const commName = main.communityName || (main.fullRoom ? main.fullRoom.split(' ')[0] : '')
         this.setData({
           communityName: commName,
+          feeHouseId: String(main.id),
           house: { name: main.fullRoom },
           houseTitle: main.fullRoom,
         })
       } else {
-        this.refresh()
+        this.setData({ houseTitle: '待房屋认证 · 点击选择小区' })
       }
     } catch {
-      this.refresh()
+      this.setData({ houseTitle: '房屋加载失败 · 点击查看' })
     }
   },
 
   async ensureAuth(): Promise<boolean> {
-    if (!userStore.isLoggedIn) {
-      try {
-        await authApi.wxLogin(false)
-        this.refresh()
-      } catch {
+    const wasLoggedIn = userStore.isLoggedIn
+    try {
+      if (!await authApi.ensureLogin()) {
+        this.setData({ showAuthModal: true })
         return false
       }
-    }
-    if (userStore.needCompleteProfile) {
-      this.setData({ showAuthModal: true })
+      if (!wasLoggedIn) this.refresh()
+      return true
+    } catch {
+      wx.showToast({ title: '登录失败，请重试', icon: 'none' })
       return false
     }
-    return true
   },
 
   async onHeaderTap() {
-    if (!(await this.ensureAuth())) return
-    this.goHouse()
+    await this.goHouse()
   },
 
   onAuthClose() {
@@ -221,6 +189,7 @@ Page({
   onProfileCompleted() {
     this.setData({ showAuthModal: false })
     this.refresh()
+    this.syncMyHouse()
   },
 
   onQuick(e: WechatMiniprogram.TouchEvent) {
@@ -229,15 +198,14 @@ Page({
       switchTab('/pages/mall/mall')
       return
     }
-    if (key === 'fee' || key === 'repair' || key === 'service') {
+    if (key === 'fee') { this.goFee(); return }
+    if (key === 'repair' || key === 'service') {
       communityStore.setServiceTab(key === 'service' ? 'homeService' : key)
       switchTab('/pages/service/service')
       return
     }
-    if (key === 'orders') {
-      this.ensureAuth().then((ok) => {
-        if (ok) navigateTo('/subpackages/mall_pkg/orders/orders')
-      })
+    if (key === 'notice') {
+      this.openNotice()
       return
     }
     if (key === 'manager') {
@@ -258,9 +226,14 @@ Page({
     navigateTo('/subpackages/community_pkg/house/house')
   },
 
-  goFee() {
-    communityStore.setServiceTab('fee')
-    switchTab('/pages/service/service')
+  async payHouseFees() {
+    if (!(await this.ensureAuth())) return
+    const { feeHouseId, feeCount, feeTotal } = this.data
+    goToBill(feeHouseId ? { houseId: feeHouseId, count: feeCount, total: feeTotal } : '')
+  },
+
+  async goFee() {
+    if (await this.ensureAuth()) goToBill()
   },
 
   goMall() {
@@ -293,16 +266,6 @@ Page({
     navigateTo('/subpackages/mall_pkg/cart/cart')
   },
 
-  async goAdmin() {
-    if (!(await this.ensureAuth())) return
-    const role = userStore.userInfo?.role
-    if (role !== 'property' && role !== 'admin') {
-      wx.showToast({ title: '当前账号暂无物业端角色权限', icon: 'none' })
-      return
-    }
-    navigateTo('/subpackages/admin_pkg/home/home')
-  },
-
   openGoods(e: WechatMiniprogram.TouchEvent) {
     navigateTo(`/subpackages/mall_pkg/goods/goods?id=${e.currentTarget.dataset.id}`)
   },
@@ -312,7 +275,7 @@ Page({
   },
 
   openNoticeDetail() {
-    if (!this.data.notice.id) return
+    if (!this.data.notice.id) return this.loadBrowse()
     navigateTo(`/subpackages/community_pkg/noticeDetail/noticeDetail?id=${this.data.notice.id}`)
   },
 

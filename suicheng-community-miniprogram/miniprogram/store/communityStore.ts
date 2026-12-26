@@ -1,3 +1,4 @@
+import { resolveMediaUrl } from '../utils/media'
 import { catalog } from '../api/modules/catalog'
 import { action, observable } from 'mobx-miniprogram'
 import type {
@@ -190,20 +191,15 @@ function loadSnapshot(): CommunitySnapshot {
     GOODS.forEach((g) => {
       if (g.cover) goodsCoverMap[g.id] = g.cover
     })
-    const svcCoverMap: Record<string, string> = {}
-    SERVICES.forEach((s) => {
-      if (s.cover) svcCoverMap[s.id] = s.cover
-    })
     if (Array.isArray(saved.goods)) {
       saved.goods.forEach((g) => {
-        if (!g.cover && goodsCoverMap[g.id]) g.cover = goodsCoverMap[g.id]
+        g.cover = resolveMediaUrl(g.cover || goodsCoverMap[g.id])
       })
     }
-    if (Array.isArray(saved.services)) {
-      saved.services.forEach((s) => {
-        if (svcCoverMap[s.id]) s.cover = svcCoverMap[s.id]
-      })
-    }
+    // 仅更新本地模拟项目，保留订单里的历史快照及自定义服务。
+    const custom = (saved.services || []).filter(item =>
+      !/^s([1-9]|1[0-2])$/.test(item.id) && !SERVICES.some(s => s.id === item.id))
+    saved.services = [...clone(SERVICES), ...custom]
     return saved
   }
   const init = createInitialSnapshot()
@@ -267,7 +263,7 @@ export const communityStore = observable({
     if (g && g.cover) return g.cover
     const s = this.serviceById(id)
     if (s && s.cover) return s.cover
-    return '/assets/images/banner_market.jpg'
+    return resolveMediaUrl('/api/uploads/banners/banner_market.jpg')
   },
 
   merchantScore(merchantId: string): { score: number; count: number } {
@@ -296,7 +292,7 @@ export const communityStore = observable({
         unit: target ? target.unit : '份',
         spec: g ? g.spec : (s ? s.dur : ''),
         merchantId: g ? g.merchantId : (s ? s.providerId : ''),
-        cover: (target && target.cover) || '/assets/images/banner_market.jpg',
+        cover: (target && target.cover) || resolveMediaUrl('/api/uploads/banners/banner_market.jpg'),
         amount: price * item.qty,
       }
     })
@@ -585,7 +581,7 @@ export const communityStore = observable({
         sales: 0,
         status: 'on',
         icon: payload.icon || 'shop',
-        cover: payload.cover || '/assets/images/banner_market.jpg',
+        cover: payload.cover || resolveMediaUrl('/api/uploads/banners/banner_market.jpg'),
       })
     }
     this.persist()

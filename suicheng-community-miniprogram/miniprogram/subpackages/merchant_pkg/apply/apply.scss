@@ -1,1 +1,13 @@
 @import '../../../assets/styles/personal.scss';
+
+@import '../../../assets/styles/account-page.scss';
+
+.field-name { width: 124rpx; }
+.personal.account-page .upload {
+  padding: 20rpx;
+  text-align: center;
+  margin: 22rpx 0 6rpx;
+  border-radius: 16rpx;
+  border: 2rpx dashed #b8d5ff;
+  background: #f5f9ff;
+}

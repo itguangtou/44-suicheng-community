@@ -1,32 +1,54 @@
 <app-navbar title="我的订单" back="{{true}}" theme="light" fallbackUrl="/pages/profile/profile" />
-
-<view class="orders">
-  <!-- 1. 状态筛选条 -->
-  <view class="filter">
-    <view
-      class="filter-item {{active === item.key ? 'active' : ''}}"
-      wx:for="{{filters}}"
-      wx:key="key"
-      data-key="{{item.key}}"
-      bindtap="onFilter"
-    >{{item.name}}</view>
-  </view>
-
-  <view class="card o-card" wx:for="{{groups}}" wx:key="id" data-id="{{item.tradeId}}" bindtap="openTrade">
-    <view class="o-head"><text>{{item.shop}}</text><text class="o-status">{{item.label}}</text></view>
-    <view class="o-item" wx:for="{{item.lines}}" wx:for-item="line" wx:key="id">
-      <image class="o-img" src="{{line.cover}}" mode="aspectFill" />
-      <text class="flex1">{{line.name}} × {{line.qty}}</text><text>¥{{line.priceText}}</text>
+<view class="navigation" style="top:{{navHeight}}px">
+  <scroll-view class="modules" scroll-x enhanced show-scrollbar="{{false}}" scroll-into-view="module-{{module}}">
+    <view class="module-row">
+      <view id="module-{{item.key}}" wx:for="{{modules}}" wx:key="key" class="module {{module===item.key?'selected':''}}" data-key="{{item.key}}" bindtap="chooseModule">{{item.name}}</view>
     </view>
-    <view class="o-foot"><text>本店小计 ¥{{item.amountText}}</text><text class="btn-mini btn-line">合付详情 ›</text></view>
+  </scroll-view>
+  <scroll-view class="filters" scroll-x enhanced show-scrollbar="{{false}}" scroll-into-view="state-{{active}}" scroll-with-animation>
+    <view wx:for="{{filters}}" wx:key="key" id="state-{{item.key}}" class="filter {{active===item.key?'selected':''}}" data-key="{{item.key}}" bindtap="chooseFilter">{{item.name}}</view>
+  </scroll-view>
+</view>
+<view class="orders">
+  <view class="order" wx:for="{{rows}}" wx:key="key" data-url="{{item.url}}" bindtap="open" hover-class="pressed">
+    <view class="head">
+      <text class="tag {{item.module}}">{{item.moduleName}}</text>
+      <text class="title ellipsis">{{item.fee ? item.room : item.mall ? item.shop : item.lines[0].name}}</text>
+      <text class="state">{{item.label}}</text>
+    </view>
+    <view class="content" wx:if="{{item.mall}}">
+      <image wx:for="{{item.lines}}" wx:for-item="line" wx:key="index" class="media-cover product" mode="aspectFill" src="{{line.cover}}" />
+      <text wx:if="{{item.lines.length===1}}" class="flex1 ellipsis2">{{item.lines[0].name}}</text>
+      <text class="quantity">共{{item.qty}}件</text>
+    </view>
+    <view class="content" wx:elif="{{item.fee}}">
+      <view class="bill-icon"><t-icon name="bill" size="58rpx" color="#7651c2" /></view>
+      <view class="info flex1">
+        <view class="bill-name ellipsis2">{{item.feeItems}}</view>
+        <view class="ellipsis2">账期　{{item.cycles}}</view>
+      </view>
+    </view>
+    <view class="content" wx:else>
+      <image wx:if="{{item.lines[0].cover}}" class="media-cover service" mode="aspectFill" src="{{item.lines[0].cover}}" />
+      <view class="info flex1">
+        <view>预约时间　{{item.scheduled}}</view>
+        <view wx:if="{{item.person}}">服务对象　{{item.person}}</view>
+        <view wx:if="{{item.staff}}">服务人员　{{item.staff}}</view>
+        <view wx:if="{{item.benefit}}" class="benefit">养老补贴 ¥{{item.benefitText}}</view>
+      </view>
+    </view>
+    <view class="foot">
+      <text>{{item.fee?(item.unpaid?'应缴':'实缴'):item.mall?'本店小计':'订单金额'}}　<text class="amount">¥{{item.amountText}}</text></text>
+      <view wx:if="{{item.fee}}" class="bill-actions">
+        <text class="detail secondary">查看明细</text>
+        <text wx:if="{{item.unpaid}}" class="detail" catchtap="goPay" data-id="{{item.id}}">去缴费</text>
+        <text wx:else class="detail" catchtap="open" data-url="{{item.url}}&receipt=1">电子收据</text>
+      </view>
+      <text wx:else class="detail">查看详情</text>
+    </view>
   </view>
-  <navigator class="card between" url="/subpackages/elder_pkg/records/records?regular=1">我的上门服务订单 <text>查看 ›</text></navigator>
-  <empty-state
-    wx:if="{{!groups.length}}"
-    icon="bill"
-    text="当前暂无相关订单"
-    subText="去小区市集看看每日鲜蔬或上门家政"
-    btnText="去市集逛逛"
-    bind:action="goMall"
-  />
+  <view wx:if="{{failed}}" class="message retry" bindtap="retry">加载失败，点击重试</view>
+  <view wx:elif="{{busy}}" class="message">正在加载…</view>
+  <view wx:elif="{{!rows.length}}" class="message empty"><t-icon name="bill" size="88rpx" color="#bec8d6" /><view>暂无相关订单</view></view>
+  <view wx:elif="{{!more}}" class="message">没有更多订单了</view>
 </view>

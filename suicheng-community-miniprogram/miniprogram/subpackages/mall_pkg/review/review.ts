@@ -64,12 +64,20 @@ Page({
     if (this.data.real) {
       this.setData({ submitting: true })
       try {
+        const decision = await wx.showModal({
+          title: '公开这条评价？',
+          content: '评分、标签和内容将对其他用户公开，商家可回复。匿名评价仍在后台关联订单。请勿填写电话、住址等隐私信息。',
+          confirmText: '同意公开',
+        })
+        if (!decision.confirm) return
         await request({ url: '/operations/reviews', method: 'POST', data: {
           orderId: this.orderId, stars: this.data.score, tags: this.data.picked.join('、'),
           content: this.data.content, anonymous: this.data.anonymous,
         } })
         navigateBack()
-      } catch { this.setData({ submitting: false }) }
+      } catch {
+        // 请求失败由请求层提示，保留评价草稿。
+      } finally { this.setData({ submitting: false }) }
       return
     }
   },

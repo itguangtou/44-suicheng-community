@@ -1,6 +1,6 @@
 <view class="navbar-wrap theme-{{theme}}">
   <view class="navbar-fixed theme-{{theme}}" style="padding-top: {{statusBarHeight}}px;">
-    <view class="navbar-inner">
+    <view class="navbar-inner {{inlineActions ? 'with-actions' : ''}}" style="{{inlineActions ? 'padding-right:' + capsuleInset + 'px' : ''}}">
       <view class="navbar-left" bindtap="onBack" wx:if="{{back}}">
         <t-icon name="chevron-left" size="44rpx" color="{{iconColor}}" />
       </view>

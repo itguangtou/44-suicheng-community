@@ -2,7 +2,20 @@ package com.itguangtou.service;
 
 import com.itguangtou.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.itguangtou.mapper.CommunityMapper;
+import com.itguangtou.mapper.CouponMapper;
+import com.itguangtou.mapper.MarketingPolicyMapper;
+import com.itguangtou.mapper.MarketingQueryMapper;
+import com.itguangtou.mapper.PromotionMapper;
+import com.itguangtou.mapper.UserVoucherMapper;
+import com.itguangtou.mapper.VoucherBatchMapper;
+import com.itguangtou.pojo.entity.Community;
+import com.itguangtou.pojo.entity.Coupon;
+import com.itguangtou.pojo.entity.MarketingPolicy;
+import com.itguangtou.pojo.entity.Promotion;
+import com.itguangtou.pojo.entity.UserVoucher;
+import com.itguangtou.pojo.entity.VoucherBatch;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.*;
@@ -11,7 +24,14 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class MarketingService {
-    private final JdbcTemplate db;
+    private final CommunityMapper communityMapper;
+    private final CouponMapper couponMapper;
+    private final MarketingPolicyMapper marketingPolicyMapper;
+    private final PromotionMapper promotionMapper;
+    private final UserVoucherMapper userVoucherMapper;
+    private final VoucherBatchMapper voucherBatchMapper;
+    private final MarketingQueryMapper queries;
+
     public record Staff(long community,long user,String name,String role) {
         public void manager() { check("manager".equals(role),"需要物业经理权限"); }
         public void write() { check("manager".equals(role)||"operator".equals(role),"需要运营权限"); }
@@ -21,6 +41,9 @@ public class MarketingService {
                           int perUser,String desc,String status,String creator,String reviewer,String reviewNote,
                           String createTime,String reviewTime,int issued,int used) {}
     public record Wallet(String id,String couponId,String name,String type,long amount,long threshold,String status,String expire,String note) {}
+    public record Offer(String id,String name,String type,long amount,long threshold,int validDays,
+                        int perUser,int received,String note,String state) {}
+    public record Center(boolean eligible,List<Offer> offers) {}
     public record Owner(String id,String name,String building,String room,String label,String phone,List<String> tags) {}
     public record Grant(long couponId,String targetType,String targetValue,List<Long> ownerIds,int perUser,String note,String key) {}
     public record Batch(String id,String couponId,String couponName,String target,int count,int ownerCount,int perUser,
@@ -30,77 +53,59 @@ public class MarketingService {
 
     private static void check(boolean ok,String message) { if (!ok) throw new BusinessException(message); }
     private static boolean valid(String s,int length) { return s!=null && !s.isBlank() && s.length()<=length; }
-    public String role(long community,long user) {
-        return db.queryForList("select role_name from tb_marketing_staff where community_id=? and user_id=?",
-            String.class,community,user).stream().findFirst().orElse("service");
-    }
     private Policy policy(long community) {
-        return db.query("select * from tb_marketing_policy where community_id=?",
-            (r,i)->new Policy(r.getInt("grant_limit"),r.getLong("month_budget"),r.getInt("approve_amount"),r.getBoolean("individual")),
-            community).stream().findFirst().orElse(new Policy(200,500000,3000,true));
+        return marketingPolicyMapper.selectList(Wrappers.<MarketingPolicy>lambdaQuery()
+                .eq(MarketingPolicy::getCommunityId, community)).stream().map(r -> new Policy(r.getGrantLimit(),r.getMonthBudget().longValue(),r.getApproveAmount(),r.getIndividual())).findFirst().orElse(new Policy(200,500000,3000,true));
     }
     private void lock(long community) {
-        check(!db.queryForList("select id from tb_community where id=? for update",community).isEmpty(),"小区不存在");
+        check(!communityMapper.selectList(Wrappers.<Community>lambdaQuery().select(Community::getId)
+                .eq(Community::getId, community).last("FOR UPDATE")).isEmpty(),"小区不存在");
     }
     @Transactional
     public void configure(Staff staff,Policy p) {
         staff.manager();
         lock(staff.community);
         check(p.grantLimit>0 && p.monthBudget>=used(staff.community) && p.approveAmount>0,"规则或预算无效");
-        db.update("delete from tb_marketing_policy where community_id=?",staff.community);
-        db.update("insert into tb_marketing_policy values(?,?,?,?,?)",staff.community,p.grantLimit,p.monthBudget,p.approveAmount,p.allowIndividual);
+        marketingPolicyMapper.delete(Wrappers.<MarketingPolicy>lambdaQuery()
+                .eq(MarketingPolicy::getCommunityId, staff.community));
+        marketingPolicyMapper.insert(new MarketingPolicy().setCommunityId(staff.community)
+                .setGrantLimit(p.grantLimit).setMonthBudget(p.monthBudget).setApproveAmount(p.approveAmount)
+                .setIndividual(p.allowIndividual));
     }
     private long used(long community) {
-        return db.queryForObject("select coalesce(sum(cost),0) from tb_voucher_batch where community_id=? and period=?",
-            Long.class,community,YearMonth.now().toString());
+        return queries.spent(community, YearMonth.now().toString());
     }
     private List<Owner> owners(long community) {
-        var rows=db.query("""
-            select m.user_id,m.name,h.building,h.room_no,h.full_room,m.phone,m.relation
-            from tb_house_member m join tb_house h on m.house_id=h.id and m.community_id=h.community_id
-            join tb_user u on u.id=m.user_id and u.deleted=0 and u.status=1
-            where m.community_id=? and m.deleted=0 and h.deleted=0 and m.auth_status=2 and
-            (m.valid_until is null or m.valid_until>=current_date) order by m.is_main desc,m.id
-            """,(r,i)->new Owner(r.getString(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5),
-                r.getString(6).replaceFirst("^(...)[0-9]{4}","$1****"), List.of(switch(r.getInt(7)){
-                    case 1 -> "业主"; case 4 -> "租户"; default -> "家属"; })),community);
+        var rows=queries.owners(community).stream().map(r -> new Owner(r.getUserId(),r.getName(),r.getBuilding(),r.getRoomNo(),r.getFullRoom(),
+                r.getPhone().replaceFirst("^(...)[0-9]{4}","$1****"), List.of(switch(r.getRelation()){
+                    case 1 -> "业主"; case 4 -> "租户"; default -> "家属"; }))).toList();
         Map<String,Owner> unique=new LinkedHashMap<>();
         rows.forEach(row->unique.putIfAbsent(row.id,row));
         return new ArrayList<>(unique.values());
     }
 
     public List<Wallet> wallet(long community,long user) {
-        return db.query("""
-            select u.id,u.voucher_id,v.name,v.category,v.amount,v.min_spend,u.state,u.expires_at,v.description
-            from tb_user_voucher u join tb_voucher v on u.voucher_id=v.id where v.community_id=? and u.user_id=?
-            and u.state<>'locked' order by u.expires_at
-            """,(r,i)->new Wallet(r.getString(1),r.getString(2),r.getString(3),r.getString(4),r.getLong(5),r.getLong(6),
-            "used".equals(r.getString(7))?"used":r.getTimestamp(8).toLocalDateTime().isAfter(LocalDateTime.now())?"usable":"expired",
-            r.getString(8),r.getString(9)),community,user);
+        return queries.wallet(community, user).stream().map(r -> new Wallet(r.getId(),r.getVoucherId(),r.getName(),r.getCategory(),r.getAmount().longValue(),r.getMinSpend().longValue(),
+            "used".equals(r.getState())?"used":r.getExpiresAt().isAfter(LocalDateTime.now())?"usable":"expired",
+            r.getExpiresAt().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),r.getDescription())).toList();
     }
 
     private List<Voucher> coupons(long community) {
-        return db.query("""
-            select v.*,(select count(*) from tb_user_voucher u where u.voucher_id=v.id) issued,
-            (select count(*) from tb_user_voucher u where u.voucher_id=v.id and u.state='used') redeemed
-            from tb_voucher v where v.community_id=? and status<>'deleted' order by id desc
-            """,(r,i)->new Voucher(r.getString("id"),r.getString("name"),r.getString("category"),r.getLong("amount"),
-            r.getLong("min_spend"),r.getInt("total"),r.getInt("validity"),r.getInt("per_user"),r.getString("description"),
-            r.getString("status"),r.getString("creator"),r.getString("reviewer"),r.getString("review_note"),
-            r.getString("created_at"),r.getString("reviewed_at"),r.getInt("issued"),r.getInt("redeemed")),community);
+        return queries.coupons(community).stream().map(r -> new Voucher(r.getId(),r.getName(),r.getCategory(),r.getAmount().longValue(),
+            r.getMinSpend().longValue(),r.getTotal(),r.getValidity(),r.getPerUser(),r.getDescription(),
+            r.getStatus(),r.getCreator(),r.getReviewer(),r.getReviewNote(),
+            r.getCreatedAt(),r.getReviewedAt(),r.getIssued(),r.getRedeemed())).toList();
     }
 
     public Dashboard dashboard(Staff s) {
-        var records=db.query("""
-            select b.*,v.name,v.reviewer from tb_voucher_batch b join tb_voucher v on b.voucher_id=v.id
-            where b.community_id=? order by b.created_at desc
-            """,(r,i)->new Batch(r.getString("id"),r.getString("voucher_id"),r.getString("name"),r.getString("label"),
-            r.getInt("qty"),r.getInt("owners"),r.getInt("per_user"),r.getString("operator_name"),r.getString("reviewer"),
-            r.getString("created_at"),r.getString("note")),s.community);
-        var promos=db.query("select * from tb_promotion where community_id=? and status<>'deleted' order by id desc",
-            (r,i)->new Promo(r.getString("id"),r.getString("name"),r.getString("category"),r.getString("description"),
-                r.getDate("starts").toLocalDate(),r.getDate("ends").toLocalDate(),r.getString("scope_text"),
-                r.getLong("budget"),r.getString("status"),r.getString("creator")),s.community);
+        var records=queries.batches(s.community).stream().map(r -> new Batch(r.getId(),r.getVoucherId(),r.getName(),r.getLabel(),
+            r.getQty(),r.getOwners(),r.getPerUser(),r.getOperatorName(),r.getReviewer(),
+            r.getCreatedAt(),r.getNote())).toList();
+        var promos=promotionMapper.selectList(Wrappers.<Promotion>lambdaQuery()
+                .eq(Promotion::getCommunityId, s.community).ne(Promotion::getStatus, "deleted")
+                .orderByDesc(Promotion::getId)).stream().map(r -> new Promo(r.getId().toString(),r.getName(),r.getCategory(),r.getDescription(),
+                r.getStarts(),r.getEnds(),r.getScopeText(),
+                r.getBudget().longValue(),r.getStatus(),r.getCreator())).toList();
         return new Dashboard(s.role,policy(s.community),used(s.community),coupons(s.community),
             "service".equals(s.role)?List.of():owners(s.community),records,promos);
     }
@@ -110,32 +115,45 @@ public class MarketingService {
         check(valid(v.name,80) && v.amount>0 && v.amount<=100000000 && v.threshold>=0 && v.total>0 && v.total<=100000 &&
             v.validDays>0 && v.validDays<=3650 && v.perUser>=1 && v.perUser<=5 && valid(v.type,16)
             && Set.of("mall","fee","service").contains(v.type),"请检查券面额、门槛、库存及有效期");
-        db.update("""
-            insert into tb_voucher(community_id,name,category,amount,min_spend,total,validity,per_user,description,status,creator)
-            values(?,?,?,?,?,?,?,?,?,?,?)
-            """,s.community,v.name,v.type,v.amount,v.threshold,v.total,v.validDays,v.perUser,
-            v.desc==null?"":v.desc,"draft".equals(v.status)?"draft":"pending",s.name);
+        couponMapper.insert(new Coupon().setCommunityId(s.community).setName(v.name)
+                .setCategory(v.type).setAmount(v.amount).setMinSpend(v.threshold).setTotal(v.total)
+                .setValidity(v.validDays).setPerUser(v.perUser).setDescription(v.desc==null?"":v.desc)
+                .setStatus("draft".equals(v.status)?"draft":"pending").setCreator(s.name));
     }
 
     @Transactional
     public void change(Staff s,long id,String action,String reason) {
         s.write();
         lock(s.community);
+        if ("publish".equals(action) || "unpublish".equals(action)) {
+            s.manager();
+            boolean publish="publish".equals(action);
+            check(couponMapper.update(Wrappers.<Coupon>lambdaUpdate()
+                    .set(Coupon::getStatus, publish?"public":"on").eq(Coupon::getCommunityId, s.community)
+                    .eq(Coupon::getId, id).eq(Coupon::getStatus, publish?"on":"public"))==1,"请刷新优惠券状态");
+            return;
+        }
         if ("approve".equals(action)||"reject".equals(action)) {
             s.manager();
             if ("reject".equals(action)) check(valid(reason,200),"请填写驳回原因");
-            check(db.update("""
-                update tb_voucher set status=?,reviewer=?,reviewed_at=current_timestamp,review_note=?
-                where community_id=? and id=? and status='pending'
-                ""","approve".equals(action)?"on":"rejected",s.name,reason,s.community,id)==1,"请刷新审批状态");
+            check(couponMapper.update(Wrappers.<Coupon>lambdaUpdate()
+                    .set(Coupon::getStatus, "approve".equals(action)?"on":"rejected")
+                    .set(Coupon::getReviewer, s.name).set(Coupon::getReviewedAt, LocalDateTime.now())
+                    .set(Coupon::getReviewNote, reason).eq(Coupon::getCommunityId, s.community)
+                    .eq(Coupon::getId, id).eq(Coupon::getStatus, "pending"))==1,"请刷新审批状态");
         } else {
-            String clause=switch(action) {
-                case "submit" -> "status='pending' where status in ('draft','rejected')";
-                case "delete" -> "status='deleted' where status in ('draft','rejected')";
-                case "toggle" -> "status=case when status='on' then 'paused' else 'on' end where status in ('on','paused')";
+            var change = Wrappers.<Coupon>lambdaUpdate().eq(Coupon::getCommunityId, s.community)
+                    .eq(Coupon::getId, id);
+            switch (action) {
+                case "submit", "delete" -> change.in(Coupon::getStatus, "draft", "rejected")
+                        .set(Coupon::getStatus, "submit".equals(action) ? "pending" : "deleted");
+                case "toggle" -> {
+                    check(queries.toggleCoupon(s.community, id) == 1, "状态已变化");
+                    return;
+                }
                 default -> throw new BusinessException("操作无效");
-            };
-            check(db.update("update tb_voucher set "+clause+" and community_id=? and id=?",s.community,id)==1,"状态已变化");
+            }
+            check(couponMapper.update(change)==1,"状态已变化");
         }
     }
 
@@ -144,15 +162,16 @@ public class MarketingService {
         check(valid(p.name,80) && valid(p.rule,255) && p.start!=null && p.end!=null && !p.end.isBefore(p.start)
             && p.budget>=0 && valid(p.scope,100) && valid(p.type,24),"活动信息不完整");
         if (p.id==null || p.id.isBlank())
-            db.update("""
-                insert into tb_promotion(name,category,description,starts,ends,scope_text,budget,status,creator,community_id)
-                values(?,?,?,?,?,?,?,'pending',?,?)
-                """,p.name,p.type,p.rule,p.start,p.end,p.scope,p.budget,s.name,s.community);
-        else check(db.update("""
-            update tb_promotion set name=?,category=?,description=?,starts=?,ends=?,scope_text=?,budget=?,status=?
-            where community_id=? and id=? and status<>'deleted'
-            """,p.name,p.type,p.rule,p.start,p.end,p.scope,p.budget,
-            Set.of("on","ended","deleted").contains(p.status)?p.status:"pending",s.community,p.id)==1,"活动不存在");
+            promotionMapper.insert(new Promotion().setName(p.name).setCategory(p.type)
+                    .setDescription(p.rule).setStarts(p.start).setEnds(p.end).setScopeText(p.scope)
+                    .setBudget(p.budget).setStatus("pending").setCreator(s.name).setCommunityId(s.community));
+        else check(promotionMapper.update(Wrappers.<Promotion>lambdaUpdate().set(Promotion::getName, p.name)
+                .set(Promotion::getCategory, p.type).set(Promotion::getDescription, p.rule)
+                .set(Promotion::getStarts, p.start).set(Promotion::getEnds, p.end)
+                .set(Promotion::getScopeText, p.scope).set(Promotion::getBudget, p.budget)
+                .set(Promotion::getStatus, Set.of("on","ended","deleted").contains(p.status)?p.status:"pending")
+                .eq(Promotion::getCommunityId, s.community).eq(Promotion::getId, p.id)
+                .ne(Promotion::getStatus, "deleted"))==1,"活动不存在");
     }
 
     @Transactional
@@ -160,10 +179,11 @@ public class MarketingService {
         s.write();
         check(valid(g.key,64) && g.perUser>=1 && g.perUser<=5,"发放参数无效");
         lock(s.community);
-        var previous=db.queryForList("select qty from tb_voucher_batch where community_id=? and request_key=?",Integer.class,s.community,g.key);
+        var previous=voucherBatchMapper.selectList(Wrappers.<VoucherBatch>lambdaQuery().select(VoucherBatch::getQty)
+                .eq(VoucherBatch::getCommunityId, s.community).eq(VoucherBatch::getRequestKey, g.key)).stream().map(VoucherBatch::getQty).toList();
         if (!previous.isEmpty()) return previous.get(0);
         var rule=policy(s.community);
-        var voucher=coupons(s.community).stream().filter(v->Long.parseLong(v.id)==g.couponId && v.status.equals("on"))
+        var voucher=coupons(s.community).stream().filter(v->Long.parseLong(v.id)==g.couponId && Set.of("on","public").contains(v.status))
             .findFirst().orElseThrow(()->new BusinessException("优惠券未启用"));
         if ("custom".equals(g.targetType)) check(rule.allowIndividual,"未开放逐户发放");
         Set<Long> custom=g.ownerIds==null?Set.of():new HashSet<>(g.ownerIds);
@@ -179,23 +199,67 @@ public class MarketingService {
         List<String> recipients=new ArrayList<>();
         for (var owner:selected) {
             if (left<=0) break;
-            int issued=db.queryForObject("select count(*) from tb_user_voucher where user_id=? and voucher_id=?",Integer.class,owner.id,g.couponId);
+            int issued=Math.toIntExact(userVoucherMapper.selectCount(Wrappers.<UserVoucher>lambdaQuery()
+                    .eq(UserVoucher::getUserId, owner.id).eq(UserVoucher::getVoucherId, g.couponId)));
             int count=Math.min(left,Math.min(g.perUser,Math.max(0,voucher.perUser-issued)));
             for (int i=0;i<count;i++) recipients.add(owner.id);
             left-=count;
         }
         check(!recipients.isEmpty(),"无可发放对象或库存不足");
-        long cost=voucher.amount*recipients.size();
-        check(cost<=rule.monthBudget-used(s.community),"超出月度预算");
-        String batch=UUID.randomUUID().toString().replace("-","");
-        db.update("""
-            insert into tb_voucher_batch(id,community_id,request_key,voucher_id,label,operator_name,qty,owners,per_user,note,cost,period)
-            values(?,?,?,?,?,?,?,?,?,?,?,?)
-            """,batch,s.community,g.key,g.couponId,"all".equals(g.targetType)?"全体业主":"custom".equals(g.targetType)?"逐户":g.targetValue,
-            s.name,recipients.size(),new HashSet<>(recipients).size(),g.perUser,g.note,cost,YearMonth.now().toString());
-        for (var user:recipients) db.update("""
-            insert into tb_user_voucher(user_id,voucher_id,batch_id,expires_at,state) values(?,?,?,?,'usable')
-            """,user,g.couponId,batch,LocalDateTime.now().plusDays(voucher.validDays));
+        String target="all".equals(g.targetType)?"全体业主":"custom".equals(g.targetType)?"逐户":g.targetValue;
+        issue(s.community,voucher,g.key,target,s.name,g.perUser,g.note,recipients,rule);
         return recipients.size();
+    }
+
+    private boolean eligible(long community,long user) {
+        return !queries.eligibleMembers(community, user).isEmpty();
+    }
+
+    private Map<String,Integer> received(long community,long user) {
+        Map<String,Integer> counts=new HashMap<>();
+        queries.received(community, user).forEach(r -> { counts.put(r.getId(),r.getQuantity()); });
+        return counts;
+    }
+
+    public Center center(long community,long user) {
+        if (!eligible(community,user)) return new Center(false,List.of());
+        var counts=received(community,user);
+        long budget=policy(community).monthBudget-used(community);
+        var offers=coupons(community).stream().filter(v->"public".equals(v.status)).map(v->{
+            int count=counts.getOrDefault(v.id,0);
+            String state=count>=v.perUser?"claimed":v.issued>=v.total?"empty":v.amount>budget?"unavailable":"available";
+            return new Offer(v.id,v.name,v.type,v.amount,v.threshold,v.validDays,v.perUser,count,v.desc,state);
+        }).toList();
+        return new Center(true,offers);
+    }
+
+    @Transactional
+    public void claim(long community,long user,long id,int expectedReceived) {
+        // 与物业发放共用小区锁，串行核对库存、个人限额和预算。
+        lock(community);
+        check(eligible(community,user),"请先完成本小区房屋认证");
+        var voucher=coupons(community).stream().filter(v->Long.toString(id).equals(v.id) && "public".equals(v.status))
+            .findFirst().orElseThrow(()->new BusinessException("该券未开放领取"));
+        int count=received(community,user).getOrDefault(voucher.id,0);
+        check(count==expectedReceived,"领取记录已更新，请刷新");
+        check(count<voucher.perUser,"已达到领取上限");
+        check(voucher.issued<voucher.total,"该券已领完");
+        issue(community,voucher,"claim-"+id+"-"+user+"-"+count,"领券中心","住户自领",1,"",
+            List.of(Long.toString(user)),policy(community));
+    }
+
+    private void issue(long community,Voucher voucher,String key,String target,String operator,int perUser,
+                       String note,List<String> recipients,Policy rule) {
+        long cost=voucher.amount*recipients.size();
+        check(cost<=rule.monthBudget-used(community),"超出月度预算");
+        String batch=UUID.randomUUID().toString().replace("-","");
+        voucherBatchMapper.insert(new VoucherBatch().setId(batch).setCommunityId(community)
+                .setRequestKey(key).setVoucherId(Long.valueOf(voucher.id)).setLabel(target)
+                .setOperatorName(operator).setQty(recipients.size())
+                .setOwners(new HashSet<>(recipients).size()).setPerUser(perUser).setNote(note).setCost(cost)
+                .setPeriod(YearMonth.now().toString()));
+        for (var user:recipients) userVoucherMapper.insert(new UserVoucher().setUserId(Long.valueOf(user))
+                .setVoucherId(Long.valueOf(voucher.id)).setBatchId(batch)
+                .setExpiresAt(LocalDateTime.now().plusDays(voucher.validDays)).setState("usable"));
     }
 }

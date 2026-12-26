@@ -17,7 +17,19 @@ const elderRoutes: RouteRecordRaw[] = [
         path: 'services',
         name: 'ElderServices',
         component: () => import('@/views/elder/services.vue'),
-        meta: { title: '服务项目与定价', group: '居家养老', icon: 'clipboard', order: 2 },
+        meta: { title: '服务项目与定价', group: '服务管理', icon: 'clipboard', order: 2 },
+      },
+      {
+        path: 'workers',
+        name: 'ServiceWorkers',
+        component: () => import('@/views/elder/workers.vue'),
+        meta: { title: '服务人员备案', group: '服务管理', icon: 'users', order: 3 },
+      },
+      {
+        path: 'dispatch',
+        name: 'ServiceDispatch',
+        component: () => import('@/views/elder/dispatch.vue'),
+        meta: { title: '预约订单与派单', group: '服务管理', icon: 'clipboard', order: 4 },
       },
       {
         path: 'health',

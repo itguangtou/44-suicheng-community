@@ -1,5 +1,5 @@
 <app-navbar title="{{scope === 'mine' ? '合付订单详情' : '门店订单'}}" back="{{true}}" theme="light" fallbackUrl="/pages/profile/profile" />
-<view class="personal">
+<view class="personal {{scope === 'mine' ? 'account-page' : ''}}">
   <view class="card empty link" wx:if="{{failed}}" bindtap="onShow">加载失败，点击重试</view>
   <view class="card empty" wx:elif="{{!rows.length}}">{{busy ? '加载中…' : '暂无订单'}}</view>
   <view class="card" wx:elif="{{scope === 'mine'}}">
@@ -13,7 +13,7 @@
     <view class="hint">{{item.recipient}}　{{item.phone}}　{{item.delivery === 'pickup' ? '到店自提' : item.address}}</view>
     <view wx:if="{{item.remark}}" class="hint">{{item.remark}}</view>
     <view class="line" wx:for="{{item.lines}}" wx:for-item="line" wx:key="id">
-      <image style="width:88rpx;height:88rpx;border-radius:14rpx" src="{{line.cover}}" mode="aspectFill" />
+      <image class="media-cover" style="width:88rpx;height:88rpx;border-radius:14rpx" src="{{line.cover}}" mode="aspectFill" />
       <text class="flex1">{{line.name}} × {{line.qty}}</text>¥{{line.priceText}}
     </view>
     <view class="between line">配送费 ¥{{item.feeText}}<text>小计 ¥{{item.amountText}}</text></view>
