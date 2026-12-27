@@ -11,6 +11,9 @@ import java.time.LocalDateTime;
  */
 @Data
 public class UserVo {
+    private String staffRole;
+    private String staffLabel;
+    private java.util.List<String> staffPermissions;
 
     /**
      * 用户ID

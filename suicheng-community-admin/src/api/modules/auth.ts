@@ -7,6 +7,8 @@ export interface AdminLoginPayload {
 }
 
 export interface SysUserVo {
+  bindingId?: string
+  wechatLabel?: string
   id: number | string
   communityId: number
   username: string

@@ -20,6 +20,7 @@ interface Item {
   sortOrder: number
   recommended: boolean
   levels: string
+  extras?: Array<{name:string;price:number}>
   price: number
   minutes: number
   capacity: number
@@ -40,6 +41,7 @@ const { page, pageSize, total, rows, loading, search, load } = useCarePage<Item>
 const item = ref<Item>()
 const selected = ref<string[]>([])
 const priceYuan = ref<number>()
+const extras = ref<Array<{ name: string; yuan?: number }>>([])
 const uploading = ref(false)
 const saving = ref(false)
 const changing = reactive(new Set<string>())
@@ -54,6 +56,7 @@ function reset() {
 function edit(row?: Item) {
   const elder = query.serviceType === 'ELDER' || (!!query.category && query.category !== '上门服务')
   selected.value = row ? row.levels.split(',') : [...levels]
+  extras.value = (row?.extras || []).map(e => ({ name: e.name, yuan: e.price / 100 }))
   priceYuan.value = row ? row.price / 100 : 0
   item.value = row ? { ...row } : {
     serviceType: elder ? 'ELDER' : 'NORMAL', category: query.category || (elder ? '助餐' : '上门服务'),
@@ -102,10 +105,16 @@ async function save() {
     ElMessage.warning('请填写单价、时长、时段容量及排序')
     return
   }
+  const options = draft.category === '助洁' ? extras.value : []
+  if (options.some(e => !e.name.trim() || e.yuan == null)) {
+    ElMessage.warning('请填写每项耗材或加价项的名称和价格')
+    return
+  }
   saving.value = true
   try {
     await http.post('/care/items', {
-      ...draft, price: Math.round(priceYuan.value * 100), risky: doubleCheck.value || draft.risky,
+      ...draft, extras: options.map(e => ({ name:e.name.trim(), price:Math.round(e.yuan! * 100) })),
+      price: Math.round(priceYuan.value * 100), risky: doubleCheck.value || draft.risky,
       levels: (draft.serviceType === 'NORMAL' ? levels : selected.value).join(','),
     })
     item.value = undefined
@@ -218,6 +227,19 @@ async function save() {
           <el-form-item label="单价（元）" required><el-input-number v-model="priceYuan" :min="0" :max="21474836.47" :precision="2" /></el-form-item>
           <el-form-item label="计价单位" required><el-input v-model.trim="item.unit" maxlength="20" /></el-form-item>
         </div>
+        <template v-if="item.category === '助洁'">
+          <h3>耗材及加价项（每次，元）</h3>
+          <el-form-item v-for="(extra,i) in extras" :key="i" :label="'可选项 ' + (i+1)">
+            <el-space>
+              <el-input v-model="extra.name" maxlength="32" placeholder="如服务方提供耗材" />
+              <el-input-number v-model="extra.yuan" :min="0" :max="21474836.47" :precision="2" />
+              <el-button link type="danger" @click="extras.splice(i,1)">移除</el-button>
+            </el-space>
+          </el-form-item>
+          <el-form-item><el-button :disabled="extras.length>=12" @click="extras.push({name:'',yuan:0})">添加可选项</el-button>
+            <span class="ml-3 text-xs text-gray-500">按次加收，补贴仅抵扣基础服务费</span>
+          </el-form-item>
+        </template>
         <h3>预约规则</h3>
         <div class="pair">
           <el-form-item label="时长（分）"><el-input-number v-model="item.minutes" :min="1" :max="720" :precision="0" /></el-form-item>

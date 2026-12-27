@@ -8,10 +8,16 @@ const elderRoutes: RouteRecordRaw[] = [
     redirect: '/elder/archive',
     children: [
       {
+        path: 'stats',
+        name: 'ElderStats',
+        component: () => import('@/views/elder/stats.vue'),
+        meta: { title: '养老服务统计', group: '居家养老', icon: 'chart', order: 1 },
+      },
+      {
         path: 'archive',
         name: 'ElderArchive',
         component: () => import('@/views/elder/archive.vue'),
-        meta: { title: '养老档案管理', group: '居家养老', icon: 'elder', order: 1 },
+        meta: { title: '养老档案管理', group: '居家养老', icon: 'elder', order: 2 },
       },
       {
         path: 'services',
@@ -36,12 +42,6 @@ const elderRoutes: RouteRecordRaw[] = [
         name: 'ElderHealth',
         component: () => import('@/views/elder/health.vue'),
         meta: { title: '健康监测与预警', group: '居家养老', icon: 'pulse', badgeKey: 'elderHealth', order: 3 },
-      },
-      {
-        path: 'stats',
-        name: 'ElderStats',
-        component: () => import('@/views/elder/stats.vue'),
-        meta: { title: '养老服务统计', group: '居家养老', icon: 'chart', order: 4 },
       },
     ],
   },

@@ -209,6 +209,11 @@ function loadSnapshot(): CommunitySnapshot {
 
 export const communityStore = observable({
   data: loadSnapshot(),
+  reloadSession: action(function (this: {data: CommunitySnapshot; serviceTab: string; elderActAs: string}) {
+    this.data = loadSnapshot()
+    this.serviceTab = 'homeService'
+    this.elderActAs = 'self'
+  }),
   serviceTab: 'homeService' as 'homeService' | 'fee' | 'repair',
   elderActAs: 'family' as 'self' | 'family',
 

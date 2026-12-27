@@ -1,292 +1,51 @@
-@import '../../../assets/styles/variables.scss';
+@import '../surface.scss';
+@import '../hero.scss';
 
-.a-page {
-  min-height: 100vh;
-}
-
-.a-hero {
-  padding: 24rpx 28rpx 28rpx;
-  background: $admin;
-  color: #ffffff;
-}
-
-.a-hero-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.a-hero-community {
-  font-size: 36rpx;
-  font-weight: 700;
-}
-
-.a-hero-user {
-  margin-top: 6rpx;
-  font-size: 23rpx;
-  color: rgba(255, 255, 255, 0.84);
-}
-
-.a-hero-tag {
-  padding: 6rpx 18rpx;
-  border-radius: $radius-full;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: 22rpx;
-}
-
-.a-hero-data {
-  margin-top: 22rpx;
-  display: flex;
-  align-items: center;
-  padding: 18rpx 0;
-  border-radius: $radius-md;
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.a-hd-item {
-  flex: 1;
-  text-align: center;
-}
-
-.a-hd-num {
-  font-size: 36rpx;
-  font-weight: 700;
-}
-
-.a-hd-label {
-  margin-top: 4rpx;
-  font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.84);
-}
-
-.a-hd-line {
-  width: 1rpx;
-  height: 50rpx;
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.a-todo {
-  margin-top: 20rpx;
-}
-
-.a-card-head {
+.a-switch { color: #1a60bd; min-height: 44rpx; font-size: 22rpx; }
+.a-card-head, .a-fee-row, .care-entry, .a-bar-wrap, .a-settle-tip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 18rpx;
+  gap: 14rpx;
 }
-
-.a-card-title {
-  font-size: 29rpx;
-  font-weight: 600;
-  color: $text-primary;
-}
-
-.a-card-sub {
-  font-size: 23rpx;
-  color: $text-muted;
-}
-
-.a-card-more {
-  font-size: 24rpx;
-  color: $admin;
-  font-weight: 500;
-}
-
-.a-todo-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12rpx;
-}
-
-.a-todo-item {
-  padding: 16rpx 8rpx;
-  border-radius: $radius-md;
-  background: $bg-page;
-  text-align: center;
-}
-
-.a-todo-icon {
-  display: flex;
-  justify-content: center;
-}
-
-.a-todo-img {
-  width: 56rpx;
-  height: 56rpx;
-  display: block;
-}
-
-.a-todo-num {
-  margin-top: 8rpx;
-  font-size: 32rpx;
-  font-weight: 700;
-  color: $text-primary;
-
-  &.on {
-    color: $danger;
-  }
-}
-
-.a-todo-name {
-  margin-top: 4rpx;
-  font-size: 21rpx;
-  color: $text-secondary;
-}
-
-.care-entry {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-}
-
+.a-card-title, .care-title { font-size: 30rpx; font-weight: 600; }
+.a-card-sub, .care-sub, .a-fee-label { color: $muted; font-size: 24rpx; }
+.a-card-more, .care-go { color: $admin; font-size: 24rpx; font-weight: 500; }
+.a-todo-grid, .a-grid { display: flex; margin: 20rpx -12rpx 0; }
+.a-grid { flex-wrap: wrap; row-gap: 28rpx; }
+.a-todo-item, .a-grid-item { text-align: center; font-size: 24rpx; }
+.a-todo-item { flex: 1; color: #435269; }
+.a-grid-item { width: 25%; }
+.a-todo-img, .a-grid-icon image { display: block; margin: auto; width: 68rpx; height: 68rpx; }
+.a-grid-name { margin-top: 10rpx; }
+.a-todo-num { font-size: 34rpx; font-weight: 700; line-height: 1.35; margin: 4rpx 0; color: #8490a3; }
+.a-todo-num.on, .warn { color: #e84248; }
+.a-todo-item:active, .a-grid-item:active, .care-entry:active, .a-switch:active { opacity: .7; }
 .care-ico {
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: $radius-md;
-  background: $elder-soft;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  padding: 8rpx;
+  border-radius: 22rpx;
+  background: #fff1f1;
+  image { display: block; width: 60rpx; height: 60rpx; }
 }
+.care-sub { margin-top: 6rpx; font-size: 22rpx; }
+.care-right { text-align: right; }
+.care-go { justify-content: flex-end; }
+.a-fee-row { margin: 18rpx 0 10rpx; align-items: flex-end; }
+.a-fee-main { min-width: 0; }
+.a-fee-num { font-weight: 700; font-size: 42rpx; color: $ink; }
+.a-fee-side { flex-shrink: 0; font-size: 25rpx; color: $muted; padding-bottom: 8rpx; }
+.warn { font-weight: 600; }
+.a-bar-bg { flex: 1; background: #eaf1fb; border-radius: 10rpx; overflow: hidden; }
+.a-bar-fill { height: 12rpx; max-width: 100%; border-radius: 10rpx; background: linear-gradient(90deg, $admin, #5598f5); }
+.a-bar-text { font-weight: 600; font-size: 24rpx; color: $admin; }
+.card.a-settle-tip { background: linear-gradient(110deg, #fff4de, #fffbf2); border-color: #ffebc9; }
+.a-wallet { width: 60rpx; height: 60rpx; }
+.a-st-title { color: #894511; font-size: 28rpx; font-weight: 600; }
+.a-st-sub { color: #886443; font-size: 22rpx; margin-top: 6rpx; }
+.a-settle-tip .btn-admin { background: #ffdfaa; color: #844107; flex-shrink: 0; }
 
-.care-title {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: $text-primary;
-}
-
-.care-sub {
-  margin-top: 6rpx;
-  font-size: 22rpx;
-  color: $text-muted;
-}
-
-.care-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6rpx;
-}
-
-.care-go {
-  font-size: 24rpx;
-  color: $admin;
-  font-weight: 600;
-}
-
-.a-fee-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-}
-
-.a-fee-label {
-  font-size: 23rpx;
-  color: $text-muted;
-}
-
-.a-fee-num {
-  margin-top: 6rpx;
-  font-size: 42rpx;
-  font-weight: 700;
-  color: $text-primary;
-}
-
-.a-fee-side {
-  text-align: right;
-  font-size: 23rpx;
-  color: $text-secondary;
-}
-
-.a-fee-kv {
-  margin-top: 6rpx;
-
-  .warn {
-    color: $danger;
-    font-weight: 600;
-  }
-
-  .green {
-    color: $owner;
-    font-weight: 600;
-  }
-}
-
-.a-bar-wrap {
-  margin-top: 18rpx;
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-}
-
-.a-bar-bg {
-  flex: 1;
-  height: 14rpx;
-  border-radius: $radius-full;
-  background: $admin-soft;
-  overflow: hidden;
-}
-
-.a-bar-fill {
-  height: 100%;
-  background: $admin;
-  border-radius: $radius-full;
-}
-
-.a-bar-text {
-  font-size: 23rpx;
-  color: $admin;
-  font-weight: 600;
-}
-
-.a-settle-tip {
-  background: $admin-soft;
-  border-color: rgba(30, 78, 121, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
-}
-
-.a-st-title {
-  font-size: 27rpx;
-  font-weight: 600;
-  color: $admin;
-}
-
-.a-st-sub {
-  margin-top: 6rpx;
-  font-size: 22rpx;
-  color: $text-secondary;
-}
-
-.a-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 18rpx 10rpx;
-}
-
-.a-grid-item {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.a-grid-icon {
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: $radius-md;
-  background: $admin-soft;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.a-grid-name {
-  margin-top: 10rpx;
-  font-size: 22rpx;
-  color: $text-secondary;
-}
+.a-hero { padding-bottom: 54rpx; background: linear-gradient(#e3f1ff,#d4e9ff); }
+.a-hero-data { background: rgba(239,248,255,.93); box-shadow: none; }
+.card.a-todo { position: relative; margin-top: -32rpx; }
+.a-todo-name { font-size: 23rpx; }
+.a-grid-item { width: 25%; }

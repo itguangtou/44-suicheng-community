@@ -4,7 +4,7 @@
   <!-- 1. 头部概要 -->
   <view class="card g-head">
     <view class="flex1">
-      <view class="g-title">商品与服务管理</view>
+      <view class="g-title">{{shopName || '商品与服务管理'}}</view>
       <view class="g-sub tabular">上架中 {{onCount}} 项 · 已下架 {{offCount}} 项</view>
     </view>
     <view class="btn-mini btn-merchant row g-add" bindtap="add">
@@ -39,10 +39,13 @@
     </view>
   </view>
 
+  <view wx:if="{{busy||failed}}" class="card g-feedback" bindtap="refresh">{{busy?'正在加载商品…':'加载失败，点击重试'}}</view>
   <empty-state
-    wx:if="{{list.length === 0}}"
+    wx:elif="{{list.length === 0}}"
     icon="shop"
-    text="暂无在售商品"
-    subText="点击右上角新增商品即可发布到社区市集"
+    text="暂无商品"
+    subText="点击右上角新增商品，审核通过后即可上架"
   />
 </view>
+
+<role-tabbar role="merchant" active="goods"/>

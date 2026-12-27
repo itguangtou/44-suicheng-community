@@ -1,0 +1,23 @@
+CREATE TABLE IF NOT EXISTS demo_batch (
+ id CHAR(12) PRIMARY KEY, label VARCHAR(50) NOT NULL, purpose VARCHAR(12) NOT NULL,
+ owner VARCHAR(48) NOT NULL, catalog_name CHAR(41) NOT NULL UNIQUE, version INT NOT NULL DEFAULT 1,
+ expires TIMESTAMP NOT NULL, created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS demo_account (
+ name VARCHAR(48) PRIMARY KEY, batch_id CHAR(12) NOT NULL, password_hash VARCHAR(90) NOT NULL,
+ enabled BOOLEAN NOT NULL DEFAULT TRUE, version INT NOT NULL DEFAULT 1, failures INT NOT NULL DEFAULT 0,
+ locked_until TIMESTAMP NULL, FOREIGN KEY(batch_id) REFERENCES demo_batch(id)
+);
+CREATE TABLE IF NOT EXISTS demo_identity (
+ account VARCHAR(48) NOT NULL, persona VARCHAR(20) NOT NULL,
+ PRIMARY KEY (account,persona), FOREIGN KEY(account) REFERENCES demo_account(name)
+);
+CREATE TABLE IF NOT EXISTS demo_session (
+ digest CHAR(64) PRIMARY KEY, account VARCHAR(48) NOT NULL, persona VARCHAR(20) NOT NULL,
+ batch_version INT NOT NULL, account_version INT NOT NULL, expires TIMESTAMP NOT NULL,
+ KEY idx_session_account(account), KEY idx_session_time(expires)
+);
+CREATE TABLE IF NOT EXISTS demo_audit (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, actor VARCHAR(48) NOT NULL, operation VARCHAR(32) NOT NULL,
+ target VARCHAR(60) NOT NULL, created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

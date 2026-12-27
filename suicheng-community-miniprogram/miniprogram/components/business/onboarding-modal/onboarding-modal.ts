@@ -17,6 +17,7 @@ Component({
   },
 
   data: {
+    nameText:'', addressText:'', mobile:'',
     nickname: '',
     avatarUrl: '',
     avatarTempPath: '',
@@ -62,6 +63,7 @@ Component({
       const info = userStore.isLoggedIn ? userStore.userInfo : null
       const nick = info?.name && !AUTO_NICKNAME_RE.test(info.name) ? info.name : ''
       this.setData({
+        nameText:info?.realName||'', addressText:info?.address||'', mobile:info?.phone||'',
         nickname: nick,
         avatarUrl: info?.avatarUrl || '',
         avatarTempPath: '',
@@ -97,6 +99,14 @@ Component({
       this.triggerEvent('close')
     },
 
+    async bindMobile(e:WechatMiniprogram.CustomEvent<{code?:string}>) {
+      if(!e.detail.code||this.data.submitting)return
+      this.setData({submitting:true})
+      try {
+        const profile=await authApi.bindWxPhone(e.detail.code)
+        this.setData({mobile:profile.phone||''})
+      } finally { this.setData({submitting:false}) }
+    },
     async submit() {
       if (this.data.submitting) return
       const { nickname, avatarTempPath, agreedTerms } = this.data
@@ -120,6 +130,8 @@ Component({
           ? await authApi.finishOnboarding(cleanName, avatarTempPath, agreedTerms)
           : await authApi.updateProfile({
               nickname: cleanName,
+              realName:this.data.nameText.trim()||undefined,
+              address:this.data.addressText.trim()||undefined,
               avatarUrl: avatarTempPath ? await authApi.uploadAvatar(avatarTempPath) : undefined,
               agreedTerms,
             })

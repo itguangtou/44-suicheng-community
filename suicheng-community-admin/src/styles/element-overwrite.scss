@@ -88,8 +88,9 @@ body {
   }
 
   .el-dialog__header {
+    position: relative;
     flex-shrink: 0;
-    padding: 16px 20px 14px;
+    padding: 16px 48px 14px 20px;
     margin-right: 0;
     border-bottom: 1px solid #eef0f3;
 
@@ -97,6 +98,17 @@ body {
       font-size: 15px;
       font-weight: 600;
       color: #111827;
+    }
+
+    .el-dialog__headerbtn {
+      top: 50%;
+      right: 14px;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
   }
 

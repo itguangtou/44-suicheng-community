@@ -32,6 +32,10 @@ Page({
   async submit() {
     const d = this.data.draft
     if (this.data.busy) return
+    if (!d.category?.trim() || ((d.bank || d.tail) && (!d.bank?.trim() || !/^[0-9]{4}$/.test(d.tail||'')))) {
+      wx.showToast({ title: '请填写主营业务，银行与尾号需同时填写或留空', icon: 'none' })
+      return
+    }
     if (!d.shop.trim() || !d.contact.trim() || !d.location.trim() || !/^1[3-9]\d{9}$/.test(d.phone) || !d.license || !d.agreed) {
       wx.showToast({ title: '请补全资料、上传执照并确认入驻须知', icon: 'none' })
       return

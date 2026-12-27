@@ -41,13 +41,40 @@
         <view wx:else class="muted">当天暂无可约时段，请更换日期。</view>
       </view>
     </view>
+    <view wx:if="{{!normal && (item.category==='助餐'||item.category==='助洁')}}" class="panel">
+      <picker range="{{terms}}" data-key="term" value="{{term}}" bindchange="option"><view class="field">服务周期<text>{{terms[term]}} ›</text></view></picker>
+      <view class="field divider" wx:if="{{term}}">每周同一天（关闭则每天）<switch checked="{{everyWeek}}" data-key="everyWeek" bindchange="toggle" disabled="{{busy}}" /></view>
+      <block wx:if="{{item.category==='助餐'}}">
+        <picker range="{{meals}}" data-key="meal" bindchange="option"><view class="field divider">餐食要求<text>{{meals[meal]}} ›</text></view></picker>
+        <view class="field divider">忌口<input class="value" maxlength="50" model:value="{{diet}}" placeholder="填写需避开的食物"/></view>
+      </block>
+      <block wx:elif="{{options.length}}">
+        <view class="muted">耗材与加选服务按次计价，补贴只抵扣基础服务费。</view>
+        <view class="field divider" wx:for="{{options}}" wx:key="name">
+          <text>{{item.name}} · ¥{{item.yuan}}</text>
+          <switch checked="{{item.selected}}" data-index="{{index}}" bindchange="extra" disabled="{{busy}}"/>
+        </view>
+      </block>
+      <view class="warning" wx:if="{{term}}">下方显示首次金额。提交前会按各月可用补贴核算整包费用。</view>
+    </view>
+    <view wx:if="{{item.category==='助医'}}" class="panel">
+      <view class="field">医院<input class="value" model:value="{{hospital}}" maxlength="40" placeholder="就诊医院"/></view>
+      <view class="field divider">科室<input class="value" model:value="{{department}}" maxlength="30" placeholder="预约科室"/></view>
+      <view class="warning">仅提供陪同和代办服务，不提供诊疗。</view>
+    </view>
+    <view wx:if="{{item.category==='助浴'}}" class="panel">
+      <picker range="{{genders}}" data-key="gender" value="{{gender}}" bindchange="option"><view class="field">助浴人员偏好<text>{{genders[gender]}} ›</text></view></picker>
+      <view class="field divider">要求双人上门<switch checked="{{pair}}" data-key="pair" bindchange="toggle" disabled="{{busy}}"/></view>
+      <view class="field divider">已向家属说明服务风险<switch checked="{{informed}}" data-key="informed" bindchange="toggle" disabled="{{busy}}"/></view>
+    </view>
     <view class="panel remarks">
       <view class="between"><text class="title">服务备注</text><text class="muted">{{note.length}}/200</text></view>
       <textarea value="{{note}}" disabled="{{busy}}" maxlength="200" cursor-spacing="100" placeholder="{{item.category === '助餐' ? '请填写忌口、过敏食物或送餐要求（选填）' : '填写上门注意事项或特殊需求（选填）'}}" bindinput="note" />
     </view>
     <view class="panel">
       <view class="field"><text>服务费用</text><text>{{item.price ? '¥' + price : '免费'}}</text></view>
-      <block wx:if="{{item.price}}">
+      <view class="field divider" wx:for="{{options}}" wx:key="name" wx:if="{{item.selected}}">{{item.name}}<text>+¥{{item.yuan}}</text></view>
+      <block wx:if="{{item.price || extraFee}}">
         <picker wx:if="{{normal}}" disabled="{{!coupons.length || busy}}" range="{{couponLabels}}" value="{{couponIndex}}" bindchange="couponChange">
           <view class="field divider">优惠券<text class="value">{{couponIndex?'−¥'+discount:coupons.length?'选择优惠券 ›':'暂无可用券'}}</text></view>
         </picker>
@@ -60,7 +87,7 @@
           <text wx:else class="muted">当日无可用额度</text>
         </view>
         <view class="field divider"><text class="title">预计应付</text><text class="cost">¥{{payable}}</text></view>
-        <view wx:if="{{expectedPayable}}" class="warning">微信支付暂未开通。提交后将生成待付款订单，付款前不派单，30 分钟未支付自动关闭。</view>
+        <view wx:if="{{expectedPayable}}" class="warning">提交后在预约详情查看付款方式，付款前不派单，30 分钟未支付自动关闭。</view>
       </block>
     </view>
     <view class="footer">

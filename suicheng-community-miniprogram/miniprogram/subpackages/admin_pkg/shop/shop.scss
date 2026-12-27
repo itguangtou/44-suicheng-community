@@ -1,1 +1,5 @@
-@import '../../../assets/styles/personal.scss';
+@import '../personal.scss';
+@import '../tabs.scss';
+
+.personal { padding-bottom: calc(136rpx + env(safe-area-inset-bottom)); }
+.personal .card.hint { margin: 20rpx 24rpx; color: #846135; background: #fff7e6; }

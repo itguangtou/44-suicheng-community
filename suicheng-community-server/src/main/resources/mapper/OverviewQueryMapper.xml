@@ -14,7 +14,9 @@
     </select>
 
     <select id="arbitrations" resultType="Long">
-        select count(*) from tb_shop_order o join tb_trade t on t.id=o.trade_id where t.community_id=#{community} and o.state='arbitrating'
+        select (select count(*) from tb_shop_order o join tb_trade t on t.id=o.trade_id
+                where t.community_id=#{community} and o.state='arbitrating')
+             + (select count(*) from tb_visit where community_id=#{community} and status='arbitrating')
     </select>
 
     <select id="shopRanks" resultType="com.itguangtou.mapper.OverviewQueryMapper$ShopRanksRow">
@@ -25,7 +27,7 @@
     </select>
 
     <select id="settlementSummary" resultType="com.itguangtou.mapper.OverviewQueryMapper$SettlementSummaryRow">
-        select count(*) as quantity, coalesce(sum(s.amount),0) as total
+        select count(*) as quantity, coalesce(sum(s.amount-s.commission),0) as total
         from tb_settlement s join tb_shop_application a on s.shop_id=a.id
         where a.community_id=#{community} and s.state='pending'
     </select>

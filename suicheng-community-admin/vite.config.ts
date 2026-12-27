@@ -41,7 +41,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: process.env.VITE_DEMO === 'true' ? 'http://127.0.0.1:18136' : 'http://localhost:8080',
         changeOrigin: true,
       },
     },

@@ -1,45 +1,25 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { houseApi, type HouseImportReport, type HouseKpiVo, type HouseVo } from '@/api/modules/house'
-import KpiStrip, { type KpiItem } from '@/components/business/KpiStrip.vue'
+import { houseApi, type HouseImportReport, type HouseVo } from '@/api/modules/house'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
 import { fenToYuan } from '@/store/modules/adminData'
 
+const route = useRoute()
 const loading = ref(false)
 const list = ref<HouseVo[]>([])
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(8)
-const kpiData = ref<HouseKpiVo>({
-  totalCount: 0,
-  approvedCount: 0,
-  unverifiedCount: 0,
-  totalArrearsFen: 0,
-})
 
 const query = reactive({
-  keyword: '',
-  building: '',
-  authStatus: '',
-  onlyArrears: false,
+  keyword: typeof route.query.keyword === 'string' ? route.query.keyword : '',
+  building: typeof route.query.building === 'string' ? route.query.building : '',
+  authStatus: typeof route.query.authStatus === 'string' ? route.query.authStatus : '',
+  onlyArrears: route.query.onlyArrears === '1',
 })
-
-const kpis = computed<KpiItem[]>(() => [
-  { label: '在册房屋总数', value: `${kpiData.value.totalCount} 户`, sub: '含住宅及底层商铺', icon: 'home', tone: 'default' },
-  { label: '已通过认证', value: `${kpiData.value.approvedCount} 户`, sub: '可正常线上缴费与报修', icon: 'check', tone: 'primary' },
-  { label: '待审核 / 未认证', value: `${kpiData.value.unverifiedCount} 户`, sub: '需管家协助核验产权', icon: 'verify', tone: 'warning' },
-  { label: '当前欠费总额', value: `¥${fenToYuan(kpiData.value.totalArrearsFen)}`, sub: '实时同步房屋台账余额', icon: 'receipt', tone: 'danger' },
-])
-
-async function loadKpi() {
-  try {
-    kpiData.value = await houseApi.getKpi(1)
-  } catch {
-    // http 拦截器已提示
-  }
-}
 
 async function loadList() {
   loading.value = true
@@ -81,7 +61,6 @@ watch([page, pageSize], () => {
 })
 
 onMounted(() => {
-  loadKpi()
   loadList()
 })
 
@@ -132,7 +111,6 @@ async function submitImport() {
     const report = await houseApi.importExcel(selectedFile.value, 1)
     importReport.value = report
     ElMessage.success(`导入完成：成功 ${report.successCount} 条，跳过 ${report.skipCount} 条，失败 ${report.failCount} 条`)
-    loadKpi()
     loadList()
   } finally {
     importing.value = false
@@ -217,7 +195,6 @@ async function submitHouse() {
       ElMessage.success('已新增房屋档案')
     }
     formVisible.value = false
-    loadKpi()
     loadList()
   } finally {
     submitting.value = false
@@ -227,8 +204,6 @@ async function submitHouse() {
 
 <template>
   <div class="flex h-full flex-col gap-4 overflow-hidden">
-    <KpiStrip :items="kpis" :cols="4" />
-
     <PageSearchCard title="房屋与业主检索" @search="handleSearch" @reset="resetSearch">
       <el-form :inline="true" :model="query" class="flex flex-wrap items-center">
         <el-form-item label="关键词">

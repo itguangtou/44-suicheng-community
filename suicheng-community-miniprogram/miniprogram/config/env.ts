@@ -8,7 +8,7 @@ interface EnvConfig {
 const ENV_MAP: Record<EnvType, EnvConfig> = {
   DEV: {
     env: 'DEV',
-    baseUrl: 'http://localhost:8080/api',
+    baseUrl: 'http://127.0.0.1:8080/api',
   },
   TEST: {
     env: 'TEST',
@@ -23,3 +23,6 @@ const ENV_MAP: Record<EnvType, EnvConfig> = {
 const CURRENT_ENV: EnvType = 'DEV'
 
 export const envConfig: EnvConfig = ENV_MAP[CURRENT_ENV]
+
+// 发布前配置独立演示服务的 HTTPS 域名。未配置时禁止向正式服务提交体验凭据。
+export const demoBaseUrl = envConfig.env === 'DEV' ? 'http://127.0.0.1:18136/api' : ''

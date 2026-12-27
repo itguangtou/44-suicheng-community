@@ -1,50 +1,13 @@
-@import '../../../assets/styles/variables.scss';
+@import '../surface.scss';
 
 .a-page {
   min-height: 100vh;
 }
 
-.a-tabs {
-  display: flex;
-  background: #ffffff;
-  border-bottom: 1rpx solid $border;
-}
-
-.a-tab {
-  flex: 1;
-  text-align: center;
-  padding: 22rpx 0;
-  font-size: 25rpx;
-  color: $text-secondary;
-  position: relative;
-
-  &.on {
-    color: $admin;
-    font-weight: 600;
-
-    &::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 44rpx;
-      height: 5rpx;
-      border-radius: 3rpx;
-      background: $admin;
-    }
-  }
-}
-
-.a-tab-num {
-  margin-left: 6rpx;
-  font-size: 21rpx;
-  color: $danger;
-  font-weight: 600;
-}
+@import '../tabs.scss';
 
 .a-list {
-  padding-top: 20rpx;
+  padding-top: 1rpx;
 }
 
 .a-rp-head {
@@ -126,6 +89,7 @@
 }
 
 .a-rp-ops {
+  flex-wrap: wrap;
   margin-top: 16rpx;
   padding-top: 14rpx;
   border-top: 1rpx solid $divider;

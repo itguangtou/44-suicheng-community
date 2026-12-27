@@ -1,20 +1,16 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { http } from '@/utils/http'
+import { ElMessage } from 'element-plus'
+import WechatBinding from './WechatBinding.vue'
+import { useUserStore } from '@/store/modules/user'
 import type { SysUserVo } from '@/api/modules/auth'
-import { sysApi, type MpRoleType, type MpUserVo, type SysRoleVo } from '@/api/modules/sys'
-import NoticeBanner from '@/components/business/NoticeBanner.vue'
+import { sysApi, type MpRoleType, type MpUserVo } from '@/api/modules/sys'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
 import type { RoleType } from '@/enums/roleEnum'
 
-async function grantMarketing(userId: string | number, role: string) {
-  const title = role === 'manager' ? '物业经理' : role === 'operator' ? '运营专员' : '客服专员'
-  if (!await ElMessageBox.confirm('确定将该账号的营销权限设为' + title + '？').catch(() => false)) return
-  await http.put('/marketing/staff', { userId, role })
-  ElMessage.success('营销权限已更新')
-}
+const account = useUserStore()
+const binding = ref<InstanceType<typeof WechatBinding>>()
 
 const activeTab = ref<'staff' | 'resident'>('staff')
 
@@ -24,23 +20,11 @@ const staffList = ref<SysUserVo[]>([])
 const staffTotal = ref(0)
 const staffPage = ref(1)
 const staffPageSize = ref(8)
-const roleList = ref<SysRoleVo[]>([])
 
 const staffQuery = reactive({
   keyword: '',
   roleCode: '' as RoleType | '',
 })
-
-const PERM_COLS = [
-  { key: 'bill', label: '账单核销' },
-  { key: 'dun', label: '欠费催缴' },
-  { key: 'repair', label: '工单调度' },
-  { key: 'verify', label: '房屋审核' },
-  { key: 'mall', label: '商城治理' },
-  { key: 'settle', label: '分账打款' },
-  { key: 'elder', label: '养老调度' },
-  { key: 'sys', label: '账号权限' },
-]
 
 const ROLE_LABELS: Record<RoleType, string> = {
   manager: '物业经理',
@@ -51,7 +35,6 @@ const ROLE_LABELS: Record<RoleType, string> = {
 }
 
 const addVisible = ref(false)
-const matrixVisible = ref(false)
 const form = reactive({
   username: '',
   realName: '',
@@ -75,30 +58,6 @@ async function loadStaffList() {
   } finally {
     staffLoading.value = false
   }
-}
-
-async function loadRoles() {
-  roleList.value = await sysApi.listRoles(1)
-}
-
-function openMatrix() {
-  loadRoles()
-  matrixVisible.value = true
-}
-
-async function toggleRolePerm(raw: unknown, key: string, checked: boolean) {
-  const roleRow = raw as SysRoleVo
-  const nextKeys = PERM_COLS.map((c) => c.key).filter((k) =>
-    k === key ? checked : Boolean(roleRow.perms[k]),
-  )
-  await sysApi.updateRolePerm({
-    communityId: 1,
-    roleCode: roleRow.roleCode,
-    permKeys: nextKeys.join(','),
-  })
-  roleRow.perms[key] = checked
-  roleRow.permKeys = nextKeys.join(',')
-  ElMessage.success(`已更新「${roleRow.roleLabel}」权限`)
 }
 
 async function submitAddStaff() {
@@ -165,7 +124,7 @@ const MP_ROLE_OPTIONS: Array<{ value: MpRoleType; label: string; tag: 'info' | '
   { value: 'guest', label: '未认证用户', tag: 'info' },
   { value: 'owner', label: '认证业主', tag: 'success' },
   { value: 'merchant', label: '入驻商家', tag: 'warning' },
-  { value: 'property', label: '物业人员', tag: 'primary' },
+  { value: 'property', label: '原物业标记（不授权）', tag: 'primary' },
 ]
 
 function mpRoleMeta(role: MpRoleType) {
@@ -205,13 +164,6 @@ function resetMpSearch() {
   handleMpSearch()
 }
 
-async function changeMpRole(raw: unknown, role: MpRoleType) {
-  const row = raw as MpUserVo
-  await sysApi.updateMpUserRole(row.id, role)
-  ElMessage.success(`已将用户「${row.realName || row.nickname}」角色调整为 ${mpRoleMeta(role).label}`)
-  loadMpList()
-}
-
 async function toggleMpStatus(raw: unknown) {
   const row = raw as MpUserVo
   const nextStatus = row.status === 'enabled' ? 'disabled' : 'enabled'
@@ -241,18 +193,12 @@ function formatDateTime(val?: string) {
 
 <template>
   <div class="flex h-full flex-col gap-3 overflow-hidden">
-    <NoticeBanner
-      type="warning"
-      title="分权与合规原则"
-      text="PC后台实行员工账号与五岗位权限矩阵分离；小程序居民注册后统一走认证审核或在此处由物业经理直接变更其小程序角色（owner/merchant/property）。"
-    />
-
     <div class="flex shrink-0 items-center justify-between rounded-lg border border-[#e5e7eb] bg-white px-4 py-2">
       <el-radio-group v-model="activeTab" size="small">
-        <el-radio-button value="staff">PC 物业员工账号</el-radio-button>
-        <el-radio-button value="resident">小程序居民与角色授权</el-radio-button>
+        <el-radio-button value="staff">员工管理</el-radio-button>
+        <el-radio-button value="resident">居民用户</el-radio-button>
       </el-radio-group>
-      <span class="text-xs text-[#6b7280]">当前小区：荷香东苑（communityId = 1）</span>
+      <span class="text-xs text-[#6b7280]">微信绑定后同步员工岗位权限</span>
     </div>
 
     <template v-if="activeTab === 'staff'">
@@ -276,7 +222,6 @@ function formatDateTime(val?: string) {
         :total="staffTotal"
       >
         <template #actions>
-          <el-button @click="openMatrix">角色权限矩阵</el-button>
           <el-button type="primary" @click="addVisible = true">新增员工账号</el-button>
         </template>
 
@@ -287,6 +232,12 @@ function formatDateTime(val?: string) {
             <template #default="{ row }"><span class="tabular">{{ row.phone || '—' }}</span></template>
           </el-table-column>
           <el-table-column prop="roleLabel" label="岗位角色" width="110" align="center" />
+          <el-table-column label="绑定微信" min-width="160" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span v-if="row.bindingId">{{ row.wechatLabel }}</span>
+              <span v-else class="text-slate-400">未绑定</span>
+            </template>
+          </el-table-column>
           <el-table-column label="最近登录时间" min-width="150">
             <template #default="{ row }"><span class="tabular">{{ formatDateTime(row.lastLoginAt) }}</span></template>
           </el-table-column>
@@ -295,8 +246,12 @@ function formatDateTime(val?: string) {
               <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '启用中' : '已停用' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="120" fixed="right" align="center">
+          <el-table-column label="操作" width="166" fixed="right" align="center">
             <template #default="{ row }">
+              <template v-if="account.role === 'manager'">
+                <el-button v-if="row.bindingId" link type="danger" @click="binding?.unbind(row)">解绑微信</el-button>
+                <el-button v-else link type="primary" :disabled="!row.enabled" @click="binding?.open(row)">绑定微信</el-button>
+              </template>
               <el-button
                 link
                 :type="row.enabled ? 'warning' : 'primary'"
@@ -333,7 +288,7 @@ function formatDateTime(val?: string) {
       <PageTableCard
         v-model:page="mpPage"
         v-model:page-size="mpPageSize"
-        title="小程序居民与角色授权列表"
+        title="居民用户列表"
         :total="mpTotal"
       >
         <template #actions>
@@ -360,7 +315,7 @@ function formatDateTime(val?: string) {
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="当前角色" width="102" align="center">
+          <el-table-column label="居民标记" width="160" align="center">
             <template #default="{ row }">
               <el-tag :type="mpRoleMeta(row.role).tag" size="small">{{ mpRoleMeta(row.role).label }}</el-tag>
             </template>
@@ -372,27 +327,9 @@ function formatDateTime(val?: string) {
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="角色授权与操作" width="300" fixed="right" align="center">
+          <el-table-column label="操作" width="100" fixed="right" align="center">
             <template #default="{ row }">
               <div class="flex items-center justify-center gap-2">
-                <el-select
-                  :model-value="row.role"
-                  size="small"
-                  style="width: 112px"
-                  @change="(val: MpRoleType) => changeMpRole(row, val)"
-                >
-                  <el-option v-for="opt in MP_ROLE_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
-                </el-select>
-                <el-dropdown v-if="row.role === 'property'" @command="(role: string) => grantMarketing(row.id, role)">
-                  <el-button size="small">营销岗位</el-button>
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item command="manager">物业经理</el-dropdown-item>
-                      <el-dropdown-item command="operator">运营专员</el-dropdown-item>
-                      <el-dropdown-item command="service">客服专员</el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
                 <el-button
                   link
                   :type="row.status === 'enabled' ? 'warning' : 'primary'"
@@ -407,25 +344,7 @@ function formatDateTime(val?: string) {
       </PageTableCard>
     </template>
 
-    <el-dialog v-model="matrixVisible" title="角色权限矩阵设置" width="760px">
-      <div class="space-y-4">
-        <el-table :data="roleList" border size="small">
-          <el-table-column prop="roleLabel" label="岗位角色" width="110" />
-          <el-table-column v-for="col in PERM_COLS" :key="col.key" :label="col.label" align="center">
-            <template #default="{ row }">
-              <el-checkbox
-                :model-value="Boolean(row.perms[col.key])"
-                :disabled="row.roleCode === 'manager'"
-                @change="(val: unknown) => toggleRolePerm(row, col.key, Boolean(val))"
-              />
-            </template>
-          </el-table-column>
-        </el-table>
-        <div class="rounded-md border border-[#eef0f3] bg-[#fafafb] px-4 py-3 text-[13px] text-[#4b5563]">
-          提示：物业经理默认保留全部系统权限且不可降权；权限调整后即刻作用于后端拦截器校验。
-        </div>
-      </div>
-    </el-dialog>
+    <WechatBinding ref="binding" @changed="loadStaffList" />
 
     <el-dialog v-model="addVisible" title="新增工作人员账号" width="420px">
       <el-form :model="form" label-width="88px">

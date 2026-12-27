@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
  */
 @Data
 public class SysUserVo {
+    private String bindingId;
+    private String wechatLabel;
 
     /**
      * 员工ID

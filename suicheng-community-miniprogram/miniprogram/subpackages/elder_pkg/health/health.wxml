@@ -11,8 +11,37 @@
     <view class="heading">家属授权</view>
     <view class="hint">养老代订代付仅可授权给同一房屋已认证的配偶、子女或监护家属。物业缴费无需此授权。</view>
     <view class="line"><input type="number" model:value="{{delegate}}" maxlength="19" placeholder="家属账号 ID"/><picker range="{{labels}}" bindchange="scope"><text class="link">{{labels[scope]}} ▾</text></picker></view>
+    <view wx:if="{{scope===1}}" class="line">单笔代付上限（元）<input type="digit" model:value="{{ceiling}}" maxlength="11" placeholder="含整包实付金额"/></view>
     <view class="actions"><text class="link" bindtap="consent" data-enabled="{{true}}">添加授权</text></view>
     <view wx:for="{{grants}}" wx:key="index" class="line between">{{item.delegate}} · {{item.label}}<text class="danger" bindtap="consent" data-scope="{{item.scope}}" data-delegate="{{item.delegate}}" data-enabled="{{false}}">撤销</text></view>
+  </view>
+  <view wx:if="{{profile.userId && profile.collect}}" class="card">
+    <view class="heading">监测与用药计划</view>
+    <view class="hint">进入本页时按设备时间提示。仅供个人记录，不会推送微信消息。</view>
+    <view class="line between" wx:for="{{plans}}" wx:key="metric">
+      <text class="{{item.due?'danger':''}}">{{item.metric}} · {{weeks[item.weekday]}} {{item.atTime}} {{item.due?'今日已到提醒时间':''}}</text>
+      <text class="link" data-remove="{{item.metric}}" bindtap="savePlan">删除</text>
+    </view>
+    <view class="line between">
+      <picker data-key="planType" range="{{planTypes}}" value="{{planType}}" bindchange="choosePlan">{{planTypes[planType]}} ▾</picker>
+      <picker data-key="weekday" range="{{weeks}}" value="{{weekday}}" bindchange="choosePlan">{{weeks[weekday]}} ▾</picker>
+      <picker data-key="atTime" mode="time" value="{{atTime}}" bindchange="choosePlan">{{atTime}} ▾</picker>
+      <text class="link" bindtap="savePlan">保存计划</text>
+    </view>
+  </view>
+  <view wx:if="{{baths.length && profile.collect && profile.userId}}" class="card">
+    <view class="heading">助浴血压记录</view>
+    <picker value="{{bathIndex}}" range="{{baths}}" range-key="label" bindchange="selectBath">
+      <view class="line link">{{baths[bathIndex].label}} ▾</view>
+    </picker>
+    <view class="line between">收缩压（mmHg）<input type="number" maxlength="3" model:value="{{systolic}}" placeholder="实际读数"/></view>
+    <view class="line between">舒张压（mmHg）<input type="number" maxlength="3" model:value="{{diastolic}}" placeholder="实际读数"/></view>
+    <view class="link" bindtap="recordBath">确认记录</view>
+  </view>
+  <view wx:if="{{brief.length}}" class="card">
+    <view class="heading">近 {{days}} 天健康简报</view>
+    <view class="hint" wx:for="{{brief}}" wx:key="*this">{{item}}</view>
+    <view class="hint">仅按本期测量记录汇总，不作诊断。</view>
   </view>
   <view wx:if="{{profile}}" class="card">
     <view class="between"><text class="heading">{{profile.name}}的测量记录</text><text bindtap="period" class="link">近 {{days}} 天 ⇄</text></view>
@@ -22,7 +51,7 @@
     </view>
     <view wx:if="{{trend.length}}" class="hint">该指标最近 {{trend.length}} 次 · 从左到右按时间排列</view>
     <view class="bars"><view wx:for="{{trend}}" wx:key="index">{{item.value}}<view style="height:{{item.height}}rpx"/></view></view>
-    <view wx:for="{{rows}}" wx:key="index" class="line between"><text class="hint">{{item.time}}</text><text class="{{item.flagged?'danger':''}}">{{item.metric}} {{item.value}} {{item.flagged?'提醒':''}}</text></view>
+    <view wx:for="{{rows}}" wx:key="index" class="line between"><text class="hint">{{item.time}}</text><text class="{{item.flagged?'danger':''}}">{{item.phase || ''}} {{item.metric}} {{item.value}} {{item.flagged?'提醒':''}}</text></view>
     <view class="link" wx:if="{{rows.length && profile.userId}}" bindtap="copy">复制本期记录</view>
   </view>
   <view class="card empty" wx:if="{{status}}" bindtap="load">{{status}}</view>

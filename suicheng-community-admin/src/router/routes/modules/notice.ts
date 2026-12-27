@@ -13,6 +13,12 @@ const noticeRoutes: RouteRecordRaw[] = [
         component: () => import('@/views/notice/list.vue'),
         meta: { title: '公告管理', group: '内容运营', icon: 'megaphone', order: 1 },
       },
+      {
+        path: 'categories',
+        name: 'NoticeCategories',
+        component: () => import('@/views/notice/categories.vue'),
+        meta: { title: '公告分类', group: '内容运营', icon: 'list', order: 2 },
+      },
     ],
   },
 ]

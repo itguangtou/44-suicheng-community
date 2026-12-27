@@ -1,0 +1,22 @@
+<view class="demo">
+  <view class="caption">绥城智慧社区 · 模拟支付</view>
+  <view class="title">{{session ? '切换演示身份' : '体验演示'}}</view>
+  <view class="note">体验报修、商城、缴费和养老服务。操作只保存在本批演示数据中，同批次人员可见。请勿提交真实个人资料、证件或健康信息。不会实际扣款或拨号。</view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{!session}}" class="panel">
+    <input class="demo-name" placeholder="体验账号" value="{{name}}" bindinput="nameInput" maxlength="48" />
+    <input class="demo-password" placeholder="临时口令" password value="{{password}}" bindinput="passwordInput" maxlength="64" />
+    <view class="demo-consent" bindtap="consent"><radio checked="{{agreed}}" color="#087960"/>我已阅读并同意以上使用说明</view>
+    <button class="primary demo-login" loading="{{busy}}" disabled="{{busy}}" bindtap="login">进入演示</button>
+    <view class="hint">请向负责人领取限时账号和口令。每次登录最多体验 8 小时，账号到期即失效。可在「我的」切换身份或退出。</view>
+  </view>
+  <view wx:else class="panel">
+    <view>{{session.label}} · {{session.batch}}</view>
+    <view class="hint">{{session.account}} · 会话至 {{until}}</view>
+    <view class="grid">
+      <view wx:for="{{session.choices}}" wx:key="key" class="persona {{item.key===session.role?'active':''}}" data-role="{{item.key}}" bindtap="choose">{{item.label}}</view>
+    </view>
+    <button class="primary demo-exit" disabled="{{busy}}" bindtap="leave">退出体验</button>
+    <button wx:if="{{session.purpose==='review'}}" class="reset" disabled="{{busy}}" bindtap="reset">恢复初始演示数据</button>
+  </view>
+</view>

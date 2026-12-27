@@ -16,6 +16,11 @@ import static com.itguangtou.constant.SecurityConstants.*;
 @RequiredArgsConstructor
 public class PersonalController {
     private final PersonalService service;
+    @RequireLogin(userType = USER_TYPE_MP)
+    @GetMapping("/inbox")
+    public Result<?> inbox() {
+        return Result.ok(service.inbox(currentCommunityId(),requireMpUserId()));
+    }
 
     @RequireLogin(userType = USER_TYPE_MP)
     @GetMapping("/address")
@@ -40,7 +45,7 @@ public class PersonalController {
     @RequireLogin(userType = USER_TYPE_MP)
     @GetMapping("/merchant/application")
     public Result<Application> mine() {
-        return Result.ok(service.applications(currentCommunityId(), requireMpUserId()).stream().findFirst().orElse(null));
+        return Result.ok(service.mine(currentCommunityId(), requireMpUserId()));
     }
 
     @RequireLogin(userType = USER_TYPE_MP)

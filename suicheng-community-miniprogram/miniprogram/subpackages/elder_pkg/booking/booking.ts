@@ -16,6 +16,11 @@ function totals(price: number, profile: Recipient, benefit: boolean) {
 
 Page({
   data: {
+    term: 0, terms: ['单次','周包 · 7 天','月包 · 30 天'], everyWeek: false,
+    diet:'', meal:0, meals:['普通餐','低盐餐','低糖餐'],
+    options:[] as Array<{name:string;price:number;yuan:string;selected:boolean}>, extraFee:0,
+    gender:0, genders:['不限','女','男'],
+    hospital:'', department:'', pair:false, informed:false,
     normal: false, contact: '', phone: '', coupons: [] as MyCouponItem[], couponLabels: ['不使用优惠券'], couponIndex: 0,
     loading: true, failed: false, busy: false, reason: '' as BookingOptions['reason'],
     item: null as Item | null, profile: null as Recipient | null, profiles: [] as Recipient[],
@@ -54,6 +59,7 @@ Page({
       }
       const card = elderCards.find(c => c.category === item.category && c.name === item.name)
       this.setData({
+        options:(item.extras||[]).map(e=>({...e,yuan:money(e.price),selected:false})),extraFee:0,
         normal, coupons, couponLabels, couponIndex: 0, item, hours, reason, profiles: recipients, profileIndex: index, profile: selected,
         labels: recipients.map(p => normal ? p.room : p.name + (p.self ? '（本人）' : '（代约）')),
         cover: resolveMediaUrl(item.coverUrl) || serviceCover(item.category), description: item.detail || item.description || card?.desc || item.category,
@@ -84,7 +90,8 @@ Page({
     const profile = profiles[index]
     if (!item || busy || !profile || index === profileIndex) return
     if (this.data.normal) this.setData({profileIndex:index, profile})
-    else this.setData({ profileIndex: index, profile, note: '', benefit: true, ...totals(item.price, profile, true) })
+    else this.setData({ profileIndex: index, profile, diet:'', informed:false, pair:false, gender:0, meal:0, term:0, everyWeek:false,
+      options:this.data.options.map(e=>({...e,selected:false})),extraFee:0, hospital:'', department:'', note: '', benefit: true, ...totals(item.price, profile, true) })
   },
   dateChange(e: WechatMiniprogram.PickerChange) {
     if (this.data.busy || this.data.date === e.detail.value) return
@@ -99,7 +106,22 @@ Page({
     const { item, profile, busy } = this.data
     if (!item || !profile || busy) return
     const benefit = e.detail.value
-    this.setData({ benefit, ...totals(item.price, profile, benefit) })
+    this.setData({ benefit, ...totals(item.price+this.data.extraFee, profile, benefit) })
+  },
+  toggle(e: WechatMiniprogram.SwitchChange) {
+    const key = e.currentTarget.dataset.key
+    if (!this.data.busy && ['everyWeek','informed','pair'].includes(key)) this.setData({[key]:e.detail.value})
+  },
+  extra(e: WechatMiniprogram.SwitchChange) {
+    const { item, profile, benefit, busy } = this.data
+    if (!item || !profile || busy) return
+    const options=this.data.options.map((o,i)=>i===Number(e.currentTarget.dataset.index)?{...o,selected:e.detail.value}:o)
+    const extraFee=options.reduce((sum,o)=>sum+(o.selected?o.price:0),0)
+    this.setData({options,extraFee,...totals(item.price+extraFee,profile,benefit)})
+  },
+  option(e: WechatMiniprogram.PickerChange) {
+    const key = e.currentTarget.dataset.key
+    if (!this.data.busy && ['term','meal','gender'].includes(key)) this.setData({[key]:Number(e.detail.value)})
   },
   async submit() {
     const { item, profile, hours, hour, date, benefit, note, busy, loading, failed, expectedPayable, payable } = this.data
@@ -113,13 +135,41 @@ Page({
     }
     this.setData({ busy: true })
     try {
-      const payment = expectedPayable ? '应付 ¥' + payable + '，未支付订单 30 分钟后关闭。' : '无需支付'
-      const content = [item.name + ' · ' + (normal ? contact : profile.name), profile.room, date + ' ' + hour, payment].join('\n')
-      if (!(await wx.showModal({ title: '确认预约', content, confirmText: '提交预约' })).confirm) return
-      await care.write('visits', {
+      const d=this.data
+      let extra=''
+      if (item.category==='助餐') extra=d.meals[d.meal]+(d.diet.trim()?' · 忌口 '+d.diet.trim():'')
+      const extras=d.options.filter(o=>o.selected).map(({name,price})=>({name,price}))
+      if (item.category==='助浴') {
+        if (!d.informed) return void wx.showToast({title:'请确认家属已知情',icon:'none'})
+        extra='家属已知情 · '+(d.pair?'双人上门':'单人上门')+' · 人员偏好 '+d.genders[d.gender]
+      }
+      if (item.category==='助医') {
+        if (!d.hospital.trim() || !d.department.trim()) return void wx.showToast({title:'请填写医院和科室',icon:'none'})
+        extra=d.hospital.trim()+' · '+d.department.trim()
+      }
+      const remark=[extra,note.trim()].filter(Boolean).join('；')
+      if (remark.length>200) return void wx.showToast({title:'请缩短备注',icon:'none'})
+      const booking={
         itemId: item.id, ...(normal ? {houseId:profile.id,contact,phone,voucherId:coupons[couponIndex-1]?.id} : {profileId:profile.id}), slot: date + 'T' + hour + ':00',
-        benefit: !normal && !!item.price && benefit, remark: note.trim(), expectedPayable,
-      }, 'POST')
+        benefit: !normal && !!item.price && benefit, remark, expectedPayable, extras,
+        ...(item.category==='助浴'?{bath:{informed:d.informed,pair:d.pair,gender:d.genders[d.gender]}}:{}),
+      }
+      const info=[item.name + ' · ' + (normal ? contact : profile.name), profile.room, date + ' ' + hour]
+      if(extras.length) info.push('每次加选 '+extras.map(o=>o.name+' ¥'+money(o.price)).join('、'))
+      if(item.category==='助浴') info.push(extra)
+      if (!normal && d.term && ['助餐','助洁'].includes(item.category)) {
+        const pack={booking, days:d.term===1?7:30, interval:d.everyWeek?7:1}
+        const quote=await care.quote(pack)
+        info.push((d.everyWeek?'每周':'每天')+'同一时段，共 '+quote.count+' 次',
+          '原价 ¥'+money(quote.gross)+'，补贴 ¥'+money(quote.subsidy)+'，应付 ¥'+money(quote.net),
+          '按次核销，未付款工单 30 分钟后关闭。')
+        if (!(await wx.showModal({title:'确认服务包',content:info.join('\n'),confirmText:'确认预约'})).confirm) return
+        await care.write('packs',{...pack,total:quote.net},'POST')
+      } else {
+        info.push(expectedPayable ? '应付 ¥' + payable + '，未支付订单 30 分钟后关闭。' : '无需支付')
+        if (!(await wx.showModal({ title: '确认预约', content:info.join('\n'), confirmText: '提交预约' })).confirm) return
+        await care.write('visits',booking,'POST')
+      }
       redirectTo('/subpackages/mall_pkg/orders/orders?module=' + (normal ? 'normal' : 'elder'))
     } catch {
       await this.loadBooking()

@@ -27,21 +27,26 @@
       <view class="hint" wx:if="{{detail}}">服务费 ¥{{item.price/100}}　{{item.profileId?'养老补贴':'优惠券'}} −¥{{(item.benefit+item.discount)/100}}</view>
       <view class="summary between"><text>{{detail?'订单金额':'查看详情 ›'}}</text><text class="amount">¥{{item.net}}</text></view>
     </view>
+    <view wx:if="{{item.packId}}" class="hint">服务包 · 第 {{item.positionNo}} / {{item.total}} 次 · 剩余 {{item.remaining}} 次</view>
     <block wx:if="{{detail}}">
-    <view class="hint" wx:if="{{item.state==='unpaid'}}">微信支付暂未开通，30 分钟未付款自动关闭。</view>
+    <button wx:if="{{simulation && item.canCancel && item.state==='unpaid' && item.packDue}}" data-pack="1" type="primary" disabled="{{busy}}" bindtap="simulate">整包待付 · 模拟支付 ¥{{item.packText}}</button>
+    <view class="hint" wx:if="{{item.state==='unpaid'}}">30 分钟未付款自动关闭，未接入真实支付。</view>
+    <button wx:if="{{simulation && item.canCancel && item.state==='unpaid'}}" type="primary" disabled="{{busy}}" bindtap="simulate">模拟付款 ¥{{item.net}}</button>
+    <view class="hint" wx:if="{{item.state==='refunding'}}">服务商将在 24 小时内处理，超时将转物业仲裁。</view>
     <view class="hint" wx:if="{{item.reviewDue}}">已转物业复核，等待处理。</view>
     <view wx:if="{{item.risky && item.state === 'delivered'}}" class="danger">本人{{item.selfOk ? '已确认' : '待确认'}} · 紧急联系人{{item.contactOk ? '已确认' : '待确认'}}</view>
-    <view wx:if="{{!item.profileId && item.state === 'delivered'}}" class="hint">服务完成满 24 小时自动确认。</view>
+    <view wx:if="{{!item.profileId && item.state === 'delivered'}}" class="hint">服务完成满 24 小时自动确认，售后期间暂停计时。</view>
     <view class="hint event" wx:for="{{item.events}}" wx:for-item="event" wx:key="index">
       {{event.time}}　{{event.note}}
       <image wx:if="{{event.photo}}" src="{{event.photo}}" mode="aspectFill" style="width:110rpx;height:110rpx" bindtap="preview" data-url="{{event.photo}}" />
     </view>
     </block>
     <view class="actions">
+      <text class="link secondary" wx:if="{{detail && item.canRefund}}" data-id="{{item.id}}" data-action="refund" bindtap="action">申请退款</text>
       <text class="link secondary" wx:if="{{item.canCancel}}" data-id="{{item.id}}" data-action="cancel" bindtap="action">取消预约</text>
       <text class="link" wx:if="{{item.state === 'delivered'}}" data-id="{{item.id}}" data-action="confirm" bindtap="action">确认完成</text>
       <text class="link" wx:if="{{item.state === 'completed' && !item.stars}}" data-id="{{item.id}}" data-action="rate" bindtap="action">评价</text>
-      <text class="link secondary" wx:if="{{detail}}" data-id="{{item.id}}" data-action="complain" bindtap="action">投诉</text>
+      <text class="link secondary" wx:if="{{detail && !item.complaint}}" data-id="{{item.id}}" data-action="complain" bindtap="action">投诉</text>
     </view>
   </view>
 </view>

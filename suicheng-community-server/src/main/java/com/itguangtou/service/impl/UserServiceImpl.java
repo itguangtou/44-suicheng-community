@@ -18,6 +18,7 @@ import com.itguangtou.pojo.entity.User;
 import com.itguangtou.pojo.vo.UserVo;
 import com.itguangtou.service.UserService;
 import lombok.extern.slf4j.Slf4j;
+import com.itguangtou.utils.UserContext;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -125,7 +126,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             }
             user.setIdCard(idCard.toUpperCase());
         }
-        if (dto.getCommunityId() != null) {
+        if (com.itguangtou.demo.DemoContext.catalog() != null && dto.getCommunityId() != null
+                && !dto.getCommunityId().equals(user.getCommunityId())) {
+            throw new BusinessException("请通过演示身份切换小区");
+        }
+        if (dto.getCommunityId() != null && com.itguangtou.demo.DemoContext.catalog() == null) {
             user.setCommunityId(dto.getCommunityId());
             user.setCommunityName(StrUtil.blankToDefault(dto.getCommunityName(), SecurityConstants.DEFAULT_COMMUNITY_NAME));
         }
@@ -135,7 +140,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public PageResult<UserVo> pageUsers(UserDto dto) {
-        Long communityId = dto.getCommunityId() != null ? dto.getCommunityId() : SecurityConstants.DEFAULT_COMMUNITY_ID;
+        Long communityId = UserContext.currentCommunityId();
         Page<User> pageParam = new Page<>(dto.getCurrent(), dto.getSize());
         LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<User>()
                 .eq(User::getCommunityId, communityId)
@@ -152,27 +157,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     @Override
-    public void updateRole(Long userId, MpRoleEnum role) {
-        if (role == null) {
-            throw new BusinessException(MessageConstants.PARAM_ERROR);
-        }
-        User user = getById(userId);
-        if (user == null) {
-            throw new BusinessException(MessageConstants.USER_NOT_EXIST);
-        }
-        user.setRole(role);
-        user.setVerified(!MpRoleEnum.GUEST.equals(role));
-        updateById(user);
-        log.info("小程序用户角色已更新, userId={}, role={}, verified={}", userId, role, user.getVerified());
-    }
-
-    @Override
     public void updateStatus(Long userId, EnableStatusEnum status) {
         if (status == null) {
             throw new BusinessException(MessageConstants.PARAM_ERROR);
         }
         User user = getById(userId);
-        if (user == null) {
+        if (user == null || !UserContext.currentCommunityId().equals(user.getCommunityId())) {
             throw new BusinessException(MessageConstants.USER_NOT_EXIST);
         }
         user.setStatus(status);

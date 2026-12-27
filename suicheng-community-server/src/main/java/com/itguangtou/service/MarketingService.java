@@ -28,6 +28,7 @@ public class MarketingService {
     private final CouponMapper couponMapper;
     private final MarketingPolicyMapper marketingPolicyMapper;
     private final PromotionMapper promotionMapper;
+    private final com.itguangtou.mapper.PromotionUsageMapper usage;
     private final UserVoucherMapper userVoucherMapper;
     private final VoucherBatchMapper voucherBatchMapper;
     private final MarketingQueryMapper queries;
@@ -48,7 +49,7 @@ public class MarketingService {
     public record Grant(long couponId,String targetType,String targetValue,List<Long> ownerIds,int perUser,String note,String key) {}
     public record Batch(String id,String couponId,String couponName,String target,int count,int ownerCount,int perUser,
                         String by,String approvedBy,String time,String note) {}
-    public record Promo(String id,String name,String type,String rule,LocalDate start,LocalDate end,String scope,long budget,String status,String creator) {}
+    public record Promo(String id,String name,String type,String rule,LocalDate start,LocalDate end,String scope,long budget,String status,String creator,long orders,long gmv,long saving) {}
     public record Dashboard(String role,Policy policy,long used,List<Voucher> coupons,List<Owner> owners,List<Batch> records,List<Promo> promos) {}
 
     private static void check(boolean ok,String message) { if (!ok) throw new BusinessException(message); }
@@ -103,9 +104,9 @@ public class MarketingService {
             r.getCreatedAt(),r.getNote())).toList();
         var promos=promotionMapper.selectList(Wrappers.<Promotion>lambdaQuery()
                 .eq(Promotion::getCommunityId, s.community).ne(Promotion::getStatus, "deleted")
-                .orderByDesc(Promotion::getId)).stream().map(r -> new Promo(r.getId().toString(),r.getName(),r.getCategory(),r.getDescription(),
+                .orderByDesc(Promotion::getId)).stream().map(r -> {var stats=usage.stats(r.getId()); return new Promo(r.getId().toString(),r.getName(),r.getCategory(),r.getDescription(),
                 r.getStarts(),r.getEnds(),r.getScopeText(),
-                r.getBudget().longValue(),r.getStatus(),r.getCreator())).toList();
+                r.getBudget().longValue(),r.getStatus(),r.getCreator(),stats.quantity(),stats.net(),stats.used());}).toList();
         return new Dashboard(s.role,policy(s.community),used(s.community),coupons(s.community),
             "service".equals(s.role)?List.of():owners(s.community),records,promos);
     }
@@ -157,10 +158,21 @@ public class MarketingService {
         }
     }
 
+    @Transactional
     public void promo(Staff s,Promo p) {
         s.write();
         check(valid(p.name,80) && valid(p.rule,255) && p.start!=null && p.end!=null && !p.end.isBefore(p.start)
             && p.budget>=0 && valid(p.scope,100) && valid(p.type,24),"活动信息不完整");
+        if(!Set.of("deleted","ended").contains(Objects.toString(p.status,"")))
+            check(CampaignRule.parse(p.type,p.rule)!=null,"请按示例填写规则：满80减15、8.5折或满80赠手提袋");
+        if(p.id!=null && !p.id.isBlank()) {
+            var old=promotionMapper.selectOne(Wrappers.<Promotion>lambdaQuery().eq(Promotion::getId,p.id)
+                .eq(Promotion::getCommunityId,s.community).last("FOR UPDATE"));
+            check(old!=null,"活动不存在");
+            if(!old.getCategory().equals(p.type) || !old.getDescription().equals(p.rule) || !old.getScopeText().equals(p.scope)
+                || !old.getEnds().equals(p.end) || !old.getStarts().equals(p.start)) usage.clear(old.getId());
+            check(usage.stats(old.getId()).used()<=p.budget,"预算低于已占用优惠金额");
+        }
         if (p.id==null || p.id.isBlank())
             promotionMapper.insert(new Promotion().setName(p.name).setCategory(p.type)
                     .setDescription(p.rule).setStarts(p.start).setEnds(p.end).setScopeText(p.scope)

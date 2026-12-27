@@ -1,4 +1,6 @@
 import { resolveMediaUrl } from '../../utils/media'
+import { marketing } from '../../api/modules/marketing'
+import type { MyCouponItem } from '../../types/entity'
 import { envConfig } from '../../config/env'
 import { takeBill } from '../../utils/feeNavigation'
 import { authApi } from '../../api/modules/auth'
@@ -38,7 +40,8 @@ Page({
     simulateFees: envConfig.env === 'DEV',
     feeMerchant: '建宁城投物业服务中心',
     payStage: 'cashier' as 'cashier' | 'paying' | 'success' | 'unknown',
-    payAmount: 0,
+    payAmount: 0, paymentText: '', feeVoucherIndex: 0,
+    feeVouchers: [] as MyCouponItem[], feeChoices: ['不使用物业券'],
     showPay: false,
     payIds: [] as string[],
     submittingRepair: false,
@@ -61,6 +64,7 @@ Page({
   },
 
   async onShow() {
+    this.setData({simulateFees:envConfig.env === 'DEV' || !!userStore.demo})
     this.syncTabBar(false)
     await authApi.restoreSession()
     if (this.data.tab !== 'fee') this.setData({ feeHouseId: '' })
@@ -314,9 +318,15 @@ Page({
         await this.loadFees()
         return
       }
+      const gross = rows.reduce((sum, row) => sum + row.amount, 0)
+      const wallet = await marketing.wallet(true).catch(() => [])
+      if (!active()) return
+      const feeVouchers = wallet.filter(c => c.type === 'fee' && c.status === 'usable' && c.threshold <= gross)
       this.setData({
+        feeVouchers, feeVoucherIndex: 0, paymentText: yuan(gross),
+        feeChoices: ['不使用物业券', ...feeVouchers.map(c => c.name + ' −¥' + yuan(Math.min(gross,c.amount)))],
         showPay: true, payStage: 'cashier', payIds: rows.map(row => row.id),
-        payAmount: rows.reduce((sum, row) => sum + row.amount, 0),
+        payAmount: gross,
       })
       this.syncTabBar(true)
     } catch {
@@ -326,6 +336,11 @@ Page({
     }
   },
 
+  chooseFeeVoucher(e: WechatMiniprogram.PickerChange) {
+    const i = Number(e.detail.value)
+    const amount = Math.max(0, this.data.payAmount - (this.data.feeVouchers[i-1]?.amount || 0))
+    this.setData({feeVoucherIndex: i, paymentText: yuan(amount)})
+  },
   closePay() {
     const { payStage } = this.data
     if (payStage === 'paying') return
@@ -343,7 +358,9 @@ Page({
     this.setData({ payStage: 'paying' })
     try {
       const [receipt] = await Promise.all([
-        fees.simulate(feeHouseId, payIds, payAmount),
+        fees.simulate(feeHouseId, payIds,
+          Math.max(0,payAmount - (this.data.feeVouchers[this.data.feeVoucherIndex-1]?.amount || 0)),
+          this.data.feeVouchers[this.data.feeVoucherIndex-1]?.id),
         new Promise(resolve => setTimeout(resolve, 650)),
       ])
       if (!receipt?.startsWith('SIM-')) throw new Error('未收到模拟收据')

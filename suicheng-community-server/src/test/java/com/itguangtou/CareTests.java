@@ -19,6 +19,8 @@ class CareTests {
     @BeforeEach void prepare() throws Exception {
         db=new JdbcTemplate(new DriverManagerDataSource("jdbc:h2:mem:care;MODE=MySQL;DB_CLOSE_DELAY=-1"));
         db.execute("drop all objects");
+        db.execute(Files.readString(Path.of("../doc/sql/22_care_schedules.sql")));
+        db.execute(Files.readString(Path.of("../doc/sql/21_simulation.sql")));
         db.execute(Files.readString(Path.of("../doc/sql/10_care.sql")));
         db.execute("create table tb_user(id bigint,phone varchar,status int,deleted int)");
         db.execute("insert into tb_user values(2,'13800000000',1,0)");
@@ -32,6 +34,84 @@ class CareTests {
             1000,500,LocalDate.now().plusYears(1),false,false));
     }
 
+    @Test void weeklyPackAndPrivateReminders() {
+        visits.save(1,new Item(null,"助餐","送餐",800,30,2,"自理",false,true));
+        var day=LocalDate.now().plusMonths(1).withDayOfMonth(1);
+        var b=new Booking(1,1L,null,day.atTime(10,0),"低盐",true);
+        var plan=new Pack(b,7,1,4600L);
+        assertThrows(BusinessException.class,()->visits.quote(1,2,plan));
+        care.consent(1,1,1,new Consent("booking_pay",2L,true,10000L));
+        assertEquals(1000,visits.quote(1,2,plan).subsidy());
+        assertThrows(BusinessException.class,()->visits.pack(1,2,new Pack(b,7,1,0L)));
+        var last=visits.pack(1,2,plan);
+        assertEquals(7,visits.list(1,2L).size());
+        assertEquals(4600L,visits.detail(1,2L,last).packDue());
+        visits.action(1,2,false,last,new Command("cancel",null,"",null,null));
+        assertEquals(6,visits.detail(1,2L,last).remaining());
+        var reminder=new com.itguangtou.pojo.CarePlan("用药","08:30",0);
+        assertThrows(BusinessException.class,()->care.plan(1,1,1,reminder));
+        care.consent(1,1,1,new Consent("collect",null,true));
+        care.plan(1,1,1,reminder);
+        assertEquals(reminder,care.plans(1,1,1).get(0));
+        assertThrows(BusinessException.class,()->care.plans(1,2,1));
+        care.consent(1,1,1,new Consent("collect",null,false));
+        assertEquals(0,db.queryForObject("select count(*) from tb_care_plan",Integer.class));
+    }
+    @Test void extrasAndDelegatedCeilingAreRecheckedForEachOrderAndPack() {
+        var fee=new com.itguangtou.pojo.VisitExtra("耗材",120);
+        var chosen=java.util.List.of(fee);
+        visits.save(1,new Item(null,"助洁","打扫",800,60,1,"自理",false,true,"ELDER","","","","","次",0,false,chosen));
+        var slot=LocalDate.now().plusDays(1).atTime(9,0);
+        var b=new Booking(1,1L,null,slot,"",true,420,null,null,null,chosen,null);
+        assertThrows(BusinessException.class,()->care.consent(1,1,1,new Consent("booking_pay",2L,true)));
+        care.consent(1,1,1,new Consent("booking_pay",2L,true,400L));
+        assertThrows(BusinessException.class,()->visits.book(1,2,b));
+        care.consent(1,1,1,new Consent("booking_pay",2L,true,500L));
+        assertThrows(BusinessException.class,()->visits.quote(1,2,new Pack(b,7,1,null)));
+        var forged=new Booking(1,1L,null,slot,"",true,300,null,null,null,
+                java.util.List.of(new com.itguangtou.pojo.VisitExtra("耗材",0)),null);
+        assertThrows(BusinessException.class,()->visits.book(1,2,forged));
+        var v=visits.detail(1,2L,visits.book(1,2,b));
+        assertEquals(920,v.price());
+        assertEquals(500,v.benefit());
+        assertTrue(v.events().stream().anyMatch(e->e.note().contains("耗材")));
+        assertEquals(500L,care.grants(1,1,1).get(0).ceiling());
+    }
+
+    @Test void assistanceChecksPartnersAndFollowUp() {
+        visits.save(1,new Item(null,"助浴","助浴",0,60,2,"自理",true,true));
+        visits.worker(1,new Worker(null,"甲","女","助浴","护理员证",0));
+        visits.worker(1,new Worker(null,"乙","女","助浴","护理员证",0));
+        var slot=LocalDate.now().plusDays(1).atTime(9,0);
+        assertThrows(BusinessException.class,()->visits.book(1,1,new Booking(1,1L,null,slot,"家属已知情",false)));
+        var b=new Booking(1,1L,null,slot,"",false,0,null,null,null,null,new Bath(true,true,"女"));
+        var id=visits.book(1,1,b);
+        assertThrows(BusinessException.class,()->visits.action(1,9,true,id,new Command("assign",1L,null,null,null)));
+        visits.action(1,9,true,id,new Command("assign",1L,null,null,null,2L));
+        assertEquals("甲、乙",visits.detail(1,1L,id).staff());
+        assertTrue(visits.workers(1).stream().allMatch(w->w.workload()==1));
+        visits.action(1,1,false,id,new Command("complain",null,"投诉",null,null));
+        var follow=new Command("follow",null,"已协调回访",null,null);
+        assertThrows(BusinessException.class,()->visits.action(1,1,false,id,follow));
+        visits.action(1,9,true,id,follow);
+        assertTrue(visits.detail(1,1L,id).followed());
+        assertThrows(BusinessException.class,()->visits.action(1,9,true,id,follow));
+    }
+
+    @Test void inboxChecksRevokedHealthAccess() throws Exception {
+        for(String file:new String[]{"03_personal","04_fee","05_repair","07_trade","08_operations"})
+            db.execute(Files.readString(Path.of("../doc/sql/"+file+".sql")));
+        var inbox=MapperFixture.service(db,PersonalService.class);
+        care.consent(1,1,1,new Consent("collect",null,true));
+        care.consent(1,1,1,new Consent("health",2L,true));
+        db.update("insert into tb_care_alert(profile_id,kind,note) values(1,'health','测试')");
+        assertEquals(1,inbox.inbox(1,2).size());
+        assertTrue(inbox.inbox(2,2).isEmpty());
+        care.consent(1,1,1,new Consent("health",2L,false));
+        assertTrue(inbox.inbox(1,2).isEmpty());
+        care.sos(1,1,1);
+        assertEquals("待物业处理",care.response(1,1,1));
+    }
     @Test void catalogAndStaffPages() {
         visits.save(1,new Item(null,"助浴","助浴甲",1234,60,1,"自理",false,true));
         visits.save(1,new Item(null,"助浴","助浴乙",0,30,2,"自理",false,true));
@@ -58,10 +138,35 @@ class CareTests {
         assertEquals(0,visits.workers(1).get(0).workload());
     }
 
+    @Test void bathMeasurementsRequireConsentAndNeverAppearInOrderNotes() {
+        visits.save(1,new Item(null,"助浴","助浴",0,60,2,"自理",true,true));
+        visits.worker(1,new Worker(null,"甲","女","助浴","护理员证",0));
+        String id=visits.book(1,1,new Booking(1,1L,null,LocalDate.now().plusDays(1).atTime(9,0),"",false,
+                0,null,null,null,null,new Bath(true,false,"女")));
+        visits.action(1,9,true,id,new Command("assign",1L,null,null,null));
+        var before=new Pressure(id,"浴前",126,82);
+        var after=new Pressure(id,"浴后",132,80);
+        assertThrows(BusinessException.class,()->care.pressure(1,1,1,before));
+        care.consent(1,1,1,new Consent("collect",null,true));
+        assertEquals(id,care.baths(1,1,1).get(0).id());
+        assertThrows(BusinessException.class,()->care.pressure(1,2,1,before));
+        assertThrows(BusinessException.class,()->care.pressure(1,1,1,after));
+        care.pressure(1,1,1,before);
+        visits.action(1,9,true,id,new Command("start",null,null,null,null));
+        care.pressure(1,1,1,after);
+        assertThrows(BusinessException.class,()->care.readings(1,9,1,true,7));
+        assertEquals(4,care.readings(1,1,1,false,7).size());
+        assertEquals("浴后",care.readings(1,1,1,false,7).get(0).phase());
+        assertTrue(visits.detail(1,null,id).events().stream().noneMatch(e->e.note().contains("126")));
+        care.consent(1,1,1,new Consent("collect",null,false));
+        care.erase(1,1,1);
+        assertEquals(0,db.queryForObject("select count(*) from tb_care_bath_reading",Integer.class));
+    }
+
     @Test void highRiskNeedsTwoPeople() {
         visits.save(1,new Item(null,"助浴","上门协助",500,60,1,"自理",false,true));
         visits.worker(1,new Worker(null,"丙","女","助浴","已备案",0));
-        var b=new Booking(1,1L,null,LocalDate.now().plusDays(1).atTime(10,0),"",true);
+        var b=new Booking(1,1L,null,LocalDate.now().plusDays(1).atTime(10,0),"",true,0,null,null,null,null,new Bath(true,false,"不限"));
         assertThrows(BusinessException.class,()->visits.book(1,2,b));
         var id=visits.book(1,1,b);
         assertThrows(BusinessException.class,()->visits.book(1,1,b));
@@ -114,7 +219,7 @@ class CareTests {
     @Test void paidFamilyBookingRequiresSeparateRevocableGrant() {
         visits.save(1,new Item(null,"助洁","助洁服务",8800,120,1,"自理",false,true));
         var request=new Booking(1,1L,null,LocalDate.now().plusDays(1).atTime(10,0),"",false,8800);
-        var grant=new Consent("booking_pay",2L,true);
+        var grant=new Consent("booking_pay",2L,true,10000L);
         assertThrows(BusinessException.class,()->care.consent(1,2,1,grant));
         assertThrows(BusinessException.class,()->visits.book(1,2,request));
         care.consent(1,1,1,new Consent("booking",2L,true));
@@ -161,6 +266,50 @@ class CareTests {
         visits.book(1,1,new Booking(1,1L,null,date.atTime(11,0),"",true,8300));
         assertEquals(0,visits.options(1,1,1,date,null).recipients().get(0).subsidy());
         assertEquals(500,visits.options(1,1,1,date.plusMonths(1),null).recipients().get(0).subsidy());
+    }
+
+    @Test void serviceRefundIsScopedPausesConfirmationAndRestoresRemainingTime() throws Exception {
+        db.execute(Files.readString(Path.of("../doc/sql/03_personal.sql")));
+        db.execute(Files.readString(Path.of("../doc/sql/09_marketing.sql")));
+        db.update("insert into tb_shop_application(user_id,community_id,shop,contact,phone,location,license,status) values(7,1,'服务商','甲','13800000000','一栋','','approved')");
+        visits.save(1,new Item(null,"上门服务","家电清洗",3000,90,2,"自理",false,true));
+        var request=new Booking(1,null,1L,LocalDate.now().plusDays(1).atTime(9,0),"",false,3000,"甲","13800000000",null);
+        var id=visits.book(1,2,request);
+        var refund=new Command("refund",null,"需要返工",null,null);
+        db.update("update tb_visit set status='delivered',finished_at=?",LocalDateTime.now().minusHours(18));
+        assertThrows(BusinessException.class,()->visits.action(1,2,false,id,refund));
+        db.update("insert into tb_sim_visit(visit_id,payer_id,shop_id,amount) values(?,2,1,3000)",id);
+        assertThrows(BusinessException.class,()->visits.action(1,1,false,id,refund));
+        visits.action(1,2,false,id,refund);
+        var ops=MapperFixture.service(db,OperationsService.class);
+        assertTrue(ops.visitCases(1,9L).isEmpty());
+        var key=ops.visitCases(1,7L).get(0).id();
+        assertThrows(BusinessException.class,()->ops.acceptVisitRefund(1,8,key));
+        assertThrows(BusinessException.class,()->ops.acceptVisitRefund(2,7,key));
+        db.update("update tb_visit_dispute set deadline='2001-01-01'");
+        db.update("update tb_visit set finished_at='2001-01-01'");
+        visits.expire();
+        visits.expire();
+        assertEquals("arbitrating",visits.detail(1,2L,id).state());
+        assertThrows(BusinessException.class,()->ops.acceptVisitRefund(1,7,key));
+        ops.arbitrate(1,9,key,new OperationsService.Decision(false,"恢复服务"));
+        visits.expire();
+        assertEquals("delivered",visits.detail(1,2L,id).state());
+        long hours=Duration.between(LocalDateTime.now(),db.queryForObject("select resume_until from tb_visit_dispute",LocalDateTime.class)).toHours();
+        assertTrue(hours>=5 && hours<=6);
+        visits.action(1,2,false,id,refund);
+        ops.acceptVisitRefund(1,7,key);
+        assertEquals("refunded",visits.detail(1,2L,id).state());
+        assertThrows(BusinessException.class,()->ops.acceptVisitRefund(1,7,key));
+        assertEquals(0,db.queryForObject("select count(*) from tb_sim_visit where settlement_id is not null",Integer.class));
+        String second=visits.book(1,2,request);
+        db.update("update tb_visit set status='serving' where id=?",second);
+        db.update("insert into tb_sim_visit(visit_id,payer_id,shop_id,amount) values(?,2,1,3000)",second);
+        visits.action(1,2,false,second,refund);
+        db.update("update tb_visit_dispute set deadline='2001-01-01' where visit_id=?",second);
+        visits.expire();
+        ops.arbitrate(1,9,"V-"+second,new OperationsService.Decision(true,"核实未服务"));
+        assertEquals("refunded",visits.detail(1,2L,second).state());
     }
 
     @Test void regularBookingAndVoucherLifecycle() throws Exception {
@@ -215,6 +364,7 @@ class CareTests {
         visits.save(1,new Item(null,"助洁","助洁",500,60,1,"自理",false,true));
         visits.book(1,1,new Booking(1,1L,null,LocalDate.now().plusDays(1).atTime(10,0),"",true));
         db.execute(Files.readString(Path.of("../doc/sql/04_fee.sql")));
+        db.execute(Files.readString(Path.of("../doc/sql/21_simulation.sql")));
         db.execute("alter table tb_house_member add column auth_perms varchar default ''");
         var center=MapperFixture.service(db, OrderCenter.class);
         var rows=center.list(1,1,"all","all",1).rows();

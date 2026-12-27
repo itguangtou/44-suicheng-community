@@ -10,8 +10,10 @@
     <view class="n-head-btn" bindtap="toggleForm">{{showForm ? '收起表单' : '＋ 发布公告'}}</view>
   </view>
 
-  <!-- 2. 发布表单 -->
+  <!-- 2. 发布 / 编辑表单 -->
   <view class="card n-form" wx:if="{{showForm}}">
+    <view class="n-form-mode" wx:if="{{form.id}}">正在编辑已有公告</view>
+
     <view class="n-f-row">
       <text class="n-f-label">公告标题</text>
       <input class="form-input flex1" placeholder="如：关于本周五停水检修的通知" placeholder-class="ph" value="{{form.title}}" bindinput="onTitle" maxlength="40" />
@@ -41,10 +43,13 @@
 
     <view class="n-f-row between">
       <text class="n-f-label">首页置顶显示</text>
-      <switch checked="{{form.top}}" color="#1e4e79" bindchange="onTop" />
+      <switch checked="{{form.top}}" color="#2468d8" bindchange="onTop" />
     </view>
 
-    <view class="btn-admin n-f-submit" bindtap="submit">确认发布公告</view>
+    <view class="n-f-actions">
+      <view class="n-f-cancel" wx:if="{{form.id}}" bindtap="cancelEdit">取消编辑</view>
+      <view class="btn-admin n-f-submit flex1" bindtap="submit">{{form.id ? '保存修改' : '确认发布公告'}}</view>
+    </view>
   </view>
 
   <!-- 3. 已发布列表 -->
@@ -60,6 +65,14 @@
         <text class="n-read">已读 {{item.read}} / {{item.total}} 户</text>
         <text class="n-read-rate">触达率 {{item.readText}}</text>
       </view>
+      <view class="n-ops">
+        <text class="n-remind-tip" wx:if="{{item.remindCount > 0}}">已提醒 {{item.remindCount}} 次</text>
+        <view class="n-op-btns">
+          <view class="n-op-btn" data-id="{{item.id}}" catchtap="editNotice">编辑</view>
+          <view class="n-op-btn warn" data-id="{{item.id}}" catchtap="remindNotice">二次提醒</view>
+          <view class="n-op-btn danger" data-id="{{item.id}}" catchtap="removeNotice">下架</view>
+        </view>
+      </view>
     </view>
 
     <empty-state
@@ -69,6 +82,6 @@
       subText="点击右上角发布公告即可通知小区全体业主"
     />
 
-    <view class="note-box n-note">公告发布后将实时同步至业主端通知栏，业主查看正文即自动计入已读。</view>
+    <view class="note-box n-note">公告发布后将实时同步至业主端通知栏，业主查看正文即自动按户计入已读。</view>
   </view>
 </view>

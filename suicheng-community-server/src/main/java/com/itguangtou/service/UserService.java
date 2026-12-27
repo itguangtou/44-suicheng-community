@@ -2,7 +2,6 @@ package com.itguangtou.service;
 
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.itguangtou.enums.EnableStatusEnum;
-import com.itguangtou.enums.MpRoleEnum;
 import com.itguangtou.handler.PageResult;
 import com.itguangtou.pojo.dto.UserDto;
 import com.itguangtou.pojo.entity.User;
@@ -32,11 +31,6 @@ public interface UserService extends IService<User> {
      * PC端分页检索小程序居民用户
      */
     PageResult<UserVo> pageUsers(UserDto dto);
-
-    /**
-     * PC端授权/变更小程序用户角色
-     */
-    void updateRole(Long userId, MpRoleEnum role);
 
     /**
      * PC端启用或禁用小程序用户账号

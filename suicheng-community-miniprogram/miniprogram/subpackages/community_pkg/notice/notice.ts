@@ -1,7 +1,7 @@
 import { notices } from '../../../api/modules/notices'
 import { navigateTo } from '../../../utils/router'
 
-const TYPES = ['全部', '停水停电', '缴费提醒', '安全检查', '社区活动']
+const DEFAULT_TYPES = ['停水停电', '缴费提醒', '安全检查', '社区活动', '公开公告']
 
 interface NoticeView {
   id: string
@@ -9,20 +9,31 @@ interface NoticeView {
   type: string
   top: boolean
   time: string
-  read: number
-  total: number
+  read?: number
+  total?: number
   summary: string
 }
 
 Page({
   data: {
     list: [] as NoticeView[],
-    types: TYPES,
+    types: ['全部', ...DEFAULT_TYPES],
     active: '全部',
   },
 
   onShow() {
+    this.loadCategories()
     this.refresh()
+  },
+
+  async loadCategories() {
+    const cats = await notices.categories().catch(() => [])
+    const names = cats.map((c) => c.name).filter(Boolean)
+    if (names.length > 0) {
+      const types = ['全部', ...names]
+      const active = types.includes(this.data.active) ? this.data.active : '全部'
+      this.setData({ types, active })
+    }
   },
 
   async refresh() {

@@ -9,14 +9,15 @@ import { http } from '@/utils/http'
 interface WorkOrder {
   id:string; serviceType:string; category:string; name:string; room:string; person:string; phone:string
   contact:string; scheduled:string; minutes:number; staff:string; state:string; remark:string; complaint:string
-  risky:boolean; reviewDue:boolean; price:number; benefit:number; discount:number
+  preferredGender?:string; pairRequired:boolean; followed:boolean; risky:boolean; reviewDue:boolean; price:number; benefit:number; discount:number
   events:Array<{time:string; note:string; photo:string}>
 }
-interface Worker {id:string; name:string; skills:string; workload:number; qualification:string}
+interface Worker {gender:string; id:string; name:string; skills:string; workload:number; qualification:string}
 const orders=ref<WorkOrder[]>([]), workers=ref<Worker[]>([])
 const busy = ref(false)
+const partnerId=ref('')
 const current=ref<WorkOrder>(), workerId=ref('')
-const states:Record<string,string>={unpaid:'待付款',pending:'待派单',assigned:'待上门',serving:'服务中',delivered:'待确认',completed:'已完成',cancelled:'已取消',closed:'已关闭',aborted:'已中止'}
+const states:Record<string,string>={unpaid:'待付款',pending:'待派单',assigned:'待上门',serving:'服务中',delivered:'待确认',completed:'已完成',cancelled:'已取消',closed:'已关闭',aborted:'已中止',refunding:'退款申请中',arbitrating:'物业仲裁中',refunded:'已退款'}
 const { query, applyFilters, resetFilters, page, pageSize, total, list } = useFilteredTable(
   { keyword: '', type: '', state: '' },
   ({ keyword, type, state }) => orders.value.filter(order => {
@@ -26,7 +27,8 @@ const { query, applyFilters, resetFilters, page, pageSize, total, list } = useFi
       .some(value => value?.includes(keyword.trim()))
   }),
 )
-const candidates=computed(()=>workers.value.filter(w=>w.skills.split(',').includes(current.value?.category||'')))
+const candidates=computed(()=>workers.value.filter(w=>w.skills.split(',').includes(current.value?.category||''))
+  .sort((a,b)=>Number(b.gender===current.value?.preferredGender)-Number(a.gender===current.value?.preferredGender)))
 async function load(){
   busy.value=true
   try {
@@ -38,21 +40,22 @@ async function load(){
 function open(row:WorkOrder){
   current.value=row
   workerId.value=''
+  partnerId.value=''
 }
-async function update(action:'assign'|'inspect'){
+async function update(action:'assign'|'inspect'|'follow'){
   const row=current.value
   if(!row || busy.value) return
   let note=''
-  if(action==='inspect'){
-    const result=await ElMessageBox.prompt('请填写复核结果。复核不会代替用户确认。','登记人工复核',{inputPattern:/\S/,inputErrorMessage:'请填写处理结果'}).catch(()=>null)
+  if(action!=='assign'){
+    const result=await ElMessageBox.prompt(action==='inspect'?'请填写复核结果。复核不会代替用户确认。':'请填写处理结果和回访情况',action==='inspect'?'登记人工复核':'投诉回访',{inputPattern:/\S/,inputErrorMessage:'请填写处理结果'}).catch(()=>null)
     if(!result)return
     note=result.value.trim()
   }
   busy.value=true
   try {
-    await http.put('/care/desk/'+row.id,{action,note,workerId:action==='assign'?workerId.value:null})
+    await http.put('/care/desk/'+row.id,{action,note,partnerId:action==='assign'&&partnerId.value?partnerId.value:null,workerId:action==='assign'?workerId.value:null})
     current.value=undefined
-    ElMessage.success(action==='assign'?'派单成功':'已记录复核结果')
+    ElMessage.success(action==='assign'?'派单成功':action==='follow'?'已登记回访':'已记录复核结果')
     await load()
   } finally { busy.value=false }
 }
@@ -106,16 +109,21 @@ onMounted(load)
         <p>{{current.scheduled}}　{{current.minutes}} 分钟</p>
         <p>{{current.room}}　{{current.person||current.contact}}　{{current.phone}}</p>
         <p>应付 ¥{{((current.price-current.benefit-current.discount)/100).toFixed(2)}}</p>
+        <p v-if="current.preferredGender">助浴人员偏好　{{current.preferredGender}} · {{current.pairRequired?'须双人上门':'单人上门'}}</p>
         <p v-if="current.remark">备注　{{current.remark}}</p>
         <p v-if="current.complaint">投诉　{{current.complaint}}</p>
         <el-alert v-if="current.risky" title="高风险项目需双确认或授权家属代确认" type="warning" :closable="false"/>
-        <el-space v-if="['pending','assigned'].includes(current.state)" style="margin:20px 0">
+        <el-space wrap v-if="['pending','assigned'].includes(current.state)" style="margin:20px 0">
           <el-select v-model="workerId" placeholder="选择符合资质的人员" style="width:292px">
-            <el-option v-for="w in candidates" :key="w.id" :value="w.id" :label="w.name+' · 在办 '+w.workload+' · '+w.qualification"/>
+            <el-option v-for="w in candidates" :key="w.id" :value="w.id" :label="w.name+' · '+w.gender+' · 在办 '+w.workload+' · '+w.qualification"/>
           </el-select>
-          <el-button type="primary" :loading="busy" :disabled="!workerId" @click="update('assign')">{{current.staff?'改派':'派单'}}</el-button>
+          <el-select v-model="partnerId" clearable placeholder="协同人员（双人上门必选）" style="width:292px">
+            <el-option v-for="w in candidates" :key="w.id" :value="w.id" :disabled="w.id===workerId" :label="w.name+' · '+w.gender+' · 在办 '+w.workload+' · '+w.qualification"/>
+          </el-select>
+          <el-button type="primary" :loading="busy" :disabled="!workerId || workerId===partnerId || (current.pairRequired && !partnerId)" @click="update('assign')">{{current.staff?'改派':'派单'}}</el-button>
         </el-space>
         <el-button v-if="current.reviewDue" :loading="busy" @click="update('inspect')">登记复核结果</el-button>
+        <el-button v-if="current.complaint && !current.followed" :loading="busy" @click="update('follow')">投诉回访</el-button>
         <el-divider>服务记录</el-divider>
         <el-timeline><el-timeline-item v-for="(ev,i) in current.events" :key="i" :timestamp="ev.time">{{ev.note}}
           <el-image v-if="ev.photo" :src="ev.photo" :preview-src-list="[ev.photo]" style="width:100px"/>

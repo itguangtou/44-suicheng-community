@@ -6,6 +6,7 @@ import { ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { http } from '@/utils/http'
 
+const emit=defineEmits<{ changed: [] }>()
 interface Application {
   id: string | number
   shop: string
@@ -62,6 +63,7 @@ async function review(row: Application, approve: boolean) {
   busy.value = true
   try {
     await http.put(url + '/' + row.id, { approve, reason })
+    emit('changed')
     ElMessage.success('审核已保存')
     await load()
   } finally {

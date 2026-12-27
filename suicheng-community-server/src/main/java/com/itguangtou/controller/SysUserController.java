@@ -8,6 +8,8 @@ import com.itguangtou.interceptor.RequireSysPerm;
 import com.itguangtou.pojo.dto.SysUserDto;
 import com.itguangtou.pojo.vo.SysUserVo;
 import com.itguangtou.service.SysUserService;
+import com.itguangtou.service.StaffWechatService;
+import org.springframework.web.bind.annotation.RequestParam;
 import com.itguangtou.utils.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,17 +38,44 @@ public class SysUserController {
 
     private final SysUserService sysUserService;
 
+    private final StaffWechatService wechat;
+
+    @RequireSysPerm("sys")
+    @GetMapping("/wechat/search")
+    public Result<PageResult<StaffWechatService.Candidate>> search(@RequestParam String keyword,
+            @RequestParam(defaultValue="1") int page) {
+        return Result.ok(wechat.search(keyword, page));
+    }
+
+    @RequireSysPerm("sys")
+    @PostMapping("/{id}/wechat/{userId}")
+    public Result<Void> bind(@PathVariable long id, @PathVariable long userId) {
+        wechat.bind(id, userId);
+        return Result.ok();
+    }
+
+    @RequireSysPerm("sys")
+    @PostMapping("/{id}/unbind/{bindingId}")
+    public Result<Void> unbind(@PathVariable long id, @PathVariable long bindingId) {
+        wechat.unbind(id, bindingId);
+        return Result.ok();
+    }
+
     @RequireSysPerm("sys")
     @GetMapping("/page")
     public Result<PageResult<SysUserVo>> page(SysUserDto dto) {
         log.debug("PC端分页查询员工账号, dto={}", dto);
-        return Result.ok(sysUserService.pageSysUsers(dto));
+        dto.setCommunityId(UserContext.currentCommunityId());
+        var result = sysUserService.pageSysUsers(dto);
+        wechat.populate(result.getRecords());
+        return Result.ok(result);
     }
 
     @RequireSysPerm("sys")
     @PostMapping
     public Result<SysUserVo> create(@RequestBody SysUserDto dto) {
         log.info("PC端新增员工账号, username={}, role={}", dto.getUsername(), dto.getRoleCode());
+        dto.setCommunityId(UserContext.currentCommunityId());
         return Result.ok(sysUserService.createSysUser(dto));
     }
 

@@ -39,6 +39,7 @@ public interface FeeQueryMapper {
 
     @lombok.Data
     class BillsRow {
+        private Long receiptAmount;
         private String id;
         private String fullRoom;
         private String ownerName;

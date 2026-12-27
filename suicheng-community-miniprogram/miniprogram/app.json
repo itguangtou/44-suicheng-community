@@ -20,6 +20,7 @@
     {
       "root": "subpackages/community_pkg",
       "pages": [
+        "demo/demo",
         "notice/notice",
         "noticeDetail/noticeDetail",
         "feeRecord/feeRecord",
@@ -105,6 +106,12 @@
     "navigationStyle": "custom",
     "backgroundColor": "#f5f6f8"
   },
+  "permission": {
+    "scope.userFuzzyLocation": {
+      "desc": "仅在服务人员主动选择时记录本次上门签到或签退的大致位置"
+    }
+  },
+  "requiredPrivateInfos": ["getFuzzyLocation"],
   "style": "v2",
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents"

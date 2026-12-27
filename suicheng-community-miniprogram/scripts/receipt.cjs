@@ -1,0 +1,12 @@
+const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert/strict')
+const src=fs.readFileSync('miniprogram/subpackages/community_pkg/feeRecord/receiptPdf.ts','utf8')
+const pdf={}
+new Function('exports',ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(pdf)
+const rows=Array.from({length:13},(_,i)=>({receiptNo:'SIM-1234567890',method:'模拟支付',status:'paid',item:'物业管理费',room:'测试小区 1 栋 101',cycleText:'2026-12',amount:1000+i,receiptAmount:12000,payTime:'2026-12-26 11:10:30'}))
+const file=pdf.receiptPdf(rows)
+assert.equal((file.match(/\/Type \/Page /g)||[]).length,2)
+assert.equal(file.indexOf('xref\n'),Number(file.match(/startxref\n(\d+)/)[1]))
+assert.throws(()=>pdf.receiptPdf([{...rows[0],status:'unpaid'}]))
+assert.throws(()=>pdf.receiptPdf([rows[0],{...rows[1],receiptNo:'different'}]))
+if(process.argv[2])fs.writeFileSync(process.argv[2],file)
+console.log('电子收据分页、交叉引用及非同笔收据拦截通过')

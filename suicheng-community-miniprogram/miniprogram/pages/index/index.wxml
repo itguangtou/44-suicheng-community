@@ -1,6 +1,7 @@
 <view class="home">
   <app-navbar title="绥城智慧社区" back="{{false}}" theme="owner" />
 
+  <view wx:if="{{demoLabel}}" style="padding:18rpx 28rpx;color:#056452;background:#dcf5e9;font-size:24rpx">演示数据 · 模拟支付 · {{demoLabel}}</view>
   <!-- 顶部主题区：房屋切换 + 认证状态 + 购物车 -->
   <view class="hero">
     <view class="hero-row">

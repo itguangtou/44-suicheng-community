@@ -1,0 +1,25 @@
+.a-tabs { display: flex; background: white; border-bottom: 1rpx solid #edf1f6; }
+.a-tab {
+  flex: 1;
+  text-align: center;
+  padding: 22rpx 0;
+  font-size: 26rpx;
+  color: #526179;
+  position: relative;
+  &.on {
+    color: #2468d8;
+    font-weight: 600;
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 48rpx;
+      height: 6rpx;
+      border-radius: 4rpx;
+      background: #2468d8;
+    }
+  }
+}
+.a-tab-num { margin-left: 5rpx; font-size: 21rpx; color: #df4141; font-weight: 600; }

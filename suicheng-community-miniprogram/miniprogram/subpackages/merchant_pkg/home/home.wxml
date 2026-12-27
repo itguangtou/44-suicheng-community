@@ -1,20 +1,73 @@
-<app-navbar title="商家工作台" back="{{true}}" theme="merchant" fallbackUrl="/pages/profile/profile"/>
+<app-navbar title="商家工作台" back="{{false}}" theme="storefront" fallbackUrl="/pages/profile/profile"/>
 <view class="m-page tab-safe">
-  <view wx:if="{{!shop}}" class="card" bindtap="onShow">{{failed?'门店加载失败，请确认已通过审核，点击重试':'加载中…'}}</view>
+  <view class="card between" wx:if="{{!shop}}">
+    <view bindtap="onShow">{{failed?'门店加载失败，点击重试':'正在加载门店…'}}</view>
+    <view class="identity" bindtap="switchIdentity">切换身份</view>
+  </view>
   <block wx:else>
     <view class="m-hero">
-      <view class="m-shop"><view class="m-logo">商</view><view class="flex1"><view class="m-name">{{shop.shop}}</view><view class="m-sub">{{shop.location}}</view></view>
-        <view class="m-score"><view class="m-score-num">{{score}}</view>顾客评分</view>
+      <view class="m-shop">
+        <image class="m-logo" src="./store.svg" mode="aspectFit"/>
+        <view class="flex1">
+          <view class="m-name-row">
+            <text class="m-name">{{shop.shop}}</text>
+            <picker wx:if="{{branches.length>1}}" range="{{branches}}" value="{{index}}" range-key="caption" bindchange="changeShop">
+              <view class="m-switch">切换门店 <t-icon name="chevron-down" size="22rpx"/></view>
+            </picker>
+          </view>
+          <view class="m-sub"><t-icon name="check-circle-filled" size="25rpx" color="#16896b"/> 已认证商家 · 服务费 {{rate}}</view>
+          <view class="m-sub">{{shop.location}}</view>
+        </view>
+        <view class="m-right">
+          <view class="identity" bindtap="switchIdentity"><t-icon name="swap" size="26rpx"/>切换身份</view>
+          <navigator class="m-score" url="/subpackages/merchant_pkg/reviews/reviews">
+            <t-icon name="star-filled" color="#df7609" size="27rpx"/>{{score}} 分
+          </navigator>
+        </view>
       </view>
-      <view class="between" style="margin-top:36rpx">今日订单净成交 ¥{{today}}<text>待复核 ¥{{pending}}</text></view>
+      <view class="m-data">
+        <view class="m-data-item"><view class="m-data-num">¥{{today}}</view><view class="m-data-label">今日净成交（元）</view></view>
+        <view class="m-data-line"></view>
+        <navigator class="m-data-item" url="/subpackages/merchant_pkg/settlement/settlement"><view class="m-data-num">{{net==='—'?'—':'¥'+net}}</view><view class="m-data-label">待结算 · 含待复核</view></navigator>
+      </view>
     </view>
-    <navigator class="card" url="/subpackages/mall_pkg/trade/trade?scope=shop">
-      <view class="between"><text class="section-title">门店订单</text>查看全部 ›</view>
-      <view class="note-box">待接单 {{waiting}}　履约中 {{serving}}</view>
+    <view class="card between" bindtap="campaigns">社区促销活动<text>查看与报名 ›</text></view>
+    <view class="card m-card" wx:for="{{refunds}}" wx:key="id">
+      <view class="between">服务售后 · ¥{{item.yuan}}<text>{{item.state==='arbitrating'?'物业仲裁中':'待处理'}}</text></view>
+      <view class="mc-info-row" user-select>{{item.tradeId}}</view>
+      <view class="mc-info-row">{{item.created}}　{{item.reason}}</view>
+      <view wx:if="{{item.state==='refunding'}}" class="between mc-foot">
+        <text class="flex1">申请满 24 小时转物业仲裁</text>
+        <view class="btn-mini btn-merchant" data-id="{{item.id}}" bindtap="refundVisit">同意退款</view>
+      </view>
+    </view>
+    <view class="m-tabs">
+      <view wx:for="{{tabs}}" wx:key="name" data-index="{{index}}" bindtap="select" class="m-tab {{active===index?'active':''}}">{{item.name}}<text class="m-tab-num" wx:if="{{counts[index]}}">{{counts[index]}}</text></view>
+    </view>
+    <navigator class="between order-head" url="/subpackages/mall_pkg/trade/trade?scope=shop">
+      <text>门店订单</text><text>查看全部 ›</text>
     </navigator>
-    <navigator class="card between" url="/subpackages/merchant_pkg/goods/goods">管理商品<text>库存与上架 ›</text></navigator>
-    <navigator class="card between" url="/subpackages/merchant_pkg/settlement/settlement">结算对账<text>查看明细 ›</text></navigator>
-    <navigator class="card between" url="/subpackages/merchant_pkg/reviews/reviews">顾客评价<text>回复业主 ›</text></navigator>
+    <view wx:if="{{!rows.length}}" class="card no-orders">暂无{{tabs[active].name}}订单</view>
+    <view class="card m-card" wx:for="{{rows}}" wx:key="id">
+      <view class="mc-head"><text class="mc-no">{{item.created}}</text><text class="mc-status {{item.state}}">{{item.label}}</text></view>
+      <view class="mc-info-row" user-select>订单号 {{item.id}}</view>
+      <view class="mc-items">
+        <view class="mc-item" wx:for="{{item.lines}}" wx:for-item="line" wx:key="id">
+          <image class="mc-gimg" src="{{line.cover}}" mode="aspectFill"/>
+          <text class="mc-gname flex1">{{line.name}}</text><text class="mc-qty">×{{line.qty}}</text><text class="mc-price">¥{{line.priceText}}</text>
+        </view>
+      </view>
+      <view class="mc-info">
+        <view class="mc-info-row"><text class="mc-label">{{item.delivery==='pickup'?'自提':'配送'}}</text>{{item.delivery==='pickup'?'到店自提':item.address}}</view>
+        <view class="mc-info-row mc-remark" wx:if="{{item.remark}}"><text class="mc-label">备注</text>{{item.remark}}</view>
+      </view>
+      <view class="between mc-foot">
+        <text class="flex1">实付 <text class="mc-total">¥{{item.amountText}}</text></text>
+        <navigator class="btn-mini btn-line" url="/subpackages/mall_pkg/trade/trade?scope=shop&id={{item.tradeId}}">详情</navigator>
+        <view wx:if="{{item.state==='pending'}}" class="btn-mini btn-merchant" bindtap="accept" data-id="{{item.id}}">接单</view>
+      </view>
+    </view>
   </block>
 </view>
+<identity-sheet id="identities" current="merchant" active-shop="{{shop ? shop.shop : ''}}"/>
 <role-tabbar role="merchant" active="home"/>

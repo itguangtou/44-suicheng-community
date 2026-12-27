@@ -18,13 +18,39 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class PersonalService {
+    private final com.itguangtou.mapper.InboxQueryMapper messages;
+    public List<com.itguangtou.mapper.InboxQueryMapper.Message> inbox(long community,long user) {
+        return messages.inbox(community,user);
+    }
     private final DeliveryAddressMapper deliveryAddressMapper;
     private final ShopApplicationMapper shopApplicationMapper;
     private final UserMapper userMapper;
+    private final com.itguangtou.mapper.ShopProfileMapper profiles;
+
+    public record Profile(String category,String bank,String tail) {}
+    @Transactional
+    public void profile(long community,long user,Profile p) {
+        String category=text(p.category,32);
+        String bank=p.bank==null?"":p.bank.strip(), tail=p.tail==null?"":p.tail.strip();
+        if ((!bank.isEmpty() || !tail.isEmpty()) && (!bank.matches("[一-龥a-zA-Z（）() ]{2,40}") || !tail.matches("[0-9]{4}")))
+            throw new BusinessException("请填写银行名称和四位尾号");
+        var shop=shopApplicationMapper.selectOne(Wrappers.<ShopApplication>lambdaQuery()
+            .eq(ShopApplication::getUserId,user).eq(ShopApplication::getCommunityId,community).last("FOR UPDATE"));
+        if(shop==null) throw new BusinessException("请先提交入驻申请");
+        var data=new com.itguangtou.pojo.entity.ShopProfile().setShopId(shop.getId()).setCategory(category).setBank(bank).setTail(tail);
+        if(profiles.selectById(shop.getId())==null) profiles.insert(data);
+        else profiles.updateById(data);
+    }
 
     public record Address(Long id, String recipient, String phone, String detail, String tag, boolean primary) {}
     public record Application(Long id, String shop, String contact, String phone, String location,
-                              String license, boolean agreed, String status, String reason) {}
+                              String license, boolean agreed, String status, String reason,
+                              String category, String bank, String tail) {
+        public Application(Long id,String shop,String contact,String phone,String location,String license,
+                           boolean agreed,String status,String reason) {
+            this(id,shop,contact,phone,location,license,agreed,status,reason,null,null,null);
+        }
+    }
 
     private void lockUser(long user) {
         if (userMapper.selectList(Wrappers.<User>lambdaQuery().select(User::getId)
@@ -80,6 +106,14 @@ public class PersonalService {
             throw new BusinessException("地址不存在");
     }
 
+    public Application mine(long community,long user) {
+        var a=applications(community,user).stream().findFirst().orElse(null);
+        if(a==null) return null;
+        var info=profiles.selectById(a.id);
+        return info==null?a:new Application(a.id,a.shop,a.contact,a.phone,a.location,a.license,a.agreed,
+            a.status,a.reason,info.getCategory(),info.getBank(),info.getTail());
+    }
+
     public List<Application> applications(long community, Long user) {
         return shopApplicationMapper.selectList(Wrappers.<ShopApplication>lambdaQuery()
                 .eq(ShopApplication::getCommunityId, community)
@@ -107,6 +141,8 @@ public class PersonalService {
                 .eq(ShopApplication::getCommunityId, community).eq(ShopApplication::getUserId, user)
                 .eq(ShopApplication::getStatus, "rejected")) != 1)
             throw new BusinessException("申请已提交，不能重复提交");
+        if (a.category!=null || a.bank!=null || a.tail!=null)
+            profile(community,user,new Profile(a.category,a.bank,a.tail));
     }
 
     @Transactional

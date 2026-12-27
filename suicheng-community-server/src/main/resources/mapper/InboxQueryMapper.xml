@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itguangtou.mapper.InboxQueryMapper">
+    <!-- 每次读取重新判断小区、房屋和家属授权，不复制健康数据或内部跟进内容。 -->
+    <select id="inbox" resultType="com.itguangtou.mapper.InboxQueryMapper$Message">
+        select 'fee' kind,trim(cast(b.id as char(40))) ref,concat(b.cycle,' · ',b.item,' 待缴') title,
+          coalesce((select max(f.created_at) from tb_fee_follow f where f.bill_id=b.id and f.revoked_at is null),b.created_at) stamp
+        from tb_fee_bill b join tb_house h on h.id=b.house_id and h.community_id=b.community_id
+        where b.community_id=#{community} and b.active=1 and b.receipt_no is null and h.deleted=0
+        and <include refid="com.itguangtou.mapper.FeeQueryMapper.paymentAccess"/>
+        union all
+        select 'repair',trim(cast(r.id as char(40))),concat(r.category,' · 报修进度已更新'),max(e.created_at)
+        from tb_repair r join tb_repair_event e on e.repair_id=r.id
+        where r.community_id=#{community} and r.user_id=#{user} group by r.id,r.category
+        union all
+        select 'mall',trim(cast(t.id as char(40))),concat(o.shop,' · 订单进度已更新'),max(e.created_at)
+        from tb_trade t join tb_shop_order o on o.trade_id=t.id join tb_trade_event e on e.order_id=o.id
+        where t.community_id=#{community} and t.user_id=#{user} group by t.id,o.id,o.shop
+        union all
+        select 'shop',trim(cast(a.id as char(40))),concat(o.shop,' · 有订单待接单'),t.created_at
+        from tb_shop_order o join tb_trade t on o.trade_id=t.id join tb_shop_application a on a.id=o.shop_id
+        where t.community_id=#{community} and a.community_id=#{community} and a.user_id=#{user} and a.status='approved' and o.state='pending'
+        union all
+        select 'shop',trim(cast(a.id as char(40))),concat(a.shop,' · 有服务退款申请待处理'),d.opened_at
+        from tb_visit_dispute d join tb_visit v on v.id=d.visit_id join tb_sim_visit pay on pay.visit_id=v.id
+        join tb_shop_application a on a.id=pay.shop_id and a.community_id=v.community_id
+        where v.community_id=#{community} and a.user_id=#{user} and a.status='approved' and v.status='refunding'
+        union all
+        select 'visit',trim(cast(v.id as char(40))),concat(v.name,' · 服务进度已更新'),max(e.created_at)
+        from tb_visit v left join tb_care_profile p on p.id=v.profile_id join tb_visit_event e on e.visit_id=v.id
+        where v.community_id=#{community} <include refid="com.itguangtou.mapper.VisitQueryMapper.memberScope"/>
+        group by v.id,v.name
+        union all
+        select 'health',trim(cast(p.id as char(40))),'有测量记录超出设置范围，请查看健康档案',max(a.created_at)
+        from tb_care_alert a join tb_care_profile p on p.id=a.profile_id
+        where a.kind='health' and p.community_id=#{community} and p.collect_health=1 and
+          (p.user_id=#{user} or exists(select 1 from tb_care_grant g where g.profile_id=p.id
+          and g.scope_name='health' and g.delegate_id=#{user} and g.enabled=1
+          <include refid="com.itguangtou.mapper.CareQueryMapper.validGrant"/>))
+        group by p.id
+        union all
+        select 'sos',trim(cast(p.id as char(40))),'物业求助进度已更新',max(coalesce(a.handled_at,a.created_at))
+        from tb_care_alert a join tb_care_profile p on p.id=a.profile_id
+        where a.kind='sos' and p.community_id=#{community} and (p.user_id=#{user} or exists(
+          select 1 from tb_care_grant g where g.profile_id=p.id and g.scope_name in ('booking','booking_pay','contact')
+          and g.delegate_id=#{user} and g.enabled=1 <include refid="com.itguangtou.mapper.CareQueryMapper.validGrant"/>))
+        group by p.id
+        union all
+        select 'notice',trim(cast(n.id as char(40))),n.title,n.created_at from tb_announcement n
+        where n.community_id=#{community} and n.active=1
+        and not exists(select 1 from tb_announcement_read r where r.notice_id=n.id and r.user_id=#{user})
+        order by stamp desc limit 100
+    </select>
+</mapper>

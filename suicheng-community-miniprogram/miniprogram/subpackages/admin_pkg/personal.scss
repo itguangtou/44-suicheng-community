@@ -1,0 +1,19 @@
+@import '../../assets/styles/personal.scss';
+@import './surface.scss';
+
+.personal {
+  padding-top: 0;
+  .card { font-size: 27rpx; line-height: 1.6; }
+  .heading { font-size: 30rpx; margin-bottom: 0; }
+  .badge { flex-shrink: 0; margin-right: 0; background: #eaf3ff; color: $admin; }
+  .actions {
+    padding-top: 18rpx;
+    border-top: 1rpx solid #edf1f6;
+    margin-top: 20rpx;
+    gap: 16rpx;
+    flex-wrap: wrap;
+    .link, .danger { padding: 10rpx 24rpx; font-size: 25rpx; border-radius: 36rpx; }
+    .link { background: #eaf3ff; color: $admin; }
+    .danger { background: #fff1f0; }
+  }
+}

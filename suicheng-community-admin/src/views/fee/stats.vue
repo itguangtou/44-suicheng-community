@@ -52,7 +52,7 @@ const kpis = computed<KpiItem[]>(() => {
   const s = summarize(filtered.value)
   return [
     { label: '应收总额', value: '¥' + fenToYuan(s.due), sub: s.count + ' 笔账单', icon: 'receipt' },
-    { label: '已收金额', value: '¥' + fenToYuan(s.paid), sub: '收缴率 ' + s.rate, icon: 'check', tone: 'primary' },
+    { label: '已销账金额', value: '¥' + fenToYuan(s.paid), sub: '收缴率 ' + s.rate, icon: 'check', tone: 'primary' },
     { label: '待收欠费', value: '¥' + fenToYuan(s.unpaid), sub: '未缴 ' + s.unpaidCount + ' 笔', icon: 'warn', tone: 'danger' },
     { label: '电子收据', value: s.receipts + ' 张', sub: '按收据号去重', icon: 'report', tone: 'info' },
   ]
@@ -96,12 +96,12 @@ function reset() {
     <template v-else>
       <KpiStrip :items="kpis" :cols="4" />
       <PageTableCard v-model:page="page" v-model:page-size="pageSize" :total="total"
-        title="各账期收缴情况" subtitle="按账单所属月份汇总，反映当前缴费状态">
+        title="各账期收缴情况" subtitle="按账单所属月份汇总，已销账金额含优惠券抵扣">
         <template #actions><el-button @click="reload">刷新统计</el-button></template>
         <el-table :data="list" height="100%" border>
           <el-table-column prop="cycle" label="账期" width="100" align="center" />
           <el-table-column prop="count" label="账单数" align="center" />
-          <el-table-column v-for="col in [{key:'due', label:'应收'}, {key:'paid', label:'已收'}, {key:'unpaid', label:'待收'}]"
+          <el-table-column v-for="col in [{key:'due', label:'应收'}, {key:'paid', label:'已销账'}, {key:'unpaid', label:'待收'}]"
             :key="col.key" :label="col.label + '（元）'" align="center" min-width="125">
             <template #default="{ row }">
               <span class="tabular" :class="{ 'text-red-600': col.key === 'unpaid' && row.unpaid }">{{ fenToYuan(row[col.key]) }}</span>

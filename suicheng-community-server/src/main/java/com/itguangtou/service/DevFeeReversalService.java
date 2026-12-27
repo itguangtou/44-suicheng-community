@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 @Profile("dev & !prod")
 @RequiredArgsConstructor
 public class DevFeeReversalService {
+    private final com.itguangtou.mapper.SimulationQueryMapper sim;
     private final FeeBillMapper bills;
     private final FeeReceiptMapper receipts;
 
@@ -28,11 +29,15 @@ public class DevFeeReversalService {
                 .orderByAsc(FeeBill::getId).last("FOR UPDATE"));
         var receipt=receipts.selectOne(Wrappers.<FeeReceipt>lambdaQuery()
                 .eq(FeeReceipt::getReceiptNo,number).isNull(FeeReceipt::getReversedAt).last("FOR UPDATE"));
+        Long discount=sim.saved(number);
         if (receipt==null || rows.isEmpty() || !"模拟支付".equals(receipt.getMethod())
                 || !receipt.getChannelId().startsWith("SIM:") || !number.equals(receipt.getReceiptNo())
                 || rows.stream().anyMatch(b -> b.getCommunityId()!=community || b.getActive()==null)
-                || rows.stream().mapToLong(FeeBill::getAmount).sum()!=receipt.getAmount())
+                || rows.stream().mapToLong(FeeBill::getAmount).sum()!=receipt.getAmount()+(discount==null?0:discount))
             throw new BusinessException("模拟收据不可撤销，请刷新");
+        if(discount!=null && sim.undo(sim.redeemed(number),number.substring(4))!=1)
+            throw new BusinessException("请核对物业券使用记录");
+        sim.reversal(number,community);
         String lines=rows.stream().map(b -> b.getId()+":"+b.getAmount()).collect(Collectors.joining(","));
         // 保留原渠道号和明细快照，同时释放模拟支付幂等键。
         if (receipts.update(Wrappers.<FeeReceipt>lambdaUpdate().eq(FeeReceipt::getReceiptNo,number)

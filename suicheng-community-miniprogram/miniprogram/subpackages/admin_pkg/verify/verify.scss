@@ -1,4 +1,4 @@
-@import '../../../assets/styles/variables.scss';
+@import '../surface.scss';
 
 .a-page {
   min-height: 100vh;
@@ -6,8 +6,7 @@
 
 .v-head {
   padding: 26rpx 28rpx 30rpx;
-  background: $admin;
-  color: #ffffff;
+  @include summary;
 }
 
 .v-head-title {
@@ -18,11 +17,11 @@
 .v-head-sub {
   margin-top: 8rpx;
   font-size: 23rpx;
-  color: rgba(255, 255, 255, 0.85);
+  color: $muted;
 }
 
 .a-list {
-  padding-top: 20rpx;
+  padding-top: 1rpx;
 }
 
 .pb-12 {
@@ -56,6 +55,7 @@
 }
 
 .v-ops {
+  flex-wrap: wrap;
   margin-top: 16rpx;
   padding-top: 14rpx;
   border-top: 1rpx solid $divider;
@@ -87,3 +87,5 @@
   font-size: 22rpx;
   color: $text-muted;
 }
+
+.card input { padding: 0 22rpx; height: 72rpx; background: #f5f7fa; border-radius: 16rpx; font-size: 26rpx; }

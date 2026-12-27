@@ -12,6 +12,7 @@ export async function serviceDesk() {
 }
 export async function callService() {
   const desk=await serviceDesk()
+    if (userStore.demo) { wx.showToast({title:'演示模式不拨打电话',icon:'none'}); return }
   if (desk?.phone) await wx.makePhoneCall({phoneNumber:desk.phone}).catch(()=>{})
   else wx.showToast({title:'暂未获取到本小区热线',icon:'none'})
 }

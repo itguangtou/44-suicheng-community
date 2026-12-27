@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { CacheEnum } from '@/enums/cacheEnum'
 import type { RoleType } from '@/enums/roleEnum'
 
+import type { DemoSession } from '@/api/modules/demo'
+
 export interface AdminUserInfo {
   id: string
   name: string
@@ -14,6 +16,7 @@ export interface AdminUserInfo {
 export const useUserStore = defineStore('user', {
   state: () => ({
     token: '',
+    demo: null as DemoSession | null,
     userInfo: null as AdminUserInfo | null,
     permKeys: [] as string[],
   }),
@@ -33,12 +36,13 @@ export const useUserStore = defineStore('user', {
     },
     logout() {
       this.token = ''
+      this.demo = null
       this.userInfo = null
       this.permKeys = []
     },
   },
   persist: {
     key: CacheEnum.USER_INFO_KEY,
-    storage: localStorage,
+    storage: import.meta.env.VITE_DEMO === 'true' ? sessionStorage : localStorage,
   },
 })

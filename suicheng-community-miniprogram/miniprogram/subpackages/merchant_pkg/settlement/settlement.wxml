@@ -1,11 +1,3 @@
-<app-navbar title="对账结算" back="{{true}}" theme="merchant" fallbackUrl="/subpackages/merchant_pkg/home/home"/>
-<view class="tab-safe">
-  <view class="card">订单完成 7 天后按合同计算服务费，达到起结金额后由物业生成结算单。复核状态仅代表内部确认。</view>
-  <view wx:if="{{!rows.length}}" class="card" bindtap="onShow">{{busy?'加载中…':failed?'点击重试':'暂无结算单'}}</view>
-  <view wx:for="{{rows}}" wx:key="id" class="card">
-    <view class="between"><text class="section-title">应得 ¥{{item.net}}</text>{{item.state==='pending'?'待复核':'已复核，待分账'}}</view>
-    <view class="note-box">{{item.created}} · 成交 ¥{{item.gross}} · 服务费 ¥{{item.cost}}</view>
-    <text user-select>{{item.id}}</text>
-  </view>
-</view>
+<app-navbar title="结算对账" back="{{true}}" theme="merchant" fallbackUrl="/subpackages/merchant_pkg/home/home"/>
+<view class="s-page tab-safe"><settlement-center /></view>
 <role-tabbar role="merchant" active="settlement"/>

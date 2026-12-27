@@ -1,4 +1,5 @@
-import { request, resolveMediaUrl } from '../request'
+import { forShop } from './branch'
+import { browse, request, resolveMediaUrl } from '../request'
 import { userStore } from '../../store/userStore'
 import type { GoodsItem } from '../../types/entity'
 
@@ -13,13 +14,12 @@ export const catalog = {
   async load() {
     const token = userStore.token
     this.rows = []
-    if (!token) return []
-    const rows = await request<Product[]>({ url: '/catalog/products' })
+    const rows = await browse<Product[]>('/catalog/products')
     if (token !== userStore.token) return []
     this.rows = rows.map(p => ({ ...p, cover: resolveMediaUrl(p.cover), icon: 'shop' }))
     return this.rows
   },
-  mine: () => request<Product[]>({ url: '/catalog/mine' }),
-  save: (data: object) => request<void>({ url: '/catalog/mine', method: 'POST', data, showLoading: true }),
-  change: (id: string, target: string) => request<void>({ url: '/catalog/mine/' + id + '/' + target, method: 'PUT' }),
+  mine: () => request<Product[]>({ url: forShop('/catalog/mine') }),
+  save: (data: object) => request<void>({ url: forShop('/catalog/mine'), method: 'POST', data, showLoading: true }),
+  change: (id: string, target: string) => request<void>({ url: forShop('/catalog/mine/' + id + '/' + target), method: 'PUT' }),
 }

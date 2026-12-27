@@ -1,6 +1,5 @@
 package com.itguangtou.controller;
 
-import com.itguangtou.enums.MpRoleEnum;
 import com.itguangtou.enums.ResultCodeEnum;
 import com.itguangtou.exception.BusinessException;
 import com.itguangtou.handler.Result;
@@ -12,7 +11,6 @@ import com.itguangtou.utils.UserContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
-import static com.itguangtou.constant.SecurityConstants.USER_TYPE_MP;
 import static com.itguangtou.utils.UserContext.*;
 
 @RestController
@@ -25,9 +23,7 @@ public class FeeController {
 
     private UserContext.LoginUser staff(String permission) {
         var u = require();
-        boolean valid = USER_TYPE_MP.equals(u.getUserType())
-            ? MpRoleEnum.PROPERTY.getValue().equals(u.getRole())
-            : "manager".equals(u.getRole()) || u.getPermKeys().contains(permission);
+        boolean valid = u.can(permission);
         if (!valid || u.getCommunityId()==null) throw new BusinessException(ResultCodeEnum.FORBIDDEN);
         return u;
     }

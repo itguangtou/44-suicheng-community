@@ -144,6 +144,11 @@ public class AuthServiceImpl implements AuthService {
                 throw new BusinessException(MessageConstants.USER_NOT_EXIST);
             }
             UserVo userVo = userService.toUserVo(user);
+            if (current.staffRole() != null) {
+                userVo.setStaffRole(current.getRole());
+                userVo.setStaffLabel(current.staffRole().getLabel());
+                userVo.setStaffPermissions(current.getPermKeys());
+            }
             vo.setMpUser(userVo);
             vo.setNeedCompleteProfile(!Boolean.TRUE.equals(userVo.getProfileCompleted()));
         } else {

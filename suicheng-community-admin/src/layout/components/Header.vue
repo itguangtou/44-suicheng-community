@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { changeDemo, demoEnabled, exitDemo } from '@/api/modules/demo'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -34,6 +35,7 @@ function onCommand(cmd: string) {
       })
       .catch(() => {})
   } else if (cmd === 'logout') {
+    if (demoEnabled) { void exitDemo(); return }
     userStore.logout()
     ElMessage.success('已退出登录')
     router.replace('/login')
@@ -65,7 +67,14 @@ function onCommand(cmd: string) {
 
     <!-- 右侧：小区切换 + 待办快捷 + 当前用户 -->
     <div class="flex items-center gap-3">
+      <template v-if="demoEnabled && userStore.demo">
+        <span class="text-xs text-emerald-800">{{ userStore.demo.label }} · {{ userStore.demo.batch }} · {{ appStore.communityName }} · 模拟支付</span>
+        <el-select class="demo-switch" style="width:124px" :model-value="userStore.demo.role" @change="changeDemo">
+          <el-option v-for="choice in userStore.demo.choices" :key="choice.key" :value="choice.key" :label="choice.label" />
+        </el-select>
+      </template>
       <el-select
+        v-else
         :model-value="appStore.communityName"
         size="small"
         style="width: 132px"
@@ -97,7 +106,8 @@ function onCommand(cmd: string) {
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item command="settings">账号与权限管理</el-dropdown-item>
-            <el-dropdown-item command="reset">重置本地演示数据</el-dropdown-item>
+            <el-dropdown-item v-if="demoEnabled" @click="exitDemo(true)">退出并管理测试账号</el-dropdown-item>
+            <el-dropdown-item v-else command="reset">重置本地演示数据</el-dropdown-item>
             <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
           </el-dropdown-menu>
         </template>

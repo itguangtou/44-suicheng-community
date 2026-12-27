@@ -5,6 +5,7 @@ import com.itguangtou.interceptor.RequireSysPerm;
 import com.itguangtou.pojo.dto.SysRoleDto;
 import com.itguangtou.pojo.vo.SysRoleVo;
 import com.itguangtou.service.SysRoleService;
+import com.itguangtou.utils.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,13 +36,14 @@ public class SysRoleController {
     @GetMapping("/list")
     public Result<List<SysRoleVo>> list(@RequestParam(required = false) Long communityId) {
         log.debug("查询PC端岗位角色权限矩阵, communityId={}", communityId);
-        return Result.ok(sysRoleService.listRoles(communityId));
+        return Result.ok(sysRoleService.listRoles(UserContext.currentCommunityId()));
     }
 
     @RequireSysPerm("sys")
     @PutMapping("/perm")
     public Result<SysRoleVo> updatePerm(@RequestBody SysRoleDto dto) {
         log.info("更新PC端岗位权限矩阵, roleCode={}, permKeys={}", dto.getRoleCode(), dto.getPermKeys());
+        dto.setCommunityId(UserContext.currentCommunityId());
         return Result.ok(sysRoleService.updateRolePerm(dto));
     }
 }

@@ -47,6 +47,15 @@
       </view>
     </view>
 
+    <block wx:if="{{!loggingIn}}">
+      <view class="ob-row"><text class="ob-row-label">姓名</text>
+        <input class="ob-nick-input" maxlength="30" model:value="{{nameText}}" placeholder="业务联系时使用（选填）"/></view>
+      <view class="ob-row"><text class="ob-row-label">地址</text>
+        <input class="ob-nick-input" maxlength="150" model:value="{{addressText}}" placeholder="默认联系地址（选填）"/></view>
+      <view class="ob-row"><text class="ob-row-label">电话</text>
+        <button size="mini" disabled="{{submitting}}" open-type="getPhoneNumber" bindgetphonenumber="bindMobile">{{mobile?'更换微信手机号':'绑定微信手机号'}}</button></view>
+    </block>
+
     <!-- 隐私政策勾选 -->
     <view class="ob-agree" aria-role="checkbox" aria-checked="{{agreedTerms}}" bindtap="toggleAgree">
       <view class="ob-check {{agreedTerms ? 'checked' : ''}}">

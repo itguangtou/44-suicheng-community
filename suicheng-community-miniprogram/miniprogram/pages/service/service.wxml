@@ -217,38 +217,40 @@
   </view>
 
   <!-- 模拟收银台 -->
-  <view class="sheet-mask" wx:if="{{showPay}}" bindtap="closePay" />
+  <view class="sheet-mask cashier-mask" wx:if="{{showPay}}" bindtap="closePay" />
   <view class="sheet-panel cashier" wx:if="{{showPay}}">
     <view class="cashier-head">
       <view wx:if="{{payStage !== 'paying'}}" class="cashier-close" bindtap="closePay" aria-label="关闭">
-        <t-icon name="close" size="40rpx" color="#34383e" />
+        <t-icon name="close" size="40rpx" color="#191919" />
       </view>
-      <text>模拟支付</text>
+      <text>微信支付</text>
     </view>
     <view class="cashier-body">
       <block wx:if="{{payStage === 'cashier'}}">
         <view class="cashier-merchant">{{feeMerchant}}</view>
-        <view class="cashier-amount tabular"><text>¥</text>{{checkedTotal}}</view>
+        <view class="cashier-amount tabular"><text>¥</text>{{paymentText}}</view>
         <view class="cashier-caption">物业缴费 · 共 {{payIds.length}} 项</view>
+        <picker wx:if="{{feeVouchers.length}}" range="{{feeChoices}}" value="{{feeVoucherIndex}}" bindchange="chooseFeeVoucher">
+          <view class="cashier-method">物业券　{{feeChoices[feeVoucherIndex]}} ›</view>
+        </picker>
         <view class="cashier-method">
-          <view class="cashier-wallet"><t-icon name="wallet" size="34rpx" color="#fff" /></view>
-          <text class="flex1">模拟零钱</text>
-          <t-icon name="check" size="40rpx" color="#07b55c" />
+          <text class="flex1">付款方式</text>
+          <view class="cashier-wallet">¥</view>
+          <text>零钱</text>
+          <t-icon name="check" size="38rpx" color="#07c160" />
         </view>
-        <view class="cashier-caption">仅更新测试账单，不会扣除真实资金</view>
-        <button class="cashier-action" bindtap="simulatePay">确认模拟支付</button>
-        <view class="cashier-link" bindtap="closePay">取消支付</view>
+        <button class="cashier-action" hover-class="cashier-pressed" bindtap="simulatePay">支付</button>
       </block>
       <block wx:elif="{{payStage === 'paying'}}">
         <view class="cashier-spinner"></view>
-        <view class="cashier-title">正在模拟支付</view>
+        <view class="cashier-title">正在支付</view>
         <view class="cashier-caption">正在核对账单并生成电子收据…</view>
       </block>
       <block wx:elif="{{payStage === 'success'}}">
-        <t-icon name="check-circle-filled" size="104rpx" color="#07b55c" />
-        <view class="cashier-title">模拟支付成功</view>
-        <view class="cashier-amount tabular"><text>¥</text>{{checkedTotal}}</view>
-        <view class="cashier-caption">{{payIds.length}} 项账单已缴清，未实际扣款</view>
+        <t-icon name="check-circle-filled" size="104rpx" color="#07c160" />
+        <view class="cashier-title">支付成功</view>
+        <view class="cashier-amount tabular"><text>¥</text>{{paymentText}}</view>
+        <view class="cashier-caption">{{payIds.length}} 项账单已缴清</view>
         <button class="cashier-action" bindtap="closePay">完成</button>
         <view class="cashier-link" bindtap="viewPayReceipt">查看电子收据</view>
       </block>
@@ -259,6 +261,7 @@
         <button class="cashier-action" bindtap="closePay">刷新账单</button>
       </block>
     </view>
+    <view class="cashier-notice">模拟支付，不会实际扣款</view>
   </view>
 </view>
 

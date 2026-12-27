@@ -1,6 +1,5 @@
 package com.itguangtou.controller;
 
-import com.itguangtou.enums.MpRoleEnum;
 import com.itguangtou.enums.ResultCodeEnum;
 import com.itguangtou.exception.BusinessException;
 import com.itguangtou.handler.Result;
@@ -18,6 +17,7 @@ import static com.itguangtou.constant.SecurityConstants.USER_TYPE_MP;
 @RequireLogin
 public class OverviewController {
     private final OverviewService overview;
+    private final com.itguangtou.service.SettlementCenter center;
     @GetMapping("/overview/monthly")
     public Result<List<Map<String,Object>>> monthly(@RequestParam String end,@RequestParam int months) {
         requirePcUserId();
@@ -33,10 +33,12 @@ public class OverviewController {
     public Result<Map<String,Object>> report() {
         var u=require();
         boolean mp=USER_TYPE_MP.equals(u.getUserType());
-        if (u.getCommunityId()==null || (mp && !MpRoleEnum.PROPERTY.getValue().equals(u.getRole())))
+        if (u.getCommunityId()==null || (mp && u.staffRole()==null))
             throw new BusinessException(ResultCodeEnum.FORBIDDEN);
-        var scope=mp || "manager".equals(u.getRole()) ? Set.of("verify","bill","repair","mall","settle","elder")
+        var scope= "manager".equals(u.getRole()) ? Set.of("verify","bill","repair","mall","settle","elder")
             : Set.copyOf(u.getPermKeys());
-        return Result.ok(overview.report(u.getCommunityId(),LocalDate.now(),scope));
+        var result=overview.report(u.getCommunityId(),LocalDate.now(),scope);
+        if(mp && u.can("settle")) center.addSummary(result,u.getCommunityId());
+        return Result.ok(result);
     }
 }

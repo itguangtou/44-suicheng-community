@@ -34,7 +34,7 @@ async function test() {
   assert.equal(calls, 1)
   assert.equal(path, '')
   options = {
-    item: { id: '7', serviceType: 'ELDER', category: '助洁', name: '助洁服务', price: 8800 },
+    item: { id: '7', serviceType: 'ELDER', category: '助洁', name: '助洁服务', price: 8800, extras:[{name:'清洁剂',price:120}] },
     recipients: [
       { id: '1', name: '甲', self: true, room: '101', subsidy: 2000 },
       { id: '2', name: '乙', self: false, room: '102', subsidy: 0 },
@@ -57,7 +57,11 @@ async function test() {
   await page.onLoad({ id: '7' })
   const detail = value => ({ detail: { value } })
   assert.equal(page.data.payable, '68.00')
+  page.extra({...detail(true),currentTarget:{dataset:{index:0}}})
+  assert.equal(page.data.payable, '69.20')
   page.benefit(detail(false))
+  assert.equal(page.data.payable, '89.20')
+  page.extra({...detail(false),currentTarget:{dataset:{index:0}}})
   assert.equal(page.data.payable, '88.00')
   page.note(detail('个人备注'))
   page.profileChange(detail(1))
@@ -99,6 +103,7 @@ async function test() {
     {id:'c', serviceType:'ELDER', state:'completed', profileId:'3'},
   ]
   load('subpackages/elder_pkg/records/records', {
+    '../../../api/modules/simulation': {simulation: true},
     '../../../api/modules/care': {care}, '../../../utils/router': router,
   })
   page.onLoad({all:'1'})
@@ -117,6 +122,32 @@ async function test() {
   page.onLoad({profile:'2'})
   await page.onShow()
   assert.equal(ids(),'b')
+  let pressure
+  const health={
+    profiles:async()=>[{id:'1',userId:'1',collect:true}],
+    grants:async()=>[],plans:async()=>[],readings:async()=>[],
+    baths:async()=>[{id:'B',name:'助浴',scheduled:'2026-12-21 11:00:00',status:'serving'}],
+    write:async(path,data,method)=>{pressure={path,data,method}},
+  }
+  load('subpackages/elder_pkg/health/health',{
+    '../../../api/modules/care':{care:health},
+    '../../../store/userStore':{userStore:{userInfo:{id:'1'}}},
+  })
+  page.onLoad({id:'1'})
+  await page.load()
+  assert.deepEqual(page.data.baths.map(b=>b.phase),['浴前','浴后'])
+  page.selectBath(detail(1))
+  page.setData({systolic:'126',diastolic:'82'})
+  confirm=false
+  await page.recordBath()
+  assert.equal(pressure,undefined)
+  confirm=true
+  await page.recordBath()
+  assert.deepEqual(pressure,{path:'baths/1',method:'POST',data:{visit:'B',phase:'浴后',systolic:126,diastolic:82}})
+  assert.equal(page.data.systolic,'')
+  page.onHide()
+  assert.deepEqual(page.data.baths,[])
+  console.log('助浴阶段选择、二次确认和健康记录清理通过')
   console.log('统一预约列表、跨分类状态筛选与长者记录测试通过')
   console.log('便民房屋、用券与预约测试通过')
   console.log('养老预约弹窗、权限入口、服务对象、补贴、日期、时段、取消与提交模拟测试通过')

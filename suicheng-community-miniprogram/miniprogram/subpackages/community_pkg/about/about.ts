@@ -25,6 +25,7 @@ Page({
   },
   dial() {
     const phoneNumber = this.data.desk?.phone
+    if (userStore.demo) { wx.showToast({title:'演示模式不拨打电话',icon:'none'}); return }
     if (phoneNumber) wx.makePhoneCall({ phoneNumber }).catch(() => {})
   },
 })

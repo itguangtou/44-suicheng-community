@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -101,7 +102,7 @@ public class HouseMemberServiceImpl extends ServiceImpl<HouseMemberMapper, House
     private House resolveOrCreateHouse(Long communityId, HouseMemberDto dto) {
         if (dto.getHouseId() != null) {
             House house = Db.getById(dto.getHouseId(), House.class);
-            if (house == null) {
+            if (house == null || !Objects.equals(house.getCommunityId(), communityId)) {
                 throw new BusinessException("目标房屋档案不存在");
             }
             return house;
@@ -171,6 +172,9 @@ public class HouseMemberServiceImpl extends ServiceImpl<HouseMemberMapper, House
         if (!AuthStatusEnum.APPROVED.equals(member.getAuthStatus())) {
             throw new BusinessException("仅已通过认证的房屋可设为主房屋");
         }
+        if (member.getValidUntil() != null && member.getValidUntil().isBefore(LocalDate.now())) {
+            throw new BusinessException("房屋绑定已过期，请重新认证");
+        }
         lambdaUpdate().eq(HouseMember::getUserId, userId).set(HouseMember::getIsMain, false).update();
         lambdaUpdate().eq(HouseMember::getId, memberId).set(HouseMember::getIsMain, true).update();
         Db.lambdaUpdate(User.class)
@@ -211,8 +215,7 @@ public class HouseMemberServiceImpl extends ServiceImpl<HouseMemberMapper, House
     @Transactional(rollbackFor = Exception.class)
     public void approve(Long memberId, HouseMemberDto dto, Long auditorId, String auditorName) {
         HouseMember member = lambdaQuery().eq(HouseMember::getId, memberId)
-                .eq(SecurityConstants.USER_TYPE_MP.equals(UserContext.require().getUserType()),
-                        HouseMember::getCommunityId, UserContext.currentCommunityId())
+                .eq(HouseMember::getCommunityId, UserContext.currentCommunityId())
                 .last("FOR UPDATE").one();
         if (member == null) {
             throw new BusinessException(MessageConstants.DATA_NOT_EXIST);
@@ -223,9 +226,14 @@ public class HouseMemberServiceImpl extends ServiceImpl<HouseMemberMapper, House
         if (HouseRelationEnum.TENANT.equals(member.getRelation()) && dto.getValidUntil() == null && member.getValidUntil() == null) {
             throw new BusinessException("租户认证必须设定租赁有效期截止日");
         }
+        LocalDate until = dto.getValidUntil() != null ? dto.getValidUntil() : member.getValidUntil();
+        if (until != null && until.isBefore(LocalDate.now())) {
+            throw new BusinessException("绑定期限已经过去，请重新选择");
+        }
         boolean hasMain = lambdaQuery()
                 .eq(HouseMember::getUserId, member.getUserId())
                 .eq(HouseMember::getAuthStatus, AuthStatusEnum.APPROVED)
+                .and(q -> q.isNull(HouseMember::getValidUntil).or().ge(HouseMember::getValidUntil, LocalDate.now()))
                 .eq(HouseMember::getIsMain, true)
                 .ne(HouseMember::getId, member.getId())
                 .count() > 0;
@@ -282,8 +290,7 @@ public class HouseMemberServiceImpl extends ServiceImpl<HouseMemberMapper, House
             throw new BusinessException("驳回认证申请时必须填写驳回原因");
         }
         HouseMember member = lambdaQuery().eq(HouseMember::getId, memberId)
-                .eq(SecurityConstants.USER_TYPE_MP.equals(UserContext.require().getUserType()),
-                        HouseMember::getCommunityId, UserContext.currentCommunityId())
+                .eq(HouseMember::getCommunityId, UserContext.currentCommunityId())
                 .last("FOR UPDATE").one();
         if (member == null) {
             throw new BusinessException(MessageConstants.DATA_NOT_EXIST);
@@ -375,6 +382,10 @@ public class HouseMemberServiceImpl extends ServiceImpl<HouseMemberMapper, House
 
     @Override
     public List<HouseAuditLogVo> listAuditLogs(Long memberId) {
+        if (!lambdaQuery().eq(HouseMember::getId, memberId)
+                .eq(HouseMember::getCommunityId, UserContext.currentCommunityId()).exists()) {
+            throw new BusinessException(MessageConstants.DATA_NOT_EXIST);
+        }
         List<HouseAuditLog> logs = Db.lambdaQuery(HouseAuditLog.class)
                 .eq(HouseAuditLog::getMemberId, memberId)
                 .orderByAsc(HouseAuditLog::getCreatedAt)

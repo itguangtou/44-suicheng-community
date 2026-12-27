@@ -1,4 +1,4 @@
-@import '../../../assets/styles/variables.scss';
+@import '../surface.scss';
 
 .a-page {
   min-height: 100vh;
@@ -6,8 +6,7 @@
 
 .b-sum {
   padding: 26rpx 28rpx 30rpx;
-  background: $admin;
-  color: #ffffff;
+  @include summary;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -16,12 +15,13 @@
 
 .b-sum-label {
   font-size: 23rpx;
-  color: rgba(255, 255, 255, 0.84);
+  color: $muted;
 }
 
 .b-sum-num {
   margin-top: 8rpx;
-  font-size: 48rpx;
+  font-size: 44rpx;
+  overflow-wrap: anywhere;
   font-weight: 700;
   line-height: 1.1;
 }
@@ -35,7 +35,7 @@
   justify-content: flex-end;
   gap: 14rpx;
   font-size: 23rpx;
-  color: rgba(255, 255, 255, 0.85);
+  color: $muted;
   margin-bottom: 6rpx;
 
   &:last-child {
@@ -45,47 +45,17 @@
 
 .b-sum-v {
   font-weight: 600;
-  color: #ffffff;
+  color: $ink;
 
   &.green {
-    color: #86efac;
+    color: #078267;
   }
 }
 
-.a-tabs {
-  display: flex;
-  background: #ffffff;
-  border-bottom: 1rpx solid $border;
-}
-
-.a-tab {
-  flex: 1;
-  text-align: center;
-  padding: 22rpx 0;
-  font-size: 25rpx;
-  color: $text-secondary;
-  position: relative;
-
-  &.on {
-    color: $admin;
-    font-weight: 600;
-
-    &::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 44rpx;
-      height: 5rpx;
-      border-radius: 3rpx;
-      background: $admin;
-    }
-  }
-}
+@import '../tabs.scss';
 
 .a-list {
-  padding-top: 20rpx;
+  padding-top: 1rpx;
 }
 
 .b-batch {

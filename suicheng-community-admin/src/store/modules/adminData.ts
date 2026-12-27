@@ -740,8 +740,8 @@ export const useAdminDataStore = defineStore('adminData', {
     },
   },
 
-  persist: {
+  persist: import.meta.env.VITE_DEMO === 'true' ? false : {
     key: 'sc_admin_demo_data_v1',
-    storage: localStorage,
+    storage: import.meta.env.VITE_DEMO === 'true' ? sessionStorage : localStorage,
   },
 })

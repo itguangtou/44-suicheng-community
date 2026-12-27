@@ -1,4 +1,4 @@
-@import '../../../assets/styles/variables.scss';
+@import '../surface.scss';
 
 .a-page {
   min-height: 100vh;
@@ -6,8 +6,7 @@
 
 .n-head {
   padding: 26rpx 28rpx 30rpx;
-  background: $admin;
-  color: #ffffff;
+  @include summary;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -22,7 +21,7 @@
 .n-head-sub {
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.85);
+  color: $muted;
 }
 
 .n-head-btn {
@@ -37,6 +36,16 @@
 
 .n-form {
   margin-top: 20rpx;
+}
+
+.n-form-mode {
+  margin-bottom: 18rpx;
+  padding: 10rpx 18rpx;
+  border-radius: $radius-md;
+  background: #eef5fc;
+  color: $admin;
+  font-size: 23rpx;
+  font-weight: 500;
 }
 
 .n-f-row {
@@ -74,6 +83,23 @@
   margin-top: 10rpx;
 }
 
+.n-f-actions {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.n-f-cancel {
+  height: 82rpx;
+  line-height: 82rpx;
+  padding: 0 30rpx;
+  border-radius: $radius-full;
+  background: $bg-page;
+  border: 1rpx solid $border;
+  color: $text-secondary;
+  font-size: 26rpx;
+}
+
 .n-f-submit {
   height: 82rpx;
   line-height: 82rpx;
@@ -84,7 +110,7 @@
 }
 
 .a-list {
-  padding-top: 20rpx;
+  padding-top: 1rpx;
 }
 
 .n-item-top {
@@ -120,6 +146,49 @@
 .n-read-rate {
   color: $admin;
   font-weight: 500;
+}
+
+.n-ops {
+  margin-top: 14rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx dashed $divider;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.n-remind-tip {
+  font-size: 21rpx;
+  color: #0e8a5f;
+}
+
+.n-op-btns {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.n-op-btn {
+  padding: 8rpx 20rpx;
+  border-radius: $radius-full;
+  border: 1rpx solid $border;
+  background: #ffffff;
+  color: $text-secondary;
+  font-size: 22rpx;
+}
+
+.n-op-btn.warn {
+  border-color: #f59e0b;
+  color: #b45309;
+  background: #fffbeb;
+}
+
+.n-op-btn.danger {
+  border-color: #fca5a5;
+  color: #dc2626;
+  background: #fef2f2;
 }
 
 .n-note {

@@ -117,9 +117,9 @@ Page({
       name: '',
       type: '满减',
       rule: '',
-      start: '2026-12-01',
-      end: '2026-12-15',
-      scope: '社区商城全部商家',
+      start: '',
+      end: '',
+      scope: '报名参加的商家',
       budgetYuan: '2000',
     },
   },
@@ -168,7 +168,7 @@ Page({
     })
 
     const promos: PromoView[] = snapshot.promos.map((p) => ({
-      ...p, orders: 0, gmv: 0, couponUsed: 0,
+      ...p, orders: Number(p.orders||0), gmv: Number(p.gmv||0), couponUsed: 0, savingText:yuan(Number(p.saving||0)),
       period: `${p.start} 至 ${p.end}`,
       statusText: p.status === 'on' ? '进行中' : p.status === 'pending' ? '待启动' : '已结束',
       budgetText: yuan(p.budget),
@@ -491,9 +491,9 @@ Page({
             name: '',
             type: '满减',
             rule: '',
-            start: '2026-12-01',
-            end: '2026-12-15',
-            scope: '社区商城全部商家',
+            start: '',
+            end: '',
+            scope: '报名参加的商家',
             budgetYuan: '2000',
           },
     })

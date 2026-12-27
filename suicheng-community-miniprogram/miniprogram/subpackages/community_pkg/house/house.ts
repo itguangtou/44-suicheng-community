@@ -19,6 +19,7 @@ function toFullUrl(url: string): string {
 
 Page({
   data: {
+    isDemo:false,
     communityName: '荷香东苑',
     loading: false,
     submitting: false,
@@ -46,6 +47,7 @@ Page({
   },
 
   onShow() {
+    this.setData({isDemo:!!userStore.demo})
     this.setData({ communityName: userStore.communityName || '荷香东苑' })
     this.refresh()
   },

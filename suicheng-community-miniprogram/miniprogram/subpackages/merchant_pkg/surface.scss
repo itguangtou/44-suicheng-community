@@ -1,0 +1,12 @@
+page { background: #f6f7fa; color: #1d2939; }
+.card {
+  border-radius: 24rpx;
+  border: 1rpx solid #edf0f4;
+  box-shadow: 0 4rpx 16rpx rgba(64,48,28,.035);
+  overflow-wrap: anywhere;
+}
+.btn-mini { border-radius: 32rpx; }
+.btn-mini:active { opacity: .76; }
+.g-page, .ge-page, .rv-page { padding-top: 1rpx; }
+.btn-merchant { background: #ce4b13; color: #fff; }
+.btn-line { color: #344458; border-color: #dce2eb; }

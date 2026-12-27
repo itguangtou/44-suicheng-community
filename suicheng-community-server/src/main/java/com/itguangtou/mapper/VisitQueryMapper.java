@@ -64,6 +64,13 @@ public interface VisitQueryMapper {
         private String contactPhone;
         private Integer discount;
         private Long bookedBy;
+        private String packId;
+        private Integer positionNo,total,remaining;
+        private Long packDue;
+        private Boolean followed;
+        private Boolean pairRequired;
+        private Boolean simPaid;
+        private String preferredGender;
         private LocalDateTime reviewedAt;
         private LocalDateTime finishedAt;
     }

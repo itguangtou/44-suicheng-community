@@ -17,6 +17,9 @@
       <view class="line"><text class="field-name">联系人</text><input data-key="contact" maxlength="30" value="{{draft.contact}}" bindinput="change" placeholder="姓名" /></view>
       <view class="line"><text class="field-name">联系电话</text><input data-key="phone" type="number" maxlength="11" value="{{draft.phone}}" bindinput="change" placeholder="11 位手机号" /></view>
       <view class="line"><text class="field-name">经营地址</text><input data-key="location" maxlength="200" value="{{draft.location}}" bindinput="change" placeholder="街道及门店地址" /></view>
+      <view class="line"><text class="field-name">主营业务</text><input data-key="category" maxlength="32" value="{{draft.category}}" bindinput="change" placeholder="如时令水果、便民服务" /></view>
+      <view class="line"><text class="field-name">到账银行</text><input data-key="bank" maxlength="40" value="{{draft.bank}}" bindinput="change" placeholder="选填，仅用于核对" /></view>
+      <view class="line"><text class="field-name">账户尾号</text><input data-key="tail" type="number" maxlength="4" value="{{draft.tail}}" bindinput="change" placeholder="仅填写后四位" /></view>
       <view class="link upload" bindtap="photo">{{preview ? '重新上传' : '＋ 上传营业执照'}}</view>
       <image wx:if="{{preview}}" style="width:100%;height:300rpx" mode="aspectFit" src="{{preview}}" />
     </view>

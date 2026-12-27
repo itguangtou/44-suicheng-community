@@ -9,6 +9,8 @@
 }
 
 .ob-sheet {
+  max-height: 88vh;
+  overflow-y: auto;
   width: 100%;
   background: #ffffff;
   border-radius: 28rpx 28rpx 0 0;

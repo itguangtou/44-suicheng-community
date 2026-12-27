@@ -64,6 +64,7 @@ public interface OrderCenterQueryMapper {
 
     @lombok.Data
     class FeeLinesRow {
+        private Long receiptAmount;
         private String anchorId;
         private String id;
         private String fullRoom;

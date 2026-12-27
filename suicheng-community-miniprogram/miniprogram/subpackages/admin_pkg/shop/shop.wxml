@@ -1,16 +1,30 @@
-<app-navbar title="商户治理" back="{{true}}" theme="admin" fallbackUrl="/subpackages/admin_pkg/home/home"/>
+<app-navbar title="商城治理" back="{{true}}" theme="admin" fallbackUrl="/subpackages/admin_pkg/home/home"/>
 <view class="personal">
-  <view class="card between"><text wx:for="{{tabs}}" wx:key="key" class="{{active===item.key?'link':'hint'}}" data-tab="{{item.key}}" bindtap="change">{{item.name}}</text></view>
-  <view wx:if="{{active==='settle'}}" class="card hint">请在 PC 后台按合同复核。复核不会自动划款。</view>
-  <view wx:if="{{!rows.length}}" class="card empty" bindtap="load">{{failed?'加载失败，点击重试':busy?'加载中…':'暂无记录'}}</view>
-  <view class="card" wx:for="{{rows}}" wx:key="id">
+  <view class="a-tabs"><text wx:for="{{tabs}}" wx:key="key" class="{{active===item.key?'a-tab on':'a-tab'}}" data-tab="{{item.key}}" bindtap="change">{{item.name}}</text></view>
+  <view wx:if="{{!tabs.length}}" class="card empty">暂无商城管理权限</view>
+  <settlement-center wx:elif="{{active==='settle'}}" property-mode="{{true}}" />
+  <block wx:else>
+  <view wx:if="{{!busy&&!failed}}" class="card hint">
+    <view class="between">
+      <text>{{active==='orders'?'待仲裁':active==='review'?'低分待处理':'商家待审核'}} {{total}} 项</text>
+      <text class="link" bindtap="filter">{{onlyPending?'查看全部':'只看待处理'}}</text>
+    </view>
+    <view wx:if="{{active==='orders'}}">商家超过 24 小时未处理售后，自动转物业仲裁。</view>
+    <view wx:if="{{active==='review'}}">3 星及以下评价超过 24 小时未跟进，暂缓该店结算。</view>
+    <view wx:if="{{active==='merchant'}}">核验入驻资料后，商家方可登录经营。</view>
+  </view>
+  <view wx:if="{{!rows.length || (onlyPending&&!total)}}" class="card empty" bindtap="load">{{failed?'加载失败，点击重试':busy?'加载中…':'暂无记录'}}</view>
+  <view class="card" wx:for="{{rows}}" wx:if="{{!onlyPending||item.pending}}" wx:key="id">
     <view class="between"><text class="heading">{{item.shop}}</text><text class="badge">{{item.label}}</text></view>
     <view class="hint" user-select>{{item.id}}</view>
     <view>{{item.detail}}</view>
+    <view class="hint" style="white-space:pre-line">{{item.info}}</view>
     <view class="link" wx:if="{{item.image}}" bindtap="preview" data-url="{{item.image}}">查看营业执照</view>
-    <view class="actions" wx:if="{{item.pending && active!=='settle'}}">
+    <view class="actions" wx:if="{{item.pending || (active==='review'&&!item.handled)}}">
       <text wx:if="{{active!=='review'}}" class="danger" bindtap="decide" data-id="{{item.id}}" data-approve="{{false}}">驳回</text>
       <text class="link" bindtap="decide" data-id="{{item.id}}" data-approve="{{true}}">{{active==='orders'?'支持退款':active==='review'?'登记跟进':'审核通过'}}</text>
     </view>
   </view>
+  </block>
 </view>
+<role-tabbar role="admin" active="shop" />

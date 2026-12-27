@@ -25,6 +25,8 @@
       <view wx:if="{{paid}}" class="card receipt-detail">
         <view class="fr-cycle">电子收据</view>
         <view user-select>收据号　{{details[0].receiptNo}}</view>
+        <button size="mini" data-id="{{details[0].receiptNo}}" bindtap="exportReceipt">打开收据 PDF</button>
+        <view wx:if="{{discount !== '0.00'}}">物业券抵扣　¥{{discount}}</view>
         <view>缴费时间　{{details[0].payTime}}</view>
         <view>缴费方式　{{details[0].method}}</view>
         <view wx:if="{{details[0].method === '模拟支付'}}">模拟收据 · 未实际扣款，仅供测试</view>
@@ -68,6 +70,7 @@
       </view>
       <view wx:if="{{expandedId === item.id}}" class="receipt-detail">
         <view user-select>收据号　{{item.receiptNo}}</view>
+        <button size="mini" data-id="{{item.receiptNo}}" bindtap="exportReceipt">打开收据 PDF</button>
         <view wx:if="{{item.method === '模拟支付'}}">模拟收据 · 未实际扣款，仅供测试</view>
         <view wx:else>开具单位　建宁城投物业服务有限公司</view>
       </view>

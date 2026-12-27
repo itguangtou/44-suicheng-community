@@ -35,6 +35,7 @@ import java.util.List;
 public class AuthInterceptor implements HandlerInterceptor {
 
     private final JwtUtils jwtUtils;
+    private final com.itguangtou.service.StaffWechatService bindings;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
@@ -42,6 +43,14 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
 
+        if (handlerMethod.getBeanType() == com.itguangtou.controller.DemoController.class) return true;
+        var identity = request.getAttribute(com.itguangtou.demo.DemoContext.Identity.class.getName());
+        if (identity instanceof com.itguangtou.demo.DemoContext.Identity demo) {
+            var user = loadLoginUser(demo.id(), demo.type());
+            checkAnnotations(handlerMethod, user);
+            UserContext.set(user);
+            return true;
+        }
         String header = request.getHeader(SecurityConstants.TOKEN_HEADER);
         if (StrUtil.isBlank(header) || !header.startsWith(SecurityConstants.TOKEN_PREFIX)) {
             throw new BusinessException(ResultCodeEnum.UNAUTHORIZED);
@@ -85,25 +94,22 @@ public class AuthInterceptor implements HandlerInterceptor {
                 throw new BusinessException(ResultCodeEnum.UNAUTHORIZED.getCode(), MessageConstants.USER_DISABLED);
             }
             String displayName = StrUtil.blankToDefault(user.getRealName(), user.getNickname());
-            String roleVal = user.getRole() != null ? user.getRole().getValue() : "";
-            return new UserContext.LoginUser(
-                    user.getId(),
-                    user.getCommunityId(),
-                    SecurityConstants.USER_TYPE_MP,
-                    roleVal,
-                    displayName,
-                    Collections.emptyList()
-            );
+            SysUser employee = bindings.employee(user);
+            if (employee != null) return staffSession(employee, userId, userType);
+            return new UserContext.LoginUser(userId, user.getCommunityId(), userType,
+                    user.getRole() == null ? "" : user.getRole().getValue(), displayName, Collections.emptyList());
         }
 
         if (SecurityConstants.USER_TYPE_PC.equals(userType)) {
-            SysUser sysUser = Db.getById(userId, SysUser.class);
-            if (sysUser == null) {
+            SysUser employee = Db.getById(userId, SysUser.class);
+            if (employee == null || employee.getStatus() != EnableStatusEnum.ENABLED)
                 throw new BusinessException(ResultCodeEnum.UNAUTHORIZED);
-            }
-            if (EnableStatusEnum.DISABLED.equals(sysUser.getStatus())) {
-                throw new BusinessException(ResultCodeEnum.UNAUTHORIZED.getCode(), MessageConstants.USER_DISABLED);
-            }
+            return staffSession(employee, userId, userType);
+        }
+        throw new BusinessException(ResultCodeEnum.UNAUTHORIZED);
+    }
+
+    private UserContext.LoginUser staffSession(SysUser sysUser, Long principalId, String type) {
             SysRole sysRole = Db.lambdaQuery(SysRole.class)
                     .eq(SysRole::getCommunityId, sysUser.getCommunityId())
                     .eq(SysRole::getRoleCode, sysUser.getRoleCode())
@@ -113,16 +119,13 @@ public class AuthInterceptor implements HandlerInterceptor {
                     : Collections.emptyList();
             String roleVal = sysUser.getRoleCode() != null ? sysUser.getRoleCode().getValue() : "";
             return new UserContext.LoginUser(
-                    sysUser.getId(),
+                    principalId,
                     sysUser.getCommunityId(),
-                    SecurityConstants.USER_TYPE_PC,
+                    type,
                     roleVal,
                     sysUser.getRealName(),
                     permKeys
             );
-        }
-
-        throw new BusinessException(ResultCodeEnum.UNAUTHORIZED);
     }
 
     private void checkAnnotations(HandlerMethod handlerMethod, UserContext.LoginUser loginUser) {

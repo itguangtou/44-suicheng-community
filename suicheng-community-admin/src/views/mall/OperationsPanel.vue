@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SimulationAccounts from './SimulationAccounts.vue'
+import { exportCsv } from '@/utils/exportCsv'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
 import { useFilteredTable } from '@/composables/web/useFilteredTable'
@@ -7,7 +9,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { http } from '@/utils/http'
 
 const props = defineProps<{ section: 'orders' | 'settlements' | 'reviews' }>()
-const titles = { orders: '合付订单与售后仲裁', settlements: '分账复核', reviews: '评价跟进' }
+const titles = { orders: '订单与服务售后仲裁', settlements: '分账复核', reviews: '评价跟进' }
 const states: Record<string,string> = {
   unpaid: '待付款', pending: '待接单', accepted: '已接单', delivering: '履约中', delivered: '待确认',
   completed: '已完成', closed: '已关闭', refunding: '售后中', refund_pending: '待原路退款', arbitrating: '待仲裁', refunded: '已退款',
@@ -15,6 +17,9 @@ const states: Record<string,string> = {
 interface Row {
   id: string
   shop: string
+  amount?: number
+  commission?: number
+  created?: string
   orderId?: string
   tradeId?: string
   state?: string
@@ -30,7 +35,7 @@ const rule = ref({ rateBps: 0, thresholdFen: 0, feeIncluded: false })
 const form = ref(false)
 const url = '/operations/' + props.section
 const money = (n: number) => (n / 100).toFixed(2)
-const { query, applyFilters, resetFilters, page, pageSize, total, list } = useFilteredTable(
+const { query, applyFilters, resetFilters, filtered, page, pageSize, total, list } = useFilteredTable(
   { keyword: '', pending: false },
   ({ keyword, pending }) => data.value.filter(r => {
     if (![r.shop, r.orderId, r.tradeId, r.id, r.content].some(v => String(v ?? '').includes(keyword.trim()))) return false
@@ -39,6 +44,10 @@ const { query, applyFilters, resetFilters, page, pageSize, total, list } = useFi
     return props.section === 'reviews' ? (r.stars || 0) <= 2 : r.state === 'pending'
   }),
 )
+function download() {
+  exportCsv('商户对账单',[['结算单号','商家','结算总额','服务费','应得金额','状态','生成时间'],
+    ...filtered.value.map(r=>[r.id,r.shop,money(r.amount!),money(r.commission!),money(r.amount!-r.commission!),r.state==='approved'?'已复核':'待复核',r.created])])
+}
 async function reload() {
   data.value = await http.get<Row[]>(url)
   if (props.section === 'settlements') {
@@ -66,7 +75,7 @@ async function generate() {
   await reload()
 }
 async function approveBill(id: string) {
-  if (!await ElMessageBox.confirm('确认完成内部对账？本操作不会实际划款。','复核结算单').catch(() => false)) return
+  if (!await ElMessageBox.confirm('确认完成对账？模拟订单将记入对应测试账户，不实际划款。','复核结算单').catch(() => false)) return
   await http.put(url+'/'+id)
   await reload()
 }
@@ -95,6 +104,10 @@ async function approveBill(id: string) {
       :total="total"
     >
       <template #actions>
+        <template v-if="section==='settlements'">
+          <SimulationAccounts :shops="shops" />
+          <el-button :disabled="!filtered.length" @click="download">导出对账单</el-button>
+        </template>
         <el-button @click="reload">刷新列表</el-button>
       </template>
       <template v-if="section === 'settlements'" #toolbar>
@@ -104,7 +117,7 @@ async function approveBill(id: string) {
           </el-select>
           <el-button :disabled="!shop" @click="form=true">设置合同参数</el-button>
           <el-button :disabled="!shop" type="primary" @click="generate">生成 T+7 结算单</el-button>
-          <span>仅内部对账，未发起真实分账</span>
+          <span>模拟订单复核后记入测试账户，不实际划款</span>
         </div>
       </template>
       <el-table :data="list" height="100%" border>

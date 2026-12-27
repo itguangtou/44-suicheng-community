@@ -27,7 +27,7 @@
 
   <view class="a-list">
     <!-- 3. 批量操作栏 -->
-    <view class="card b-batch" wx:if="{{active !== 'paid'}}">
+    <view class="card b-batch" wx:if="{{canDun && active !== 'paid'}}">
       <view class="row" bindtap="toggleAll">
         <view class="b-check {{allChecked ? 'on' : ''}}">
           <t-icon wx:if="{{allChecked}}" name="check" size="22rpx" color="#ffffff" />
@@ -44,7 +44,7 @@
     <view class="card b-item" wx:for="{{list}}" wx:key="id">
       <view
         class="b-check small {{item.isChecked ? 'on' : ''}}"
-        wx:if="{{item.status === 'unpaid'}}"
+        wx:if="{{canDun && item.status === 'unpaid'}}"
         data-id="{{item.id}}"
         bindtap="toggle"
       >
@@ -64,7 +64,7 @@
         </view>
       </view>
 
-      <view class="btn-mini btn-admin" wx:if="{{item.status === 'unpaid'}}" data-id="{{item.id}}" catchtap="urgeOne">催缴</view>
+      <view class="btn-mini btn-admin" wx:if="{{canDun && item.status === 'unpaid'}}" data-id="{{item.id}}" catchtap="urgeOne">催缴</view>
     </view>
 
     <empty-state

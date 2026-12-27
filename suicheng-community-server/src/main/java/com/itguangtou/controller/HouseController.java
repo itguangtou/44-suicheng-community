@@ -47,10 +47,11 @@ public class HouseController {
 
     private final HouseService houseService;
 
-    @RequireLogin
+    @RequireSysPerm("verify")
     @GetMapping("/page")
     public Result<PageResult<HouseVo>> page(HouseDto dto) {
         log.debug("查询房屋台账分页, dto={}", dto);
+        dto.setCommunityId(UserContext.currentCommunityId());
         return Result.ok(houseService.pageHouses(dto));
     }
 
@@ -58,14 +59,15 @@ public class HouseController {
     @GetMapping("/tree")
     public Result<List<Map<String, Object>>> tree(@RequestParam(required = false) Long communityId) {
         log.debug("获取小区房屋三级联动树, communityId={}", communityId);
-        return Result.ok(houseService.getTree(communityId));
+        return Result.ok(houseService.getTree(SecurityConstants.USER_TYPE_PC.equals(UserContext.require().getUserType())
+                ? UserContext.currentCommunityId() : communityId));
     }
 
     @RequireLogin(userType = SecurityConstants.USER_TYPE_PC)
     @GetMapping("/kpi")
     public Result<Map<String, Object>> kpi(@RequestParam(required = false) Long communityId) {
         log.debug("获取房屋台账KPI, communityId={}", communityId);
-        return Result.ok(houseService.getKpi(communityId));
+        return Result.ok(houseService.getKpi(UserContext.currentCommunityId()));
     }
 
     @RequireLogin(userType = SecurityConstants.USER_TYPE_MP)
@@ -76,7 +78,7 @@ public class HouseController {
         return Result.ok(houseService.listMyHouses(userId));
     }
 
-    @RequireLogin
+    @RequireSysPerm("verify")
     @GetMapping("/{id}")
     public Result<HouseVo> detail(@PathVariable Long id) {
         log.debug("获取房屋详情, id={}", id);
@@ -110,6 +112,6 @@ public class HouseController {
             @RequestParam(required = false) Long communityId,
             @RequestParam("file") MultipartFile file) {
         log.info("PC端Excel批量导入房屋台账, communityId={}, file={}", communityId, file.getOriginalFilename());
-        return Result.ok(houseService.importExcel(communityId, file));
+        return Result.ok(houseService.importExcel(UserContext.currentCommunityId(), file));
     }
 }

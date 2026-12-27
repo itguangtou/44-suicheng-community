@@ -24,11 +24,20 @@ interface CartViewItem {
 }
 
 Page({
+  closeLogin() { this.setData({ showAuthModal: false }) },
+  afterLogin() {
+    this.closeLogin()
+    this.directOpen = true
+    void this.onShow()
+  },
   data: {
+    isDemo:false,
+    showAuthModal: false, loginCommunity: userStore.communityName,
     items: [] as CartViewItem[],
     checkedCount: 0,
     goodsAmount: '0.00',
     discount: '0.00',
+    promoIndex:0, promoNames:['不参加活动'],
     voucherId: '',
     voucherNames: ['不使用优惠券'],
     voucherIndex: 0,
@@ -48,6 +57,8 @@ Page({
     paying: false,
   },
 
+  quoteVersion:0,
+  offers: [] as Awaited<ReturnType<typeof trade.offers>>,
   wallet: [] as MyCouponItem[],
   eligible: [] as MyCouponItem[],
   directOpen: false,
@@ -88,6 +99,7 @@ Page({
   },
 
   async onShow() {
+    this.setData({isDemo:!!userStore.demo})
     this.loadAddress()
     await catalog.load().catch(() => [])
     this.wallet = userStore.token ? await marketing.wallet().catch(() => []) : []
@@ -95,7 +107,7 @@ Page({
     this.refresh()
     if (this.directOpen && this.data.checkedCount > 0) {
       this.directOpen = false
-      this.setData({ showCheckout: true })
+      this.openCheckout()
     }
   },
 
@@ -125,10 +137,28 @@ Page({
   },
 
   pickVoucher(e: WechatMiniprogram.PickerChange) {
-    this.setData({ voucherId: this.eligible[Number(e.detail.value)-1]?.id || '' })
+    this.setData({ promoIndex:0, voucherId: this.eligible[Number(e.detail.value)-1]?.id || '' })
     this.calc()
   },
 
+  pickPromo(e:WechatMiniprogram.PickerChange) {
+    this.setData({promoIndex:Number(e.detail.value),voucherId:''})
+    this.calc()
+  },
+  async loadOffers() {
+    const version=++this.quoteVersion
+    const items=this.data.items.filter(i=>i.checked)
+    const amount=items.reduce((n,i)=>n+i.priceNum*i.qty,0)
+    const shops=Array.from(new Set(items.map(i=>i.merchantId)))
+    this.offers=[]
+    this.setData({promoNames:['不参加活动'],promoIndex:0})
+    this.calc()
+    if(!amount)return
+    const offers=await trade.offers(amount,shops).catch(()=>[])
+    if(version!==this.quoteVersion || !this.data.showCheckout || this.data.paying)return
+    this.offers=offers
+    this.setData({promoNames:['不参加活动',...offers.map(p=>p.name+' · '+p.rule)]})
+  },
   calc() {
     let amount = 0
     let count = 0
@@ -141,7 +171,7 @@ Page({
     this.eligible = this.wallet.filter(c => c.type === 'mall' && c.status === 'usable' && c.threshold <= amount && c.amount < amount)
     const voucherIndex = this.eligible.findIndex(c => c.id === this.data.voucherId) + 1
     const voucher = this.eligible[voucherIndex - 1]
-    const discount = voucher?.amount || 0
+    const discount = voucher?.amount || this.offers[this.data.promoIndex-1]?.saving || 0
     const byShop = new Map<string,number>()
     for (const i of this.data.items.filter(item => item.checked)) {
       byShop.set(i.merchantId,(byShop.get(i.merchantId) || 0)+i.priceNum*i.qty)
@@ -227,11 +257,14 @@ Page({
 
   openCheckout() {
     if (this.data.checkedCount === 0) return
+    if (!userStore.token) return this.setData({ showAuthModal: true })
     this.setData({ showCheckout: true })
+    void this.loadOffers()
   },
 
   closeCheckout() {
-    this.setData({ showCheckout: false })
+    this.setData({ showCheckout: false, promoIndex:0 })
+    this.calc()
   },
 
   chooseDelivery(e: WechatMiniprogram.BaseEvent) {
@@ -288,6 +321,7 @@ Page({
     }
     const data = {
       voucherId: this.data.voucherId || undefined,
+      promoId: this.offers[this.data.promoIndex-1]?.id,
       items: checked.map(i => ({ id: i.goodsId, qty: i.qty })),
       delivery: this.data.deliveryType, recipient: this.data.userName.trim(), phone,
       address: addr, amount: this.data.rawPay, remark: this.data.remark,

@@ -1,10 +1,10 @@
 <app-navbar title="上门与养老调度" back="{{true}}" theme="admin" fallbackUrl="/subpackages/admin_pkg/home/home" />
 <view class="personal">
-  <view class="card between"><picker range="{{groups}}" value="{{group}}" bindchange="selectGroup"><text class="heading">{{groups[group]}} ▾</text></picker><text class="link" bindtap="toggle">{{history?'只看待办':'全部记录'}}</text><text class="link" bindtap="onShow">刷新</text></view>
+  <view class="card between elder-tools"><picker range="{{groups}}" value="{{group}}" bindchange="selectGroup"><text class="heading">{{groups[group]}} ▾</text></picker><text class="link" bindtap="toggle">{{history?'只看待办':'全部记录'}}</text><text class="link" bindtap="onShow">刷新</text></view>
   <view wx:if="{{failed || busy}}" class="card empty">{{failed?'加载失败，请刷新':'加载中…'}}</view>
   <view wx:elif="{{!rows.length && !alerts.length}}" class="card empty">暂无记录</view>
   <block wx:for="{{alerts}}" wx:key="id">
-    <view class="card">
+    <view class="card elder-alert">
       <view class="danger">{{item.note}}</view>
       <view class="hint">{{item.name}} · {{item.room}} · {{item.time}}</view>
       <view wx:if="{{item.resolution}}">{{item.resolution}}</view>
@@ -17,6 +17,7 @@
       <view>{{item.person || item.contact || '便民服务'}} {{item.phone}} · {{item.room}}</view>
       <view class="hint">{{item.scheduled}} · {{item.staff || '待派单'}}</view>
       <view>{{item.remark}}</view>
+      <view wx:if="{{item.preferredGender}}" class="hint">助浴偏好 · {{item.preferredGender}} · {{item.pairRequired?'须双人上门':'单人上门'}}</view>
       <view class="danger" wx:if="{{item.risky}}">双确认 · 本人{{item.selfOk?'已确认':'待确认'}} · 联系人{{item.contactOk?'已确认':'待确认'}}</view>
       <view class="danger" wx:if="{{item.complaint}}">投诉 · {{item.complaint}}</view>
       <view class="hint" wx:for="{{item.events}}" wx:for-item="event" wx:key="index">{{event.time}} {{event.note}}<image wx:if="{{event.photo}}" src="{{event.photo}}" mode="aspectFit" style="width:100%;height:220rpx"/></view>
@@ -26,6 +27,8 @@
           <text class="link" bindtap="action" data-action="{{item.state==='assigned'?'start':'finish'}}" data-id="{{item.id}}">{{item.state==='assigned'?'签到':'签退'}}</text>
           <text class="danger" bindtap="action" data-action="abort" data-id="{{item.id}}">中止</text>
         </block>
+        <text class="link" wx:if="{{item.complaint && !item.followed}}" bindtap="action" data-action="follow" data-id="{{item.id}}">投诉回访</text>
+        <text class="link" wx:if="{{item.state==='serving'}}" bindtap="action" data-action="progress" data-id="{{item.id}}">记录进度</text>
         <text class="link" bindtap="action" data-action="inspect" data-id="{{item.id}}">复核</text>
       </view>
     </view>

@@ -3,7 +3,7 @@
 <mapper namespace="com.itguangtou.mapper.TradeQueryMapper">
     <select id="lockProduct" resultType="com.itguangtou.mapper.TradeQueryMapper$LockProductRow">
         select p.shop_id,s.shop,p.name,p.price,p.stock,p.cover from tb_product p join tb_shop_application s on s.id=p.shop_id
-        where p.id=#{product} and s.community_id=#{community} and s.status='approved' and p.status='on' for update
+        where p.id=#{product} and s.community_id=#{community} and s.status='approved' and p.status='on' and not exists(select 1 from tb_shop_pause x where x.shop_id=s.id) for update
     </select>
 
     <select id="lockDiscount" resultType="Long">

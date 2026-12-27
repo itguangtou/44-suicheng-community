@@ -15,6 +15,9 @@ export interface ServerUserVo {
   agreedTerms?: boolean
   role: UserRole
   roleLabel?: string
+  staffRole?: string
+  staffLabel?: string
+  staffPermissions?: string[]
   verified?: boolean
   profileCompleted?: boolean
   currentHouseId?: number | string
@@ -51,7 +54,7 @@ export interface UpdateProfilePayload {
   communityName?: string
 }
 
-function mapServerUser(vo: ServerUserVo): UserProfile {
+export function mapServerUser(vo: ServerUserVo): UserProfile {
   const displayName = vo.nickname || vo.realName || '绥城用户'
   return {
     id: String(vo.id),
@@ -69,6 +72,7 @@ function mapServerUser(vo: ServerUserVo): UserProfile {
     verified: Boolean(vo.verified),
     role: vo.role || 'guest',
     roleLabel: vo.roleLabel,
+    staffRole: vo.staffRole, staffLabel: vo.staffLabel, staffPermissions: vo.staffPermissions,
     currentHouseId: vo.currentHouseId,
     points: vo.points || 0,
   }
@@ -104,6 +108,7 @@ async function resume(silent: boolean): Promise<UserProfile | null> {
 
 export const authApi = {
   async wxLogin(silent = false): Promise<UserProfile | null> {
+    if (userStore.demo) return null
     if (!userStore.hasAuthorized || (silent && (userStore.manualLoggedOut || !userStore.token))) return null
     if (!loginFlight) {
       loginFlight = resume(silent).finally(() => { loginFlight = undefined })

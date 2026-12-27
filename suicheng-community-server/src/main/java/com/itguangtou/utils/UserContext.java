@@ -86,5 +86,15 @@ public final class UserContext {
         private String role;
         private String displayName;
         private List<String> permKeys;
+
+        public boolean can(String permission) {
+            return "manager".equals(role) || (permKeys != null && permKeys.contains(permission));
+        }
+
+        public com.itguangtou.enums.SysRoleEnum staffRole() {
+            for (var candidate : com.itguangtou.enums.SysRoleEnum.values())
+                if (candidate.getValue().equals(role)) return candidate;
+            return null;
+        }
     }
 }

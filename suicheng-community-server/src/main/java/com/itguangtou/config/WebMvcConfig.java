@@ -21,14 +21,18 @@ public class WebMvcConfig implements WebMvcConfigurer {
     private final LogInterceptor logInterceptor;
     private final AuthInterceptor authInterceptor;
     private final FileProperties fileProperties;
+    private final org.springframework.beans.factory.ObjectProvider<com.itguangtou.demo.DemoAccess> demo;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        demo.ifAvailable(access -> registry.addInterceptor(access).order(-10));
         registry.addInterceptor(logInterceptor).addPathPatterns("/**");
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns(
                         "/auth/wx-login",
+                        "/public/catalog/products", "/public/care/items",
+                        "/public/operations/storefront/{shop}", "/public/notices",
                         "/auth/admin-login",
                         "/uploads/**",
                         "/error"

@@ -13,6 +13,7 @@ import com.itguangtou.mapper.VisitEventMapper;
 import com.itguangtou.mapper.VisitItemMapper;
 import com.itguangtou.mapper.VisitOrderMapper;
 import com.itguangtou.mapper.VisitQueryMapper;
+import com.itguangtou.pojo.VisitExtra;
 import com.itguangtou.pojo.entity.CareProfile;
 import com.itguangtou.pojo.entity.CareStaff;
 import com.itguangtou.pojo.entity.House;
@@ -37,18 +38,25 @@ public class VisitService {
     private final VisitItemMapper visitItemMapper;
     private final VisitOrderMapper visitOrderMapper;
     private final VisitQueryMapper queries;
+    private final com.itguangtou.mapper.VisitRefundMapper refunds;
 
     private final CareService care;
+    private final com.itguangtou.mapper.CareScheduleMapper schedule;
     public record Item(String id,String category,String name,int price,int minutes,int capacity,String levels,boolean risky,boolean enabled,
                        String serviceType,String coverUrl,String recommendUrl,String description,String detail,String unit,
-                       int sortOrder,boolean recommended) {
+                       int sortOrder,boolean recommended,List<VisitExtra> extras) {
         public Item(String id,String category,String name,int price,int minutes,int capacity,String levels,boolean risky,boolean enabled) {
-            this(id,category,name,price,minutes,capacity,levels,risky,enabled,null,"","","","","次",0,false);
+            this(id,category,name,price,minutes,capacity,levels,risky,enabled,null,"","","","","次",0,false,List.of());
         }
     }
     public record Worker(String id,String name,String gender,String skills,String qualification,int workload) {}
+    public record Bath(boolean informed,boolean pair,String gender) {}
     public record Booking(long itemId,Long profileId,Long houseId,LocalDateTime slot,String remark,boolean benefit,Integer expectedPayable,
-                          String contact,String phone,Long voucherId) {
+                          String contact,String phone,Long voucherId,List<VisitExtra> extras,Bath bath) {
+        public Booking(long itemId,Long profileId,Long houseId,LocalDateTime slot,String remark,boolean benefit,Integer expectedPayable,
+                       String contact,String phone,Long voucherId) {
+            this(itemId,profileId,houseId,slot,remark,benefit,expectedPayable,contact,phone,voucherId,List.of(),null);
+        }
         public Booking(long itemId,Long profileId,Long houseId,LocalDateTime slot,String remark,boolean benefit,Integer expectedPayable) {
             this(itemId,profileId,houseId,slot,remark,benefit,expectedPayable,null,null,null);
         }
@@ -58,19 +66,25 @@ public class VisitService {
     }
     public record Recipient(String id,String name,String room,boolean self,int subsidy) {}
     public record Options(Item item,List<Recipient> recipients,List<String> hours,String reason) {}
-    public record Command(String action,Long workerId,String note,Integer stars,String photo) {}
+    public record Command(String action,Long workerId,String note,Integer stars,String photo,Long partnerId) {
+        public Command(String action,Long workerId,String note,Integer stars,String photo) {
+            this(action,workerId,note,stars,photo,null);
+        }
+    }
     public record Visit(String id,String name,String category,String room,String profileId,String person,String scheduled,
                         String state,String staff,int price,int benefit,boolean risky,boolean selfOk,boolean contactOk,
                         Integer stars,String complaint,String remark,List<Trace> events,
                         String serviceType,String coverUrl,int minutes,String contact,String phone,int discount,
-                        boolean canCancel,boolean reviewDue) {}
+                        boolean canCancel,boolean reviewDue,String packId,Integer positionNo,Integer total,
+                        Integer remaining,Long packDue,boolean followed,boolean pairRequired,String preferredGender,boolean canRefund) {}
     public record Trace(String note,String time,String photo) {}
 
     private Item toItem(VisitItem row) {
         return new Item(row.getId().toString(), row.getCategory(), row.getName(), row.getPrice(),
                 row.getDurationMinutes(), row.getCapacity(), row.getLevels(), row.getRisky(), row.getEnabled(),
                 row.getServiceType(), row.getCoverUrl(), row.getRecommendUrl(), row.getDescription(),
-                row.getDetail(), row.getUnit(), row.getSortOrder(), row.getRecommended());
+                row.getDetail(), row.getUnit(), row.getSortOrder(), row.getRecommended(),
+                "助洁".equals(row.getCategory()) ? schedule.extras(row.getId()) : List.of());
     }
 
     public List<Item> items(long community) {
@@ -107,6 +121,7 @@ public class VisitService {
                 .eq(VisitItem::getCommunityId, community).eq(VisitItem::getId, id)) == 1, "服务不存在");
     }
 
+    @Transactional
     public void save(long community,Item p) {
         check(valid(p.category,16) && Set.of("上门服务","助餐","助洁","助浴","助医","健康监测","助行代办","助急慰藉").contains(p.category)
             && valid(p.name,64) && p.price>=0 && p.capacity>0 && p.minutes>0 && p.minutes<=720 && valid(p.levels,64),"请检查服务项目和容量");
@@ -119,13 +134,28 @@ public class VisitService {
         String detail=Objects.toString(p.detail,"").trim();
         check(valid(unit,20)&&desc.length()<=500&&detail.length()<=5000,"请检查单位、简介与详情");
         String cover=coverPath(p.coverUrl),recommend=coverPath(p.recommendUrl);
-        if (p.id==null || p.id.isBlank())
-            visitItemMapper.insert(new VisitItem().setCategory(p.category).setName(p.name)
+        List<VisitExtra> extras=p.extras==null ? List.of() : p.extras;
+        var names=new HashSet<String>();
+        check(extras.isEmpty() || "助洁".equals(p.category) && extras.size()<=12,"仅助洁支持配置最多 12 个耗材和加价项");
+        long max=p.price;
+        for(var extra:extras) {
+            check(extra!=null && valid(extra.name(),32) && extra.name().equals(extra.name().trim())
+                && names.add(extra.name().toLowerCase(Locale.ROOT)) && extra.price()>=0,"请核对附加项目名称和金额，名称不能重复");
+            max+=extra.price();
+        }
+        check(max<=Integer.MAX_VALUE,"费用合计超出范围");
+        long itemId;
+        if (p.id==null || p.id.isBlank()) {
+            var entity=new VisitItem().setCategory(p.category).setName(p.name)
                     .setPrice(p.price).setDurationMinutes(p.minutes).setCapacity(p.capacity).setLevels(p.levels)
                     .setRisky(risk).setEnabled(p.enabled).setCommunityId(community).setServiceType(type)
                     .setCoverUrl(cover).setRecommendUrl(recommend).setDescription(desc).setDetail(detail)
-                    .setUnit(unit).setSortOrder(p.sortOrder).setRecommended(p.recommended));
-        else check(visitItemMapper.update(Wrappers.<VisitItem>lambdaUpdate().set(VisitItem::getName, p.name)
+                    .setUnit(unit).setSortOrder(p.sortOrder).setRecommended(p.recommended);
+            visitItemMapper.insert(entity);
+            itemId=entity.getId();
+        } else {
+            itemId=Long.parseLong(p.id);
+            check(visitItemMapper.update(Wrappers.<VisitItem>lambdaUpdate().set(VisitItem::getName, p.name)
                 .set(VisitItem::getPrice, p.price).set(VisitItem::getDurationMinutes, p.minutes)
                 .set(VisitItem::getCapacity, p.capacity).set(VisitItem::getLevels, p.levels)
                 .set(VisitItem::getRisky, risk).set(VisitItem::getEnabled, p.enabled)
@@ -134,6 +164,11 @@ public class VisitService {
                 .set(VisitItem::getUnit, unit).set(VisitItem::getSortOrder, p.sortOrder)
                 .set(VisitItem::getRecommended, p.recommended).eq(VisitItem::getId, p.id)
                 .eq(VisitItem::getCommunityId, community).eq(VisitItem::getCategory, p.category))==1,"服务不存在或分类已修改");
+        }
+        if ("助洁".equals(p.category) && p.extras!=null) {
+            schedule.removeExtras(itemId);
+            for(var extra:extras) schedule.addExtra(itemId,extra);
+        }
     }
     private String coverPath(String value) {
         if (value==null || value.isBlank()) return "";
@@ -233,7 +268,7 @@ public class VisitService {
         return visitOrderMapper.selectList(Wrappers.<VisitOrder>lambdaQuery()
                 .select(VisitOrder::getScheduledAt, VisitOrder::getDurationMinutes)
                 .eq(VisitOrder::getServiceId, Long.parseLong(item.id))
-                .notIn(VisitOrder::getStatus, "closed", "aborted", "cancelled")
+                .notIn(VisitOrder::getStatus, "closed", "aborted", "cancelled", "refunded")
                 .ge(VisitOrder::getScheduledAt, day.minusDays(1).atStartOfDay())
                 .lt(VisitOrder::getScheduledAt, day.plusDays(2).atStartOfDay())).stream().map(r -> {
                 var start=r.getScheduledAt();
@@ -260,6 +295,66 @@ public class VisitService {
         return (int)Math.min(price,amounts.get(0));
     }
 
+    private int price(Item item, Booking b) {
+        if(b.extras==null || b.extras.isEmpty()) return item.price;
+        check(b.extras.size()<=item.extras.size() && new HashSet<>(b.extras).size()==b.extras.size()
+            && b.extras.stream().allMatch(e -> e!=null && item.extras.contains(e)),"耗材或加价项已变动，请重新选择");
+        return item.price+b.extras.stream().mapToInt(VisitExtra::price).sum();
+    }
+    private void checkCeiling(Profile p,long actor,long payable) {
+        if(payable<=0 || Long.parseLong(p.userId())==actor) return;
+        Long max=schedule.ceiling(Long.parseLong(p.id()),actor);
+        check(max!=null && payable<=max,"应付金额超过家属代付上限，请联系本人核对授权");
+    }
+    public record Pack(Booking booking,int days,int interval,Long total) {}
+    public record Quote(int count,long gross,long subsidy,long net,List<Integer> amounts) {}
+
+    // 逐月计算剩余额度，每次到家服务独立核销。
+    public Quote quote(long community,long actor,Pack request) {
+        Booking b=request.booking;
+        check(b!=null && b.profileId!=null && b.slot!=null && b.voucherId==null &&
+            (request.days==7 || request.days==30) && (request.interval==1 || request.interval==7),"请选择周包或月包和有效频次");
+        var p=care.profile(community,b.profileId,false);
+        check(Long.parseLong(p.userId())==actor || care.allowed(b.profileId,actor,"booking_pay")
+            || care.allowed(b.profileId,actor,"booking"),"未获代订授权");
+        var item=items(community).stream().filter(i->i.id.equals(String.valueOf(b.itemId)) && i.enabled &&
+            Set.of("助餐","助洁").contains(i.category)).findFirst().orElseThrow(()->new BusinessException("项目不支持服务包"));
+        int price=price(item,b);
+        var amounts=new ArrayList<Integer>();
+        Map<LocalDate,Long> remaining=new HashMap<>();
+        long gross=0,sub=0;
+        for(int d=0;d<request.days;d+=request.interval) {
+            var slot=b.slot.plusDays(d);
+            var date=slot.toLocalDate();
+            check(hasCapacity(occupied(item,date),item,slot),date+" 的服务时段已满");
+            var month=date.withDayOfMonth(1);
+            var budget=remaining.computeIfAbsent(month,m->Math.max(0L,p.monthLimit()-queries.subsidyUsed(b.profileId,m,m.plusMonths(1))));
+            int benefit=!b.benefit || p.benefitUntil()==null || p.benefitUntil().isBefore(date) ? 0 :
+                (int)Math.min(budget,Math.min(item.price,p.visitLimit()));
+            remaining.put(month,budget-benefit);
+            gross+=price;
+            sub+=benefit;
+            amounts.add(price-benefit);
+        }
+        checkCeiling(p,actor,gross-sub);
+        return new Quote(amounts.size(),gross,sub,gross-sub,amounts);
+    }
+    @Transactional
+    public String pack(long community,long actor,Pack request) {
+        Quote q=quote(community,actor,request);
+        check(request.total!=null && request.total==q.net,"报价已变动，请重新确认");
+        String pack=UUID.randomUUID().toString().replace("-","");
+        var b=request.booking;
+        String first=null;
+        for(int i=0;i<q.count;i++) {
+            String id=book(community,actor,new Booking(b.itemId,b.profileId,null,b.slot.plusDays((long)i*request.interval),
+                b.remark,b.benefit,q.amounts.get(i),null,null,null,b.extras,null));
+            schedule.link(id,pack,i+1,q.count);
+            if(first==null || q.amounts.get(i)>0) first=id;
+        }
+        return first;
+    }
+
     @Transactional
     public String book(long community,long actor,Booking b) {
         check(b.slot!=null && b.slot.isAfter(LocalDateTime.now()) && b.slot.getMinute()==0 && b.slot.getSecond()==0
@@ -268,7 +363,12 @@ public class VisitService {
         check(!visitItemMapper.selectList(Wrappers.<VisitItem>lambdaQuery().select(VisitItem::getId)
                 .eq(VisitItem::getId, b.itemId).eq(VisitItem::getCommunityId, community)
                 .eq(VisitItem::getEnabled, 1).last("FOR UPDATE")).isEmpty(),"项目未开放");
-        var item=items(community).stream().filter(v->v.id.equals(String.valueOf(b.itemId))).findFirst().orElseThrow();
+        var item=toItem(visitItemMapper.selectById(b.itemId));
+        int price=price(item,b);
+        if ("助浴".equals(item.category)) {
+            check(b.bath!=null && b.bath.informed,"请确认家属已知情");
+            check(b.bath.gender!=null && Set.of("不限","男","女").contains(b.bath.gender),"请核对助浴人员偏好");
+        } else check(b.bath==null,"请核对项目分类");
         boolean regular="NORMAL".equals(item.serviceType);
         check(regular==(b.profileId==null),"服务对象错误");
         int benefit=0;
@@ -282,13 +382,14 @@ public class VisitService {
             house=Long.parseLong(profile.houseId());
             check(care.member(community,Long.parseLong(profile.userId()),house),"房屋授权已失效");
             if (b.benefit) benefit=subsidy(item,profile,b.slot.toLocalDate());
+            if(!bookingOnly) checkCeiling(profile,actor,price-benefit);
         } else {
             check(b.houseId!=null && care.member(community,actor,b.houseId),"请先认证房屋");
             check(valid(b.contact,40) && b.phone!=null && b.phone.matches("1[3-9][0-9]{9}"),"请填写联系人和手机号码");
             house=b.houseId;
         }
         int discount=discount(b,actor,community,item.price);
-        int payable=item.price-benefit-discount;
+        int payable=price-benefit-discount;
         check(!bookingOnly || payable==0,"请先由档案本人授权养老代订代付");
         check(b.expectedPayable==null || b.expectedPayable==payable,"费用已变化，请重新核对后预约");
         check(queries.duplicates(b.itemId, house, b.slot, regular?0L:b.profileId)==0,"该服务已预约，请勿重复提交");
@@ -304,10 +405,16 @@ public class VisitService {
         visitOrderMapper.insert(new VisitOrder().setId(id).setCommunityId(community)
                 .setProfileId(b.profileId).setHouseId(house).setBookedBy(actor).setServiceId(b.itemId)
                 .setCategory(item.category).setName(item.name).setScheduledAt(b.slot)
-                .setDurationMinutes(item.minutes).setPrice(item.price).setBenefit(benefit).setRisky(item.risky)
+                .setDurationMinutes(item.minutes).setPrice(price).setBenefit(benefit).setRisky(item.risky)
                 .setRemark(b.remark==null?"":b.remark).setStatus(state).setContactName(regular?b.contact:"")
                 .setContactPhone(regular?b.phone:"").setRoomSnapshot(room).setCoverSnapshot(item.coverUrl)
                 .setVoucherId(b.voucherId).setDiscount(discount));
+        if(b.bath!=null) {
+            schedule.bath(id,b.bath.pair,b.bath.gender);
+            event(id,actor,"bath","预约人已确认家属知情 · "+(b.bath.pair?"双人上门":"单人上门")+" · 人员偏好 "+b.bath.gender,null);
+        }
+        if(b.extras!=null) for(var extra:b.extras)
+            event(id,actor,"extra","加选 "+extra.name()+" ¥"+java.math.BigDecimal.valueOf(extra.price(),2),null);
         event(id,actor,"book",state.equals("pending")?"已预约，等待调度":"订单待付款，30 分钟后自动关闭",null);
         return id;
     }
@@ -332,7 +439,10 @@ public class VisitService {
                 r.getContactName(),r.getContactPhone(),r.getDiscount(),
                 user!=null && user==r.getBookedBy().longValue() && Set.of("pending","unpaid").contains(r.getStatus()),
                 r.getProfileId()!=null && "delivered".equals(r.getStatus()) && r.getReviewedAt()==null
-                && r.getFinishedAt()!=null && r.getFinishedAt().isBefore(LocalDateTime.now().minusHours(24)));
+                && r.getFinishedAt()!=null && r.getFinishedAt().isBefore(LocalDateTime.now().minusHours(24)),
+                r.getPackId(),r.getPositionNo(),r.getTotal(),r.getRemaining(),r.getPackDue(),r.getFollowed(),Boolean.TRUE.equals(r.getPairRequired()),r.getPreferredGender(),
+                user!=null && user.equals(r.getBookedBy()) && Set.of("serving","delivered").contains(r.getStatus())
+                    && Boolean.TRUE.equals(r.getSimPaid()));
         }).toList();
     }
 
@@ -344,30 +454,56 @@ public class VisitService {
         Long profile=v.profileId==null?null:Long.valueOf(v.profileId);
         String a=cmd.action;
         String text;
-        if (!staff && "cancel".equals(a) && v.canCancel) {
+        if (!staff && "refund".equals(a) && v.canRefund) {
+            check(valid(cmd.note,180) && refunds.paid(id,actor)!=null,"请填写退款原因并核实付款人");
+            var now=LocalDateTime.now();
+            Long remaining=null;
+            if(profile==null && "delivered".equals(v.state)) {
+                var deadline=refunds.resumed(id);
+                if(deadline==null) deadline=visitOrderMapper.selectById(id).getFinishedAt().plusHours(24);
+                check(deadline.isAfter(now),"确认期限已过，请刷新");
+                remaining=Math.max(1,Duration.between(now,deadline).getSeconds());
+            }
+            refunds.clear(id);
+            refunds.open(id,v.state,cmd.note.strip(),now,now.plusHours(24),remaining);
+            check(refunds.move(id,v.state,"refunding")==1,"工单状态已变化");
+            text="申请退款："+cmd.note;
+        } else if (!staff && "cancel".equals(a) && v.canCancel) {
             visitOrderMapper.update(Wrappers.<VisitOrder>lambdaUpdate()
                     .set(VisitOrder::getStatus, "cancelled").eq(VisitOrder::getId, id));
             releaseVoucher(id);
             text="预约人取消预约";
         } else if (staff && "assign".equals(a) && Set.of("pending","assigned").contains(v.state)) {
-            check(!careStaffMapper.selectList(Wrappers.<CareStaff>lambdaQuery().select(CareStaff::getId)
-                    .eq(CareStaff::getId, cmd.workerId).eq(CareStaff::getCommunityId, community)
-                    .eq(CareStaff::getEnabled, 1).last("FOR UPDATE")).isEmpty(),"请指定工作人员");
-            var w=workers(community).stream().filter(row->row.id.equals(String.valueOf(cmd.workerId))).findFirst().orElseThrow();
-            check(Arrays.asList(w.skills.split(",")).contains(v.category),"人员不具备对应资质");
-            var time=visitOrderMapper.selectOne(Wrappers.<VisitOrder>lambdaQuery()
-                    .select(VisitOrder::getScheduledAt).eq(VisitOrder::getId, id)).getScheduledAt();
-            var end=time.plusMinutes(visitOrderMapper.selectOne(Wrappers.<VisitOrder>lambdaQuery()
-                    .select(VisitOrder::getDurationMinutes).eq(VisitOrder::getId, id)).getDurationMinutes());
-            var busy=visitOrderMapper.selectList(Wrappers.<VisitOrder>lambdaQuery()
-                    .select(VisitOrder::getScheduledAt, VisitOrder::getDurationMinutes)
-                    .eq(VisitOrder::getStaffId, cmd.workerId).ne(VisitOrder::getId, id)
-                    .in(VisitOrder::getStatus, "assigned", "serving").lt(VisitOrder::getScheduledAt, end)).stream().map(r -> r.getScheduledAt().plusMinutes(r.getDurationMinutes())).toList();
-            check(busy.stream().noneMatch(t->t.isAfter(time)),"人员排班冲突");
+            check(cmd.workerId!=null && !cmd.workerId.equals(cmd.partnerId),"请选择不同的服务人员");
+            var workers=new TreeSet<Long>();
+            workers.add(cmd.workerId);
+            if(cmd.partnerId!=null) workers.add(cmd.partnerId);
+            if(v.pairRequired) check(workers.size()==2,"此单要求双人上门");
+            var names=new ArrayList<String>();
+            for(Long worker:workers) {
+                check(!careStaffMapper.selectList(Wrappers.<CareStaff>lambdaQuery().select(CareStaff::getId)
+                        .eq(CareStaff::getId, worker).eq(CareStaff::getCommunityId, community)
+                        .eq(CareStaff::getEnabled, 1).last("FOR UPDATE")).isEmpty(),"请指定工作人员");
+                var w=workers(community).stream().filter(row->row.id.equals(String.valueOf(worker))).findFirst().orElseThrow();
+                check(Arrays.asList(w.skills.split(",")).contains(v.category),"人员不具备对应资质");
+                var time=visitOrderMapper.selectOne(Wrappers.<VisitOrder>lambdaQuery()
+                        .select(VisitOrder::getScheduledAt).eq(VisitOrder::getId, id)).getScheduledAt();
+                var end=time.plusMinutes(visitOrderMapper.selectOne(Wrappers.<VisitOrder>lambdaQuery()
+                        .select(VisitOrder::getDurationMinutes).eq(VisitOrder::getId, id)).getDurationMinutes());
+                var busy=visitOrderMapper.selectList(Wrappers.<VisitOrder>lambdaQuery()
+                        .select(VisitOrder::getScheduledAt, VisitOrder::getDurationMinutes)
+                        .eq(VisitOrder::getStaffId, worker).ne(VisitOrder::getId, id)
+                        .in(VisitOrder::getStatus, "assigned", "serving").lt(VisitOrder::getScheduledAt, end)).stream().map(r -> r.getScheduledAt().plusMinutes(r.getDurationMinutes())).toList();
+                check(schedule.busy(worker,id,end).stream().noneMatch(x->x.start().plusMinutes(x.minutes()).isAfter(time)),"协同人员排班冲突");
+                check(busy.stream().noneMatch(t->t.isAfter(time)),"人员排班冲突");
+                names.add(w.name);
+            }
+            schedule.removePartner(id);
+            if(cmd.partnerId!=null) schedule.partner(id,cmd.partnerId);
             visitOrderMapper.update(Wrappers.<VisitOrder>lambdaUpdate()
                     .set(VisitOrder::getStaffId, cmd.workerId).set(VisitOrder::getStatus, "assigned")
                     .eq(VisitOrder::getId, id));
-            text="已派给"+w.name;
+            text="已派给"+String.join("、",names);
         } else if (staff && "start".equals(a) && v.state.equals("assigned")) {
             visitOrderMapper.update(Wrappers.<VisitOrder>lambdaUpdate()
                     .set(VisitOrder::getStartedAt, LocalDateTime.now()).set(VisitOrder::getStatus, "serving")
@@ -385,6 +521,12 @@ public class VisitService {
             releaseVoucher(id);
             text="异常中止："+cmd.note;
             if (profile!=null) care.alert(profile,"interrupted",text);
+        } else if (staff && "progress".equals(a) && v.state.equals("serving")) {
+            check(valid(cmd.note,200),"请填写服务过程");
+            text="过程记录："+cmd.note;
+        } else if (staff && "follow".equals(a) && v.complaint!=null && !v.followed) {
+            check(valid(cmd.note,200),"请填写处理与回访情况");
+            text="投诉回访："+cmd.note;
         } else if (staff && "inspect".equals(a)) {
             check(valid(cmd.note,200),"请填写抽查记录");
             if (v.reviewDue) visitOrderMapper.update(Wrappers.<VisitOrder>lambdaUpdate()
@@ -409,11 +551,12 @@ public class VisitService {
                     .set(VisitOrder::getStars, cmd.stars).eq(VisitOrder::getId, id));
             text="服务评分 "+cmd.stars+" 星";
         } else if (!staff && "complain".equals(a)) {
-            check(valid(cmd.note,200),"请填写投诉内容");
+            check(v.complaint==null && valid(cmd.note,200),"请填写投诉内容，已提交请等待回访");
             visitOrderMapper.update(Wrappers.<VisitOrder>lambdaUpdate()
                     .set(VisitOrder::getComplaint, cmd.note).eq(VisitOrder::getId, id));
             text="投诉："+cmd.note;
         } else throw new BusinessException("工单状态已变化或不允许该操作");
+        if(staff && ("start".equals(a)||"finish".equals(a)) && valid(cmd.note,180)) text+=" · "+cmd.note;
         event(id,actor,a,text,cmd.photo);
     }
 
@@ -437,9 +580,10 @@ public class VisitService {
                     .set(VisitOrder::getStatus, "closed").eq(VisitOrder::getId, id));
             releaseVoucher(id);
         }
-        visitOrderMapper.update(Wrappers.<VisitOrder>lambdaUpdate()
-                .set(VisitOrder::getStatus, "completed").set(VisitOrder::getConfirmedAt, now)
-                .isNull(VisitOrder::getProfileId).eq(VisitOrder::getStatus, "delivered")
-                .le(VisitOrder::getFinishedAt, now.minusHours(24)));
+        for (var id:refunds.expired(now)) {
+            if(refunds.move(id,"refunding","arbitrating")==1)
+                refunds.event(id,0,"服务商超过 24 小时未处理，已转物业仲裁");
+        }
+        refunds.confirmDue(now,now.minusHours(24));
     }
 }

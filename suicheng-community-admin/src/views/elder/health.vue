@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { exportCsv } from '@/utils/exportCsv'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
 import { useFilteredTable } from '@/composables/web/useFilteredTable'
@@ -9,7 +10,7 @@ import { http } from '@/utils/http'
 import { profiles, type Profile } from './care'
 
 interface Alert { id:string; name:string; room:string; note:string; time:string; resolution:string }
-interface Reading { metric:string; value:number; flagged:boolean; time:string }
+interface Reading { phase?:string; metric:string; value:number; flagged:boolean; time:string }
 const people=ref<Profile[]>([]), alerts=ref<Alert[]>([]), rows=ref<Reading[]>([])
 const who=ref(''), days=ref(7)
 const metric=ref('心率'), lo=ref<number>(), hi=ref<number>()
@@ -41,15 +42,37 @@ async function load() {
 onMounted(load)
 async function read() {
   clear()
-  if (!who.value) return
+  if (!who.value) return false
   const request = version
   reading.value = true
   try {
     const result = await http.get<Reading[]>('/care/archive/' + who.value, { days: days.value })
-    if (version === request) rows.value = result
+    if (version !== request) return false
+    rows.value = result
+    return true
+  } catch {
+    // 请求层已提示撤权或网络错误。失败时保持空列表并终止本次导出。
+    return false
   } finally {
     if (version === request) reading.value = false
   }
+}
+async function report(){
+  const selection = version
+  if(!await ElMessageBox.confirm('健康信息仅用于授权的照护工作，请妥善保管导出文件。','导出健康简报').catch(()=>false)) return
+  if(selection !== version || !await read() || !rows.value.length) return
+  const metrics=[...new Set(rows.value.map(r=>r.metric))]
+  exportCsv('近'+days.value+'天健康简报',[
+    ['档案编号',who.value,'统计周期',days.value+' 天'],
+    ['指标','测量次数','最低','最高','均值','异常次数'],
+    ...metrics.map(m=>{
+      const group=rows.value.filter(r=>r.metric===m)
+      const values=group.map(r=>Number(r.value))
+      return [m,group.length,Math.min(...values),Math.max(...values),(values.reduce((n,v)=>n+v,0)/values.length).toFixed(2),group.filter(r=>r.flagged).length]
+    }),
+    ['仅供记录，不作诊断'],['时间','助浴阶段','指标','读数','超出配置范围'],
+    ...rows.value.map(r=>[r.time,r.phase||'',r.metric,r.value,r.flagged?'是':'否'])
+  ])
 }
 async function handle(id:string) {
   const result=await ElMessageBox.prompt('填写处置结果','事件处置',{inputPattern:/\S/}).catch(()=>null)
@@ -119,10 +142,12 @@ async function save() {
       :page-sizes="[10, 20, 50, 100]" title="健康记录" subtitle="仅限本人授权，查询将留痕" :total="recordTotal">
       <template #actions>
         <el-button @click="load">刷新授权</el-button>
+        <el-button :disabled="reading || !rows.length" @click="report">导出健康简报</el-button>
         <el-button @click="clear">清屏</el-button>
       </template>
       <el-table v-loading="reading" :data="records" height="100%" border>
         <el-table-column prop="time" label="记录时间" />
+        <el-table-column prop="phase" label="助浴阶段" />
         <el-table-column prop="metric" label="指标" />
         <el-table-column prop="value" label="测量值" />
         <el-table-column label="提示">

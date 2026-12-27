@@ -13,6 +13,9 @@ import com.itguangtou.mapper.TradeQueryMapper;
 import com.itguangtou.mapper.TradeRecordMapper;
 import com.itguangtou.mapper.UserMapper;
 import com.itguangtou.mapper.UserVoucherMapper;
+import com.itguangtou.mapper.PromotionMapper;
+import com.itguangtou.mapper.PromotionUsageMapper;
+import com.itguangtou.pojo.entity.Promotion;
 import com.itguangtou.pojo.entity.DeliveryRule;
 import com.itguangtou.pojo.entity.ShopApplication;
 import com.itguangtou.pojo.entity.ShopOrder;
@@ -31,6 +34,7 @@ import java.util.*;
 @Service
 @lombok.RequiredArgsConstructor
 public class TradeService {
+    private final com.itguangtou.mapper.SimulationQueryMapper sim;
     private final DeliveryRuleMapper deliveryRuleMapper;
     private final ShopApplicationMapper shopApplicationMapper;
     private final ShopOrderMapper shopOrderMapper;
@@ -44,9 +48,50 @@ public class TradeService {
     private final TradeQueryMapper queries;
 
     private final Clock clock;
+    private final PromotionMapper promotions;
+    private final PromotionUsageMapper usage;
+
+    public record Offer(String id,String name,String rule,long saving,boolean joined) {}
+    public record Quote(long amount,List<Long> shops) {}
+    private List<Promotion> live(long community,Long id) {
+        var day=now().toLocalDate();
+        return promotions.selectList(Wrappers.<Promotion>lambdaQuery()
+            .eq(Promotion::getCommunityId,community).eq(Promotion::getStatus,"on")
+            .eq(id!=null,Promotion::getId,id).le(Promotion::getStarts,day).ge(Promotion::getEnds,day)
+            .orderByAsc(Promotion::getId).last(id==null?"":"FOR UPDATE"));
+    }
+    public List<Offer> campaigns(long community,long user,long shop) {
+        check(usage.owner(shop,user)!=null,"无权维护门店");
+        return live(community,null).stream().map(p->new Offer(p.getId().toString(),p.getName(),p.getDescription(),
+            0,usage.stores(p.getId()).contains(shop))).toList();
+    }
+    @Transactional
+    public void participate(long community,long user,long shop,long id,boolean join) {
+        check(usage.owner(shop,user)!=null && live(community,id).size()==1,"门店或活动不可用");
+        usage.withdraw(id,shop);
+        if(join) usage.join(id,shop);
+    }
+    public List<Offer> offers(long community,long user,Quote q) {
+        check(q.amount>0 && q.amount<=100000000000L && q.shops!=null && !q.shops.isEmpty() && q.shops.size()<=100,"请核对商品");
+        return live(community,null).stream().map(p->offer(p,user,q.amount,q.shops)).filter(Objects::nonNull).toList();
+    }
+    private Offer offer(Promotion p,long user,long amount,Collection<Long> shops) {
+        if(!usage.stores(p.getId()).containsAll(shops)) return null;
+        if("新客专享".equals(p.getCategory()) && usage.orders(p.getCommunityId(),user)>0) return null;
+        var value=CampaignRule.parse(p.getCategory(),p.getDescription());
+        if(value==null || amount<value.minimum() || (value.gift() && shops.size()!=1)) return null;
+        long saving=value.percent()>0?Math.multiplyExact(amount,value.percent())/1000:value.off();
+        if(saving>=amount || (!value.gift() && saving<=0) || p.getBudget()-usage.stats(p.getId()).used()<saving) return null;
+        return new Offer(p.getId().toString(),p.getName(),p.getDescription(),saving,true);
+    }
+
 
     public record Pick(long id,int qty) {}
-    public record Checkout(String key,List<Pick> items,String delivery,String recipient,String phone,String address,String remark,long amount,Long voucherId) {}
+    public record Checkout(String key,List<Pick> items,String delivery,String recipient,String phone,String address,String remark,long amount,Long voucherId,Long promoId) {
+        public Checkout(String key,List<Pick> items,String delivery,String recipient,String phone,String address,String remark,long amount,Long voucherId) {
+            this(key,items,delivery,recipient,phone,address,remark,amount,voucherId,null);
+        }
+    }
     public record Rule(String shopId,long fee) {}
     public record Line(String id,String name,long price,int qty,String cover) {}
     public record Order(String id,String tradeId,String shopId,String shop,long amount,long fee,String state,
@@ -115,6 +160,15 @@ public class TradeService {
         }
         long goodsTotal=total;
         long discount=0;
+        Offer campaign=null;
+        if(form.promoId!=null) {
+            check(form.voucherId==null,"优惠券和促销请任选一种");
+            var rows=live(community,form.promoId);
+            campaign=rows.isEmpty()?null:offer(rows.get(0),user,goodsTotal,groups.keySet());
+            check(campaign!=null,"活动已变更或预算不足，请重新选择");
+            discount=campaign.saving;
+            total-=discount;
+        }
         if (form.voucherId!=null) {
             var amounts=queries.lockDiscount(form.voucherId, user, now(), community, goodsTotal);
             check(!amounts.isEmpty(),"所选优惠券已过期或不适用");
@@ -154,6 +208,10 @@ public class TradeService {
                 tradeLineMapper.insert(new TradeLine().setOrderId(order).setProductId(Long.valueOf(line.id))
                         .setName(line.name).setPrice(line.price).setQty(line.qty).setCover(line.cover));
                 adjust(line.id,-line.qty,order);
+            }
+            if(campaign!=null) {
+                usage.apply(order,form.promoId,subtotal+fee-amount);
+                event(order,"promotion","参加活动："+campaign.name+" · "+campaign.rule);
             }
             event(order,"create","已提交，等待统一付款");
         }
@@ -249,7 +307,7 @@ public class TradeService {
             shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate()
                     .set(ShopOrder::getState, "refund_pending").set(ShopOrder::getDeadline, null)
                     .eq(ShopOrder::getId, order));
-            event(order,action,"商家同意，等待原路退款");
+            event(order,action,sim.refundSimulated(order)?"商家同意，模拟款已退回付款人":"商家同意，等待原路退款");
         } else throw new BusinessException("当前状态不允许此操作");
     }
 

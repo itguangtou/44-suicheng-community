@@ -20,9 +20,12 @@
     </select>
 
     <select id="lockUnsettled" resultType="com.itguangtou.mapper.OperationsQueryMapper$LockUnsettledRow">
-        select id,amount,fee from tb_shop_order o where o.shop_id=#{shop} and state='completed' and completed_at&lt;=#{cutoff}
+        select o.id,o.amount,o.fee from tb_shop_order o
+        join tb_trade t on t.id=o.trade_id and t.state='paid'
+        join tb_shop_application a on a.id=o.shop_id and t.community_id=a.community_id
+        where o.shop_id=#{shop} and o.state='completed' and o.completed_at&lt;=#{cutoff}
         and not exists(select 1 from tb_settlement_line l where l.order_id=o.id)
-        order by id for update
+        order by o.id for update
     </select>
 
     <select id="settlements" resultType="com.itguangtou.mapper.OperationsQueryMapper$SettlementsRow">

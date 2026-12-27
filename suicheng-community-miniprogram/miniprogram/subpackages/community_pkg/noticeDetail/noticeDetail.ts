@@ -6,20 +6,31 @@ Page({
   data: {
     communityName: userStore.communityName,
     notice: null as NoticeItem | null,
+    servicePhone: '',
   },
 
   noticeId: '',
 
   async onLoad(query: Record<string, string | undefined>) {
     this.noticeId = query.id || ''
-    await notices.read(this.noticeId).catch(() => {})
+    if (userStore.token) await notices.read(this.noticeId).catch(() => {})
     const n = (await notices.list().catch(() => [])).find((item) => item.id === this.noticeId)
     if (n) {
-      this.setData({ notice: { ...n } })
+      this.setData({
+        communityName: userStore.communityName || '荷香东苑',
+        notice: { ...n },
+        servicePhone: (n.servicePhone || '').trim(),
+      })
     }
   },
 
   call() {
-    wx.makePhoneCall({ phoneNumber: '0598-3968110' }).catch(() => undefined)
+    const phone = this.data.servicePhone
+    if (!phone) {
+      wx.showToast({ title: '物业暂未配置联系电话', icon: 'none' })
+      return
+    }
+    if (userStore.demo) { wx.showToast({title:'演示模式不拨打电话',icon:'none'}); return }
+    wx.makePhoneCall({ phoneNumber: phone }).catch(() => undefined)
   },
 })

@@ -83,7 +83,7 @@
   </view>
 
   <view class="ge-actions">
-    <view class="btn-merchant ge-submit" bindtap="save">{{isEdit ? '保存修改' : '确认发布上架'}}</view>
+    <view class="btn-merchant ge-submit" bindtap="save">{{isEdit ? '保存修改' : '提交审核'}}</view>
     <view class="ge-remove" wx:if="{{isEdit}}" bindtap="remove">删除该商品</view>
   </view>
 </view>

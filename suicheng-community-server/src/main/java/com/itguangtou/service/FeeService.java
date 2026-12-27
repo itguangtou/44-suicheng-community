@@ -32,6 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 @RequiredArgsConstructor
 public class FeeService {
+    private final com.itguangtou.mapper.SimulationQueryMapper sim;
     private final FeeAdjustmentMapper feeAdjustmentMapper;
     private final FeeBasisMapper feeBasisMapper;
     private final FeeBillMapper feeBillMapper;
@@ -43,7 +44,7 @@ public class FeeService {
 
     public record Bill(String id, String room, String owner, String cycleText, String item, long amount,
                        String status, String receiptNo, String payTime, String method, boolean urged, String houseId, String basis,
-                       String batchNo, String voidBy, String voidAt, String voidReason) {}
+                       String batchNo, String voidBy, String voidAt, String voidReason, Long receiptAmount) {}
     public record Charge(String houseId,String room,long amount,String basis) {}
     public record Batch(String cycle,String item,long amount,List<Long> houseIds,boolean byArea,String previewKey,
                         Long standardId,int revision) {
@@ -165,7 +166,7 @@ public class FeeService {
                 r.getCycle(),r.getItem(),r.getAmount().longValue(),
                 r.getVoidAt()!=null ? "void" : r.getReceiptNo()==null ? "unpaid" : "paid",r.getReceiptNo(),
                 r.getPaidAt(),r.getMethod(),r.getReminded(),r.getHouseId(),r.getPricing(),
-                archive ? r.getBatchNo() : null,r.getVoidBy(),r.getVoidAt(),r.getVoidReason())).toList();
+                archive ? r.getBatchNo() : null,r.getVoidBy(),r.getVoidAt(),r.getVoidReason(),r.getReceiptAmount())).toList();
     }
 
     // 核对只读，不创建支付单，不销账。
@@ -268,7 +269,9 @@ public class FeeService {
                 r.getId(),r.getCycle(),r.getStaffId(),r.getRevokedBy(),r.getRevokedAt(),r.getRevokeReason())).toList();
     }
 
-    public record Simulation(long houseId, List<Long> ids, long expectedAmount) {}
+    public record Simulation(long houseId, List<Long> ids, long expectedAmount,Long voucherId) {
+        public Simulation(long houseId,List<Long> ids,long expectedAmount) { this(houseId,ids,expectedAmount,null); }
+    }
 
     @Transactional
     public String simulate(long community, long user, Simulation request) {
@@ -276,17 +279,17 @@ public class FeeService {
         if (bills.size()!=request.ids.size()) throw new BusinessException("请勿重复选择账单");
         // 同一付款人和首笔账单只允许一次结算，重试时再核对整组明细。
         String channel = "SIM:" + user + ":" + bills.iterator().next();
-        return settle(user, bills, channel, request.expectedAmount, "模拟支付", community, request.houseId);
+        return settle(user, bills, channel, request.expectedAmount, "模拟支付", community, request.houseId,request.voucherId);
     }
 
     // Only invoked after payment confirmation. Never accept a channel result from the mini program.
     @Transactional
     public String confirm(long user, List<Long> ids, String channel, long received, String method) {
-        return settle(user, selected(ids), channel, received, method, null, null);
+        return settle(user, selected(ids), channel, received, method, null, null,null);
     }
 
     private String settle(long user, Set<Long> bills, String channel, long received, String method,
-                          Long community, Long expectedHouse) {
+                          Long community, Long expectedHouse,Long voucher) {
         boolean alreadyPaid = false;
         long sum = 0;
         Long house = null;
@@ -302,20 +305,33 @@ public class FeeService {
             house = current;
             sum = Math.addExact(sum,row.getAmount());
         }
-        if (sum!=received) throw new BusinessException("支付金额不符");
+
         var previous = feeReceiptMapper.selectList(Wrappers.<FeeReceipt>lambdaQuery().select(FeeReceipt::getReceiptNo)
                 .eq(FeeReceipt::getChannelId, channel).eq(FeeReceipt::getPayerId, user)
-                .eq(FeeReceipt::getAmount, sum)).stream().map(FeeReceipt::getReceiptNo).toList();
+                .eq(FeeReceipt::getAmount, received)).stream().map(FeeReceipt::getReceiptNo).toList();
         if (!previous.isEmpty()) {
             var linked = feeBillMapper.selectList(Wrappers.<FeeBill>lambdaQuery().select(FeeBill::getId)
                     .eq(FeeBill::getReceiptNo, previous.get(0))).stream().map(FeeBill::getId).toList();
             if (!new TreeSet<>(linked).equals(bills)) throw new BusinessException("交易明细不符");
+            if (community!=null && !Objects.equals(voucher,sim.redeemed(previous.get(0))))
+                throw new BusinessException("优惠券与原交易不符");
             return previous.get(0);
         }
         if (alreadyPaid) throw new BusinessException("账单已支付，请刷新后查看缴费记录");
+        long discount=0;
+        if (voucher!=null) {
+            Long amount=sim.feeVoucher(voucher,user,community,sum);
+            if(amount==null) throw new BusinessException("物业券已失效或未达使用门槛");
+            discount=Math.min(sum,amount);
+        }
+        if (sum-discount!=received) throw new BusinessException("支付金额不符");
         String receipt = (community == null ? "F" : "SIM-")+UUID.randomUUID().toString().replace("-","");
         feeReceiptMapper.insert(new FeeReceipt().setReceiptNo(receipt).setPayerId(user)
-                .setChannelId(channel).setAmount(sum).setMethod(method));
+                .setChannelId(channel).setAmount(received).setMethod(method));
+        if(voucher!=null) {
+            if(sim.redeem(voucher,receipt.substring(4))!=1) throw new BusinessException("物业券已使用");
+            sim.discount(receipt,voucher,discount);
+        }
         for (Long id : bills)
             if (feeBillMapper.update(Wrappers.<FeeBill>lambdaUpdate().set(FeeBill::getReceiptNo, receipt)
                     .eq(FeeBill::getId, id).eq(FeeBill::getActive,1).isNull(FeeBill::getReceiptNo))!=1)

@@ -6,7 +6,7 @@ import type { ApiResponse } from '@/types/api'
 import { checkStatus } from './checkStatus'
 
 const service: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: import.meta.env.VITE_DEMO === 'true' ? '/api' : import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: HttpEnum.TIMEOUT,
 })
 
@@ -23,6 +23,10 @@ service.interceptors.request.use(
 
 service.interceptors.response.use(
   (response) => {
+    const source = response.config.headers.Authorization
+    if (import.meta.env.VITE_DEMO === 'true' && source && !String(source).startsWith('Bearer DA.') && source !== 'Bearer ' + useUserStore().token) {
+      return Promise.reject(new Error('已切换身份'))
+    }
     const res = response.data as ApiResponse<unknown>
     if (res && typeof res.code === 'number') {
       if (res.code === HttpEnum.SUCCESS) {
@@ -32,6 +36,7 @@ service.interceptors.response.use(
       if (res.code === HttpEnum.UNAUTHORIZED) {
         const userStore = useUserStore()
         userStore.logout()
+        if (import.meta.env.VITE_DEMO === 'true' && location.pathname !== '/login') location.replace('/login')
       }
       return Promise.reject(new Error(res.msg || 'Error'))
     }

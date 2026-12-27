@@ -1,0 +1,49 @@
+<view class="panel {{propertyMode?'property':'merchant'}}">
+  <view wx:if="{{busy||failed}}" class="box muted" bindtap="load">{{busy?'正在核对订单…':'加载失败，点击重试'}}</view>
+  <block wx:else>
+    <view class="box overview">
+      <view class="store-name" wx:if="{{!propertyMode&&shopName}}">{{shopName}}</view>
+      <view class="split"><text>待结算 · {{propertyMode?summary.shops+' 家商家':summary.count+' 笔订单'}}</text><text bindtap="rules">结算规则 ›</text></view>
+      <view class="numbers">
+        <view><text>¥{{summary.gross}}</text>待分账成交</view>
+        <view><text>{{summary.missing?'—':'¥'+summary.cost}}</text>平台服务费</view>
+        <view><text>{{summary.missing?'—':'¥'+summary.net}}</text>应结商家</view>
+      </view>
+      <view wx:if="{{summary.missing}}">部分合同未配置，暂无法计算应结总额</view>
+    </view>
+    <view class="muted">完成后 T+7 · {{propertyMode?'起结金额按各店合同执行':contract}}</view>
+    <view class="box" wx:if="{{!propertyMode}}">
+      <view class="split">到账账户 · {{account}}<text class="link" bindtap="edit">{{editing?'收起':'登记资料 ›'}}</text></view>
+      <view wx:if="{{editing}}">
+        <input placeholder="主营业务" maxlength="32" value="{{category}}" data-key="category" bindinput="change"/>
+        <input placeholder="银行名称（选填）" maxlength="40" value="{{bank}}" data-key="bank" bindinput="change"/>
+        <input placeholder="仅填写后四位" type="number" maxlength="4" value="{{tail}}" data-key="tail" bindinput="change"/>
+        <view class="split"><text class="muted">仅用于对账展示，不改变收款账户</text><text class="action" bindtap="save">保存</text></view>
+      </view>
+      <view class="muted">模拟订单复核后计入测试账户，不支持提现</view>
+    </view>
+    <block wx:for="{{summary.groups}}" wx:for-item="group" wx:key="title">
+      <view class="title" wx:if="{{group.rows.length || group.title==='结算记录'}}">{{group.title}}（{{group.rows.length}}）</view>
+      <view class="box" wx:for="{{group.rows}}" wx:key="id">
+        <view class="split strong"><text>{{item.shop}}</text><text class="net">{{item.net==='—'?'待计费':'¥'+item.net}}</text></view>
+        <view class="muted">{{item.lines.length}} 笔 · 成交 ¥{{item.gross}} · 服务费 {{item.rate}} {{item.cost==='—'?'':'¥'+item.cost}}</view>
+        <view class="muted">{{item.period}} · {{item.status}}</view>
+        <view wx:if="{{propertyMode}}" class="muted">到账账户 · {{item.account}}</view>
+        <view wx:if="{{item.open}}" class="muted">已到期 {{item.dueCount}} 笔 · 起结 {{item.threshold}}</view>
+        <view wx:else class="muted" user-select>生成于 {{item.created}}　{{item.id}}</view>
+        <view class="split foot">
+          <text class="link" bindtap="expand" data-id="{{item.id}}">{{expanded===item.id?'收起明细':'订单明细 ›'}}</text>
+          <text wx:if="{{(item.open||item.pending)&&item.reason}}" class="warning">{{item.reason}}</text>
+          <text wx:elif="{{item.open||(item.pending&&propertyMode)}}" class="action" data-id="{{item.id}}" bindtap="submit">{{item.open?'生成结算单':'确认复核'}}</text>
+        </view>
+        <block wx:if="{{expanded===item.id}}">
+          <view class="line" wx:for="{{item.lines}}" wx:for-item="line" wx:key="id">
+            <view user-select>{{line.id}}</view>
+            <view class="split">{{line.date}} {{line.due?'':'未到期'}}<text>¥{{line.gross}} · 服务费 {{line.cost}}</text></view>
+          </view>
+        </block>
+      </view>
+    </block>
+    <view class="muted">累计已复核 ¥{{summary.approved}} · 模拟分账不涉及真实资金</view>
+  </block>
+</view>

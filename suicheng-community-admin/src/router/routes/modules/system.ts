@@ -19,6 +19,12 @@ const systemRoutes: RouteRecordRaw[] = [
         component: () => import('@/views/system/settings.vue'),
         meta: { title: '账号与权限', group: '数据与系统', icon: 'settings', order: 2 },
       },
+      {
+        path: 'roles',
+        name: 'SystemRoles',
+        component: () => import('@/views/system/roles.vue'),
+        meta: { title: '角色权限', group: '数据与系统', icon: 'verify', order: 3 },
+      },
     ],
   },
 ]

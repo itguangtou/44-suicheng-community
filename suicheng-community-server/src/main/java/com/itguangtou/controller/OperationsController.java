@@ -16,6 +16,11 @@ import static com.itguangtou.utils.UserContext.*;
 @RequiredArgsConstructor
 @RequireLogin
 public class OperationsController {
+    private final com.itguangtou.service.SettlementCenter branches;
+    private long merchantCommunity(Long branch) {
+        return branches.community(branch,requireMpUserId(),currentCommunityId());
+    }
+
     private final OperationsService service;
     private final TradeService trade;
 
@@ -25,6 +30,19 @@ public class OperationsController {
     @RequireSysPerm("mall") @PutMapping("/delivery")
     public Result<Void> configure(@RequestBody TradeService.Rule rule) {
         trade.configure(currentCommunityId(),rule);
+        return Result.ok();
+    }
+
+    @RequireSysPerm("mall") @GetMapping("/performance")
+    public Result<?> performance() {
+        var data=branches.stores(currentCommunityId(),null);
+        data.forEach(s -> { s.setBank(null); s.setTail(null); });
+        return Result.ok(data);
+    }
+
+    @RequireSysPerm("mall") @PutMapping("/shops/{id}/pause")
+    public Result<Void> pause(@PathVariable long id,@RequestParam boolean paused) {
+        service.pause(currentCommunityId(),requirePcUserId(),id,paused);
         return Result.ok();
     }
 
@@ -62,8 +80,8 @@ public class OperationsController {
     }
 
     @GetMapping("/shop/settlements")
-    public Result<List<Settlement>> mySettlements() {
-        return Result.ok(service.settlements(currentCommunityId(),requireMpUserId()));
+    public Result<List<Settlement>> mySettlements(@RequestParam(required=false) Long branch) {
+        return Result.ok(service.settlements(merchantCommunity(branch),requireMpUserId()));
     }
 
     @PostMapping("/reviews")
@@ -75,8 +93,10 @@ public class OperationsController {
     @RequireSysPerm("mall") @GetMapping("/reviews")
     public Result<List<Review>> reviews() { return Result.ok(service.reviews(currentCommunityId(),null)); }
 
+    public record ReviewReply(String note) {}
+
     @RequireSysPerm("mall") @PutMapping("/reviews/{id}")
-    public Result<Void> handle(@PathVariable String id,@RequestBody Decision body) {
+    public Result<Void> handle(@PathVariable String id,@RequestBody ReviewReply body) {
         service.reply(currentCommunityId(),null,id,body.note());
         return Result.ok();
     }
@@ -86,14 +106,47 @@ public class OperationsController {
         return Result.ok(service.storefront(currentCommunityId(),shop));
     }
 
+    @GetMapping("/shop/visit-refunds")
+    public Result<List<Entry>> visitRefunds(@RequestParam(required=false) Long branch) {
+        return Result.ok(service.visitCases(merchantCommunity(branch),requireMpUserId()));
+    }
+
+    @PutMapping("/shop/visit-refunds/{id}")
+    public Result<Void> acceptVisitRefund(@RequestParam(required=false) Long branch,@PathVariable String id) {
+        service.acceptVisitRefund(merchantCommunity(branch),requireMpUserId(),id);
+        return Result.ok();
+    }
+
     @GetMapping("/shop/reviews")
-    public Result<List<Review>> myReviews() {
-        return Result.ok(service.reviews(currentCommunityId(),requireMpUserId()));
+    public Result<List<Review>> myReviews(@RequestParam(required=false) Long branch) {
+        return Result.ok(service.reviews(merchantCommunity(branch),requireMpUserId()));
     }
 
     @PutMapping("/shop/reviews/{id}")
-    public Result<Void> reply(@PathVariable String id,@RequestBody Decision body) {
-        service.reply(currentCommunityId(),requireMpUserId(),id,body.note());
+    public Result<Void> reply(@RequestParam(required=false) Long branch, @PathVariable String id,@RequestBody ReviewReply body) {
+        service.reply(merchantCommunity(branch),requireMpUserId(),id,body.note());
+        return Result.ok();
+    }
+
+    @GetMapping("/shop/branches")
+    public Result<?> branches() { return Result.ok(branches.branches(requireMpUserId(),currentCommunityId())); }
+
+    @GetMapping("/shop/center")
+    public Result<?> center(@RequestParam(required=false) Long branch) {
+        return Result.ok(branches.load(merchantCommunity(branch),requireMpUserId(),false));
+    }
+
+    @PostMapping("/shop/generate/{shop}")
+    public Result<Void> generateMine(@PathVariable long shop) {
+        service.generate(merchantCommunity(shop),shop);
+        return Result.ok();
+    }
+
+    private final com.itguangtou.service.PersonalService personal;
+    @PutMapping("/shop/profile")
+    public Result<Void> profile(@RequestParam(required=false) Long branch,
+            @RequestBody com.itguangtou.service.PersonalService.Profile profile) {
+        personal.profile(merchantCommunity(branch),requireMpUserId(),profile);
         return Result.ok();
     }
 }

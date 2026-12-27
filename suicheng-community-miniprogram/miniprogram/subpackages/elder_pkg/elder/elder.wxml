@@ -2,10 +2,10 @@
 
 <view class="el-page bottom-safe">
   <view wx:if="{{hotline}}" class="card between" bindtap="dial">直接拨打物业热线 <text>{{hotline}}</text></view>
-  <view class="card" wx:if="{{loading}}">正在加载档案…</view>
+  <view class="card" wx:if="{{loading}}">正在加载服务…</view>
   <view class="card" wx:elif="{{error}}" bindtap="onShow">加载失败，点击重试</view>
-  <view class="card" wx:elif="{{!current}}">暂无本人或家属授权档案。请联系物业建档。</view>
-  <block wx:else>
+  <block wx:elif="{{current}}">
+    <view class="card" wx:if="{{response}}">最近求助 · {{response}}</view>
     <view class="el-hero">
       <picker range="{{profiles}}" range-key="name" bindchange="change">
         <view class="el-hero-top">
@@ -33,6 +33,8 @@
     <t-icon name="chevron-right" size="32rpx" color="#b45309" />
   </view>
 
+  </block>
+  <block wx:if="{{!loading && !error}}">
   <!-- 4. 7类服务项目 + 健康档案网格 -->
   <view class="section-head">
     <view class="section-title">养老服务项目</view>
@@ -58,7 +60,7 @@
       </view>
     </view>
 
-    <view class="el-svc el-svc-extra" bindtap="goHealth">
+    <view wx:if="{{current}}" class="el-svc el-svc-extra" bindtap="goHealth">
       <view class="el-svc-top">
         <view class="el-svc-ico" style="background:#e8f1f8">
           <t-icon name="heart" size="38rpx" color="#1e4e79" />
@@ -80,3 +82,5 @@
     <view class="note-box">本平台提供生活照护与陪同服务。如需诊疗，请联系持证医疗机构。</view>
   </block>
 </view>
+
+<onboarding-modal visible="{{showAuthModal}}" communityName="{{loginCommunity}}" bind:completed="afterLogin" bind:close="closeLogin"/>

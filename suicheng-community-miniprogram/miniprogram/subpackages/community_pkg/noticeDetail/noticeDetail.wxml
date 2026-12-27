@@ -6,7 +6,7 @@
     <view class="nd-meta">
       <text class="tag tag-admin">{{notice.type}}</text>
       <text class="nd-time tabular">{{notice.time}}</text>
-      <text class="nd-read tabular">已读 {{notice.read}} / {{notice.total}}</text>
+      <text class="nd-read tabular" wx:if="{{notice.total > 0}}">已读 {{notice.read}} / {{notice.total}} 户</text>
     </view>
     <view class="divider-line"></view>
     <view class="nd-content">{{notice.content}}</view>

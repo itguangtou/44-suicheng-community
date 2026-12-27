@@ -1,6 +1,8 @@
 package com.itguangtou.pojo.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -81,11 +83,13 @@ public class User {
     /**
      * 小程序角色（认证后直接修改此角色）
      */
+    @TableField(updateStrategy = FieldStrategy.NEVER)
     private MpRoleEnum role;
 
     /**
      * 是否已完成身份或房屋认证
      */
+    @TableField(updateStrategy = FieldStrategy.NEVER)
     private Boolean verified;
 
     /**

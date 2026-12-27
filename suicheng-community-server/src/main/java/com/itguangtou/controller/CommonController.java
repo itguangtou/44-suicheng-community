@@ -55,13 +55,19 @@ public class CommonController {
             throw new BusinessException("仅支持 jpg / jpeg / png / webp 格式图片");
         }
 
+        if (com.itguangtou.demo.DemoContext.catalog() != null) ext = "jpg";
         String dateDir = LocalDate.now().format(DATE_DIR_FORMAT);
         String filename = IdUtil.fastSimpleUUID() + "." + ext;
         Path dir = fileProperties.resolveUploadPath().resolve(dateDir).normalize();
         try {
             Files.createDirectories(dir);
             Path target = dir.resolve(filename);
-            file.transferTo(target);
+            if (com.itguangtou.demo.DemoContext.catalog() != null) {
+                // 演示库只保留通用样图，避免材料、头像或凭证在公开图片地址泄露。
+                Files.copy(fileProperties.resolveUploadPath().resolve("banners/banner_market.jpg"), target);
+            } else {
+                file.transferTo(target);
+            }
         } catch (IOException e) {
             log.error("本地文件保存失败", e);
             throw new BusinessException("文件上传保存失败");

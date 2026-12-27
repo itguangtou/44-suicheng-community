@@ -41,6 +41,7 @@ const QUICK_ENTRIES = [
 
 Page({
   data: {
+    demoLabel:'',
     house: { name: '' },
     feeHouseId: '',
     feeTotal: '0.00',
@@ -61,6 +62,7 @@ Page({
   },
 
   async onShow() {
+    this.setData({demoLabel:userStore.demo ? userStore.demo.label + ' · ' + userStore.demo.batch + ' · ' + userStore.communityName : ''})
     const tabBar = typeof this.getTabBar === 'function' ? this.getTabBar() : null
     if (tabBar) {
       tabBar.setData({ selected: 0 })
@@ -78,7 +80,7 @@ Page({
     this.setData({ goods: [], services: [], goodsHint: '正在加载商品…', servicesHint: '正在加载服务…',
       notice: { id: '', title: '正在加载公告…' } })
     notices.list().then(rows => {
-      if (current()) this.setData({ notice: rows[0] || { id: '', title: token ? '暂无公告' : '暂无公开公告' } })
+      if (current()) this.setData({ notice: rows[0] || { id: '', title: '暂无公告' } })
     }).catch(() => {
       if (current()) this.setData({ notice: { id: '', title: '公告加载失败，点击重试' } })
     })

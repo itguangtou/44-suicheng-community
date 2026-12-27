@@ -28,11 +28,22 @@
 }
 
 .role-merchant .role-item.active .role-text {
-  color: #b45309;
+  color: #d34f15;
   font-weight: 600;
 }
 
+.role-admin, .role-merchant {
+  box-sizing: border-box;
+  border-color: #edf1f6;
+  box-shadow: 0 -5rpx 24rpx rgba(31, 68, 116, .04);
+  .role-item { height: 100%; }
+  .role-text { font-size: 22rpx; }
+}
+
 .role-admin .role-item.active .role-text {
-  color: #1e4e79;
+  color: #2468d8;
   font-weight: 600;
 }
+
+.role-admin .tab-image { width: 40rpx; height: 40rpx; }
+.role-merchant .tab-image { width: 46rpx; height: 46rpx; }

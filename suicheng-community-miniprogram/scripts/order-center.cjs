@@ -74,6 +74,7 @@ async function test() {
     {...bill,id:'3',status:'unpaid'}]
   const fees={review:async(house,ids)=>bills.filter(b=>b.houseId===house && ids.includes(b.id)),mine:async()=>bills.slice(),homes:async()=>[{id:'A',room:'101'},{id:'B',room:'102'}]}
   load('subpackages/community_pkg/feeRecord/feeRecord',{
+    '../../../utils/media':{resolveMediaUrl:s=>s},
     '../../../utils/feeNavigation':nav,'../../../api/modules/fees':{fees},'../../../store/communityStore':{yuan},
   })
   page.onLoad({bill:'1',receipt:'1'})
@@ -87,6 +88,8 @@ async function test() {
   assert.equal(communityStore.serviceTab,'fee')
   const groups=load('utils/feeGroups',{'../store/communityStore':{yuan}})
   load('pages/service/service',{
+    '../../utils/media':{resolveMediaUrl:s=>s},
+    '../../api/modules/marketing':{marketing:{wallet:async()=>[{id:'8',name:'折抵',type:'fee',threshold:700,amount:100,status:'usable'}]}},
     '../../config/env':{envConfig:{env:'DEV'}},
     '../../utils/feeGroups':groups,
     '../../utils/residence':{myResidence:async()=>({localMain:{id:'B'}})},
@@ -115,6 +118,10 @@ async function test() {
   assert.equal(page.data.showPay,true)
   assert.equal(page.data.payStage,'cashier')
   assert.equal(page.data.payIds.length,3)
+  page.chooseFeeVoucher({detail:{value:'1'}})
+  assert.equal(page.data.paymentText,'6.50')
+  page.chooseFeeVoucher({detail:{value:'0'}})
+  assert.equal(page.data.paymentText,'7.50')
   page.switchFeeHouse({detail:{value:'1'}})
   assert.equal(page.data.checkedTotal,'0.00')
   assert.equal(page.data.showPay,false)
@@ -177,6 +184,10 @@ async function test() {
   assert.equal(page.data.showPay,true)
   assert.equal(page.data.payStage,'cashier')
   assert.equal(page.data.payIds.length,3)
+  page.chooseFeeVoucher({detail:{value:'1'}})
+  assert.equal(page.data.paymentText,'246.00')
+  page.chooseFeeVoucher({detail:{value:'0'}})
+  assert.equal(page.data.paymentText,'247.00')
   assert.equal(page.data.payAmount,24700)
   page.closePay()
   assert.equal(page.data.showPay,false)

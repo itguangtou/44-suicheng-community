@@ -13,8 +13,8 @@ const names: Record<string,string> = {
 const choices: Record<string,string[]> = {
   all:['serving','confirm','review','aftersale'],
   mall:['pending','accepted','preparing','delivering','confirm','review','aftersale'],
-  normal:['pending','assigned','inService','confirm','review'],
-  elder:['pending','assigned','inService','confirm','inspect','review'],
+  normal:['pending','assigned','inService','confirm','review','aftersale'],
+  elder:['pending','assigned','inService','confirm','inspect','review','aftersale'],
 }
 export function filtersFor(module: string) {
   if (module==='fee') return [{key:'all',name:'全部'},{key:'unpaid',name:'待缴费'},{key:'completed',name:'已缴费'}]

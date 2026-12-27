@@ -15,6 +15,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 public class TradeSchedule {
     private final TradeService service;
     private final VisitService visits;
+    private final org.springframework.beans.factory.ObjectProvider<com.itguangtou.demo.DemoJobs> demo;
     @Scheduled(fixedDelay = 15000)
-    public void checkDeadlines() { service.expire(); visits.expire(); }
+    public void checkDeadlines() {
+        var jobs=demo.getIfAvailable();
+        if(jobs==null)expire();
+        else jobs.run(this::expire);
+    }
+    private void expire() { service.expire(); visits.expire(); }
 }

@@ -38,6 +38,10 @@
     </view>
   </view>
 
+  <view class="card demo-entry" bindtap="goDemo" hover-class="pressed">
+    <view class="between"><text>{{demoLabel?'切换演示身份':'体验演示'}}</text><t-icon name="chevron-right" size="32rpx"/></view>
+    <view class="demo-info">{{demoLabel || '审核与测试账号登录'}} · 模拟支付{{demoLabel?' · 退出体验':''}}</view>
+  </view>
   <!-- 我的订单 -->
   <view class="card order-card">
     <view class="between order-head" bindtap="goOrders">
@@ -100,6 +104,16 @@
   <identity-sheet id="identities" bind:visibility="identityVisibility"/>
 
   <view class="card card-tight menu-card">
+    <view class="cell" data-kind="inbox" bindtap="goPersonalRecords">
+      <t-icon name="notification" size="34rpx" color="#59636e" />
+      <text class="cell-title flex1">消息与待办</text>
+      <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+    </view>
+    <view wx:if="{{simulation && isLoggedIn}}" class="cell" data-kind="statement" bindtap="goPersonalRecords">
+      <t-icon name="wallet" size="34rpx" color="#59636e" />
+      <text class="cell-title flex1">模拟支付与退款记录</text>
+      <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+    </view>
     <navigator class="cell" url="/subpackages/community_pkg/agreements/agreements" hover-class="pressed">
       <t-icon name="file" size="34rpx" color="#59636e" />
       <text class="cell-title flex1">用户协议与隐私政策</text>

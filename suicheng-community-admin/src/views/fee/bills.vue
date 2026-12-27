@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SimulationAccounts from '../mall/SimulationAccounts.vue'
 import { computed, reactive, ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRoute } from 'vue-router'
@@ -75,7 +76,7 @@ const filtered = computed(() =>
     if (query.status && b.status !== query.status) return false
     if (query.keyword.trim()) {
       const kw = query.keyword.trim()
-      if (!b.room.includes(kw) && !b.owner?.includes(kw) && !b.item.includes(kw)) return false
+      if (!b.room.includes(kw) && !b.owner?.includes(kw) && !b.item.includes(kw) && !b.receiptNo?.includes(kw)) return false
     }
     return true
   }),
@@ -162,7 +163,7 @@ function resetSearch() {
       </template>
       <el-form :inline="true" :model="query" class="flex flex-wrap items-center">
         <el-form-item label="关键词">
-          <el-input v-model="query.keyword" placeholder="房号 / 业主 / 收费项目" clearable style="width: 190px" />
+          <el-input v-model="query.keyword" placeholder="房号 / 业主 / 项目 / 收据号" clearable style="width: 224px" />
         </el-form-item>
         <el-form-item label="账期">
           <el-select v-model="query.cycle" placeholder="全部账期" clearable style="width: 130px">
@@ -186,6 +187,7 @@ function resetSearch() {
       :total="total"
     >
       <template #actions>
+        <SimulationAccounts property @reversed="reload" />
         <el-button @click="reload">刷新</el-button>
         <el-button type="warning" plain @click="batchDun(selectedIds)">批量催缴</el-button>
         <el-button type="primary" :disabled="saving" @click="openIssue()">生成月度账单</el-button>

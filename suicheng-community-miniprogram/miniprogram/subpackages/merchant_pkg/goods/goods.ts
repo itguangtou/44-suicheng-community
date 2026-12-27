@@ -1,3 +1,4 @@
+import { currentShopName } from '../../../api/modules/branch'
 import { catalog } from '../../../api/modules/catalog'
 import { resolveMediaUrl } from '../../../api/request'
 import { yuan } from '../../../store/communityStore'
@@ -18,6 +19,7 @@ interface MerchantGoodsView {
 
 Page({
   data: {
+    shopName:'', busy:true, failed:false,
     list: [] as MerchantGoodsView[],
     onCount: 0,
     offCount: 0,
@@ -26,7 +28,9 @@ Page({
   onShow() { this.refresh() },
 
   async refresh() {
-    const raw = await catalog.mine().catch(() => [])
+    this.setData({shopName:currentShopName(),busy:true,failed:false,list:[],onCount:0,offCount:0})
+    const raw = await catalog.mine().catch(() => null)
+    if (!raw) { this.setData({busy:false,failed:true}); return }
     const list: MerchantGoodsView[] = raw.map((g) => ({
       id: g.id,
       name: g.name,
@@ -40,7 +44,7 @@ Page({
       statusText: { on: '上架中', off: '已下架', pending: '待审核', rejected: '驳回 · ' + g.reason }[g.status],
     }))
     this.setData({
-      list,
+      list,busy:false,
       onCount: list.filter((x) => x.status === 'on').length,
       offCount: list.filter((x) => x.status === 'off').length,
     })

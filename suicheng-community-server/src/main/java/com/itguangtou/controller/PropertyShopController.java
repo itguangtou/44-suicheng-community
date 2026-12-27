@@ -1,6 +1,5 @@
 package com.itguangtou.controller;
 
-import com.itguangtou.enums.MpRoleEnum;
 import com.itguangtou.enums.ResultCodeEnum;
 import com.itguangtou.exception.BusinessException;
 import com.itguangtou.handler.Result;
@@ -21,9 +20,30 @@ import static com.itguangtou.constant.SecurityConstants.USER_TYPE_MP;
 public class PropertyShopController {
     private final OperationsService ops;
     private final PersonalService personal;
+    private final com.itguangtou.service.SettlementCenter center;
 
-    private long community() {
-        if (!MpRoleEnum.PROPERTY.getValue().equals(require().getRole()) || require().getCommunityId()==null)
+    @GetMapping("/profiles")
+    public Result<?> profiles() { return Result.ok(center.stores(community(),null)); }
+
+    @GetMapping("/center")
+    public Result<?> center() { return Result.ok(center.load(community("settle"),null,false)); }
+
+    @PostMapping("/settle/{shop}")
+    public Result<Void> generate(@PathVariable long shop) {
+        ops.generate(community("settle"),shop);
+        return Result.ok();
+    }
+
+    @PutMapping("/settle/{id}")
+    public Result<Void> approve(@PathVariable String id) {
+        ops.approve(community("settle"),requireMpUserId(),id);
+        return Result.ok();
+    }
+
+    private long community() { return community("mall"); }
+
+    private long community(String permission) {
+        if (!require().can(permission) || require().getCommunityId()==null)
             throw new BusinessException(ResultCodeEnum.FORBIDDEN);
         return currentCommunityId();
     }
@@ -52,5 +72,5 @@ public class PropertyShopController {
         return Result.ok();
     }
     @GetMapping("/settle")
-    public Result<List<Settlement>> settlements() { return Result.ok(ops.settlements(community(),null)); }
+    public Result<List<Settlement>> settlements() { return Result.ok(ops.settlements(community("settle"),null)); }
 }

@@ -16,14 +16,24 @@
 }
 
 .navbar-fixed.theme-admin {
-  background: #1e4e79;
-  color: #ffffff;
+  color: #182230;
+  border-bottom-color: #eef2f7;
+}
+
+.navbar-fixed.theme-workbench {
+  background: #e3f1ff;
+  color: #162f52;
   border-bottom-color: transparent;
 }
 
 .navbar-fixed.theme-merchant {
-  background: #b45309;
-  color: #ffffff;
+  color: #1d2939;
+  border-bottom-color: #eef1f5;
+}
+
+.navbar-fixed.theme-storefront {
+  background: #fff1dc;
+  color: #422814;
   border-bottom-color: transparent;
 }
 

@@ -721,70 +721,91 @@
 }
 .fee-empty { padding: 58rpx 20rpx; text-align: center; color: $text-secondary; font-size: 26rpx; }
 
+.cashier-mask { background: rgba(0, 0, 0, .55); }
 .cashier {
   text-align: center;
   color: #191919;
   padding-bottom: env(safe-area-inset-bottom);
-  overflow-y: auto;
+  box-sizing: border-box;
+  animation: cashier-enter .24s ease-out;
 }
+@keyframes cashier-enter { from { transform: translateY(100%); } to { transform: translateY(0); } }
 .cashier-head {
   position: relative;
-  padding: 32rpx 100rpx;
-  font-size: 32rpx;
+  flex-shrink: 0;
+  line-height: 112rpx;
+  font-size: 34rpx;
   font-weight: 600;
 }
 .cashier-close {
   position: absolute;
-  left: 12rpx;
-  top: 10rpx;
-  width: 88rpx;
-  line-height: 88rpx;
+  left: 8rpx;
+  top: 0;
+  width: 96rpx;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.cashier-body { padding: 24rpx 48rpx 36rpx; }
-.cashier-merchant { font-size: 32rpx; }
+.cashier-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 32rpx 48rpx 0;
+}
+.cashier-merchant { font-size: 34rpx; line-height: 48rpx; }
 .cashier-title { font-size: 36rpx; font-weight: 600; margin-top: 24rpx; }
 .cashier-amount {
-  font-size: 82rpx;
+  font-size: 88rpx;
   font-weight: 600;
   margin: 12rpx 0;
   line-height: 1.25;
   overflow-wrap: anywhere;
-  text { font-size: 48rpx; margin-right: 8rpx; }
+  text { font-size: 52rpx; margin-right: 8rpx; }
 }
-.cashier-caption { color: #73777d; font-size: 26rpx; line-height: 48rpx; }
+.cashier-caption { color: #777; font-size: 26rpx; line-height: 44rpx; }
 .cashier-method {
   display: flex;
   align-items: center;
   text-align: left;
-  font-size: 30rpx;
-  margin: 40rpx 0 32rpx;
-  padding: 32rpx 0;
+  font-size: 32rpx;
+  margin-top: 52rpx;
+  padding: 34rpx 0;
   border-top: 1rpx solid #ededed;
   border-bottom: 1rpx solid #ededed;
+  .flex1 { color: #666; }
+  t-icon { margin-left: 20rpx; }
 }
 .cashier-wallet {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #e9a22b;
-  width: 52rpx;
-  height: 52rpx;
-  border-radius: 14rpx;
-  margin-right: 20rpx;
+  background: #ffb400;
+  color: white;
+  width: 40rpx;
+  line-height: 40rpx;
+  text-align: center;
+  font-size: 28rpx;
+  font-weight: 600;
+  border-radius: 50%;
+  margin-right: 12rpx;
 }
 .cashier-action {
   color: #fff;
-  background: #07b55c;
-  font-size: 32rpx;
+  background: #07c160;
+  font-size: 34rpx;
   font-weight: 600;
-  width: 440rpx;
-  line-height: 92rpx;
-  border-radius: 14rpx;
-  margin: 40rpx auto 6rpx;
+  width: 368rpx;
+  line-height: 96rpx;
+  border-radius: 16rpx;
+  margin: 72rpx auto 0;
   &::after { border: none; }
-  &:active { background: #069c50; }
+  &:active, &.cashier-pressed { background: #06ad56; }
 }
-.cashier-link { color: #526786; font-size: 28rpx; line-height: 88rpx; }
+.cashier-link { color: #576b95; font-size: 28rpx; line-height: 88rpx; }
+.cashier-notice {
+  flex-shrink: 0;
+  padding: 24rpx 0 36rpx;
+  color: #94601a;
+  font-size: 26rpx;
+  line-height: 40rpx;
+}
 .cashier-spinner {
   width: 72rpx;
   height: 72rpx;

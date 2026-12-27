@@ -4,7 +4,7 @@
     <select id="products" resultType="com.itguangtou.mapper.CatalogQueryMapper$ProductsRow">
         select p.*,s.shop from tb_product p join tb_shop_application s on s.id=p.shop_id
         where s.community_id=#{community} and s.status='approved' and p.status&lt;>'deleted'
-        <if test="published">and p.status='on'</if>
+        <if test="published">and p.status='on' and not exists(select 1 from tb_shop_pause x where x.shop_id=s.id)</if>
 
         <if test="owner != null">and s.user_id=#{owner}</if>
         order by p.id desc

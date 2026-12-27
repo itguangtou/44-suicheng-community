@@ -1,6 +1,5 @@
 package com.itguangtou.controller;
 
-import com.itguangtou.enums.MpRoleEnum;
 import com.itguangtou.enums.ResultCodeEnum;
 import com.itguangtou.exception.BusinessException;
 import com.itguangtou.handler.Result;
@@ -23,8 +22,7 @@ public class RepairController {
     private final RepairService repairs;
     private UserContext.LoginUser staff() {
         var u = require();
-        boolean allowed = USER_TYPE_MP.equals(u.getUserType()) ? MpRoleEnum.PROPERTY.getValue().equals(u.getRole())
-            : "manager".equals(u.getRole()) || u.getPermKeys().contains("repair");
+        boolean allowed = u.can("repair");
         if (!allowed || u.getCommunityId()==null) throw new BusinessException(ResultCodeEnum.FORBIDDEN);
         return u;
     }

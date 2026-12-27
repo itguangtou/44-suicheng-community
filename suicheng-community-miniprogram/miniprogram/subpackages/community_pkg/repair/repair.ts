@@ -1,3 +1,4 @@
+import { userStore } from '../../../store/userStore'
 import { repairsApi, type Ticket } from '../../../api/modules/repairs'
 
 Page({
@@ -28,6 +29,7 @@ Page({
 
   callWorker() {
     const phoneNumber = this.data.repair?.phone
+    if (userStore.demo) { wx.showToast({title:'演示模式不拨打电话',icon:'none'}); return }
     if (phoneNumber) wx.makePhoneCall({ phoneNumber }).catch(() => {})
   },
 

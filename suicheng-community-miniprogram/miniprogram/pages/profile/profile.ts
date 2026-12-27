@@ -1,3 +1,5 @@
+import { leaveDemo } from '../../api/modules/demo'
+import { simulation } from '../../api/modules/simulation'
 import { fees } from '../../api/modules/fees'
 import { goToBill } from '../../utils/feeNavigation'
 import { marketing } from '../../api/modules/marketing'
@@ -12,6 +14,8 @@ import { navigateTo } from '../../utils/router'
 Page({
   refreshVersion: 0,
   data: {
+    demoLabel:'',
+    simulation,
     user: { name: '点击微信登录', phone: '', avatarText: '客', avatarUrl: '' },
     house: { name: '未绑定房屋' },
     houseCount: 0,
@@ -35,6 +39,7 @@ Page({
   },
 
   async onShow() {
+    this.setData({demoLabel:userStore.demo ? userStore.demo.label + ' · ' + userStore.demo.batch + ' · ' + userStore.communityName : '', simulation:simulation || !!userStore.demo})
     const tabBar = typeof this.getTabBar === 'function' ? this.getTabBar() : null
     if (tabBar) {
       tabBar.setData({ selected: 3 })
@@ -81,7 +86,6 @@ Page({
   updateIdentity() {
     const isLoggedIn = userStore.isLoggedIn
     const realUser = isLoggedIn && userStore.userInfo ? userStore.userInfo : null
-    const role = realUser?.role
     const roleBadgeText = realUser
       ? (realUser.verified ? '已认证业主' : '未认证用户')
       : '未登录'
@@ -95,7 +99,7 @@ Page({
             avatarUrl: realUser.avatarUrl || '',
           }
         : { name: '点击微信登录', phone: '', avatarText: '客', avatarUrl: '' },
-      canAdmin: role === 'property',
+      canAdmin: !!realUser?.staffRole,
       canMerchant: this.data.application?.status === 'approved',
       roleBadgeText,
       needCompleteProfile: userStore.needCompleteProfile,
@@ -136,12 +140,15 @@ Page({
     this.setData({ showAuthModal: false })
   },
 
-  onProfileCompleted() {
+  async onProfileCompleted() {
+    await authApi.restoreSession()
     this.setData({ showAuthModal: false })
     this.refresh()
   },
 
+  goDemo() { wx.navigateTo({url:'/subpackages/community_pkg/demo/demo'}) },
   handleLogout() {
+    if (userStore.demo) { void leaveDemo().catch(() => {}); return }
     wx.showModal({
       title: '退出登录',
       content: '退出后需要重新登录才能查看个人记录。',
@@ -166,7 +173,7 @@ Page({
         this.setData({ showAuthModal: true })
         return false
       }
-      if (!wasLoggedIn) this.refresh()
+      if (!wasLoggedIn) await this.onShow()
       return true
     } catch {
       wx.showToast({ title: '登录失败，请重试', icon: 'none' })

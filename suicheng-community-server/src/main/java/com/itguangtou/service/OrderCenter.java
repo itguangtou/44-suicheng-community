@@ -95,12 +95,14 @@ public class OrderCenter {
         }
         if (!fees.isEmpty()) {
             var byBill=new HashMap<String,List<FeeLine>>();
+            var receipts=new HashMap<String,Long>();
             queries.feeLines(fees, community, user).forEach(r -> {
+                if(r.getReceiptAmount()!=null) receipts.put(r.getAnchorId(),r.getReceiptAmount());
                 byBill.computeIfAbsent(r.getAnchorId(),k->new ArrayList<>()).add(
                     new FeeLine(r.getId(),r.getFullRoom(),r.getCycle(),r.getItem(),r.getAmount().longValue()));
             });
             byBill.forEach((id,bills)->cards.put("fee"+id,new Card("fee",id,"","","",
-                bills.stream().mapToLong(FeeLine::amount).sum(),"","",0,"",List.of(),bills)));
+                receipts.getOrDefault(id,bills.stream().mapToLong(FeeLine::amount).sum()),"","",0,"",List.of(),bills)));
         }
         if (!visits.isEmpty()) {
             queries.visitLines(visits).forEach(r -> {

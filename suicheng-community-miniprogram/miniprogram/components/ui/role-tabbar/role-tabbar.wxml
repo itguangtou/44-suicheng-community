@@ -5,10 +5,11 @@
     wx:key="key"
     data-key="{{item.key}}"
     data-url="{{item.url}}"
-    data-tab="{{item.isTab}}"
     bindtap="onTap"
   >
-    <t-icon
+    <image wx:if="{{role === 'merchant' || item.key === 'shop'}}" class="tab-image" mode="aspectFit"
+      src="/components/ui/role-tabbar/{{active === item.key ? item.activeIcon : item.icon}}"/>
+    <t-icon wx:else
       name="{{active === item.key ? item.activeIcon : item.icon}}"
       size="40rpx"
       color="{{active === item.key ? activeColor : '#6b7280'}}"

@@ -12,6 +12,10 @@ export interface CartItem {
 export const cartStore = observable({
   items: storage.get<CartItem[]>(CART_KEY) || ([] as CartItem[]),
 
+  restore: action(function(this: { items: CartItem[] }) {
+    this.items = storage.get<CartItem[]>(CART_KEY) || []
+  }),
+
   get totalCount(): number {
     return this.items.reduce((sum, item) => sum + item.qty, 0)
   },

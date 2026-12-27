@@ -35,10 +35,13 @@
     </select>
 
     <select id="feeLines" resultType="com.itguangtou.mapper.OrderCenterQueryMapper$FeeLinesRow">
-        select a.id anchor_id,b.id,h.full_room,b.cycle,b.item,b.amount
+        select a.id anchor_id,b.id,h.full_room,b.cycle,b.item,b.amount, case when not exists(select 1 from tb_fee_bill other where other.receipt_no=r.receipt_no
+          and (other.community_id&lt;>b.community_id or other.house_id&lt;>b.house_id or other.active is null))
+          then r.amount end receipt_amount
         from tb_fee_bill a join tb_fee_bill b on a.community_id=b.community_id
           and (a.id=b.id or a.receipt_no=b.receipt_no)
         join tb_house h on h.id=b.house_id and h.community_id=b.community_id
+        left join tb_fee_receipt r on r.receipt_no=b.receipt_no
         where a.active=1 and a.id in (
         <foreach collection="ids" item="id" separator=",">#{id}</foreach>
         ) and b.active=1 and b.community_id=#{community} and h.deleted=0 and <include refid="com.itguangtou.mapper.FeeQueryMapper.paymentAccess"/> order by b.cycle desc,b.id

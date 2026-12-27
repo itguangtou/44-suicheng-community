@@ -94,3 +94,17 @@
   gap: 10rpx;
   flex-shrink: 0;
 }
+@import '../surface.scss';
+.g-tip { color: #815028; background: #fff5e6; border-radius: 18rpx; }
+.g-add { flex-shrink: 0; }
+.g-thumb { border-radius: 18rpx; }
+.g-head { background: linear-gradient(108deg,#fff1db,#fffaf4); border-color: #ffe8cb; }
+.g-title { font-size: 32rpx; color: #502c15; }
+.g-sub, .g-meta, .g-feedback { color: #627086; }
+.g-feedback { text-align: center; padding: 48rpx 18rpx; }
+.g-add { height: 60rpx; }
+.g-thumb { width: 124rpx; height: 124rpx; }
+.g-price { color: #c64b12; }
+.g-price-row { flex-wrap: wrap; }
+.g-card .tag-owner { color: #107659; background: #e6f8f1; }
+.g-ops .btn-mini { min-width: 106rpx; }

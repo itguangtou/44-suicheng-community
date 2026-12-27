@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import KpiStrip, { type KpiItem } from '@/components/business/KpiStrip.vue'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
 import { useTablePagination } from '@/composables/web/useTablePagination'
@@ -60,10 +60,11 @@ async function act(id: string, action: string, label: string) {
   await reload()
 }
 
+const route = useRoute()
 const query = reactive({
-  keyword: '',
-  areaType: '',
-  status: '',
+  keyword: typeof route.query.keyword === 'string' ? route.query.keyword : '',
+  areaType: typeof route.query.areaType === 'string' ? route.query.areaType : '',
+  status: typeof route.query.status === 'string' ? route.query.status : '',
 })
 
 const filtered = computed(() =>
@@ -80,19 +81,6 @@ const filtered = computed(() =>
 
 const { page, pageSize, total, list, resetPage } = useTablePagination(filtered, 8)
 
-const duration = computed(() => {
-  const finished = tickets.value.filter(t => t.finishedAt)
-  if (!finished.length) return '—'
-  const ms = finished.reduce((n,t) => n + Date.parse(t.finishedAt!) - Date.parse(t.createTime), 0)
-  return (ms / finished.length / 3600000).toFixed(1) + ' 小时'
-})
-const kpis = computed<KpiItem[]>(() => [
-  { label: '累计报修', value: String(tickets.value.length), sub: '本小区', icon: 'wrench' },
-  { label: '待派单', value: String(tickets.value.filter(t => t.status === 'pending').length), sub: '等待指派', icon: 'bell', tone: 'danger' },
-  { label: '处理中', value: String(tickets.value.filter(t => t.status === 'serving').length), sub: '含已派单', icon: 'activity', tone: 'warning' },
-  { label: '平均完工时长', value: duration.value, sub: '提交至完工', icon: 'check', tone: 'primary' },
-])
-
 function resetSearch() {
   query.keyword = ''
   query.areaType = ''
@@ -103,8 +91,6 @@ function resetSearch() {
 
 <template>
   <div class="flex h-full flex-col gap-4 overflow-hidden">
-    <KpiStrip :items="kpis" :cols="4" />
-
     <PageSearchCard title="报修工单查询" @search="resetPage" @reset="resetSearch">
       <el-form :inline="true" :model="query" class="flex flex-wrap items-center">
         <el-form-item label="关键词">

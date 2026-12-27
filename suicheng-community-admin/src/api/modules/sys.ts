@@ -70,9 +70,6 @@ export const sysApi = {
   pageMpUsers(params: Record<string, unknown>) {
     return http.get<PageData<MpUserVo>>('/user/page', params)
   },
-  updateMpUserRole(id: number | string, role: MpRoleType) {
-    return http.put(`/user/${id}/role`, { role })
-  },
   updateMpUserStatus(id: number | string, status: 'enabled' | 'disabled') {
     return http.put(`/user/${id}/status`, { status })
   },

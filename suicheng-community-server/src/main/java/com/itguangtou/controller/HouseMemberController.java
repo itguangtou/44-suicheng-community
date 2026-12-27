@@ -71,6 +71,7 @@ public class HouseMemberController {
     @GetMapping("/page")
     public Result<PageResult<HouseMemberVo>> page(HouseMemberDto dto) {
         log.debug("PC端分页查询房屋认证列表, dto={}", dto);
+        dto.setCommunityId(UserContext.currentCommunityId());
         return Result.ok(houseMemberService.pageVerify(dto));
     }
 

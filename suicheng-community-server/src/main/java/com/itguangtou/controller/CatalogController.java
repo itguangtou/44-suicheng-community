@@ -15,23 +15,35 @@ import static com.itguangtou.utils.UserContext.*;
 @RequestMapping("/catalog")
 @RequireLogin
 public class CatalogController {
+    private final com.itguangtou.service.SettlementCenter branches;
+    private long merchantCommunity(Long branch) {
+        return branches.community(branch,requireMpUserId(),currentCommunityId());
+    }
+
     private final CatalogService catalog;
 
     @GetMapping("/products")
     public Result<List<Product>> list() { return Result.ok(catalog.products(currentCommunityId(),null,true)); }
 
     @GetMapping("/mine")
-    public Result<List<Product>> mine() { return Result.ok(catalog.products(currentCommunityId(),requireMpUserId(),false)); }
+    public Result<List<Product>> mine(@RequestParam(required=false) Long branch) { return Result.ok(catalog.products(merchantCommunity(branch),requireMpUserId(),false)); }
+
+    public record ProductForm(String id, String name, String cat, String desc, long price,
+                              String spec, String unit, int stock, String cover) {
+        public Product product() {
+            return new Product(id, null, null, name, cat, desc, price, spec, unit, stock, 0, cover, null, null);
+        }
+    }
 
     @PostMapping("/mine")
-    public Result<Void> save(@RequestBody Product p) {
-        catalog.save(currentCommunityId(),requireMpUserId(),p);
+    public Result<Void> save(@RequestParam(required=false) Long branch, @RequestBody ProductForm p) {
+        catalog.save(merchantCommunity(branch),requireMpUserId(),p.product());
         return Result.ok();
     }
 
     @PutMapping("/mine/{id}/{target}")
-    public Result<Void> change(@PathVariable long id,@PathVariable String target) {
-        catalog.change(currentCommunityId(),requireMpUserId(),id,target);
+    public Result<Void> change(@RequestParam(required=false) Long branch, @PathVariable long id,@PathVariable String target) {
+        catalog.change(merchantCommunity(branch),requireMpUserId(),id,target);
         return Result.ok();
     }
 

@@ -16,6 +16,6 @@ export const useAppStore = defineStore('app', {
   },
   persist: {
     key: CacheEnum.APP_CONFIG_KEY,
-    storage: localStorage,
+    storage: import.meta.env.VITE_DEMO === 'true' ? sessionStorage : localStorage,
   },
 })

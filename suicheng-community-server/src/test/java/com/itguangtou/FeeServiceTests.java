@@ -18,6 +18,7 @@ class FeeServiceTests {
         db.execute("create table tb_house_member(house_id bigint, community_id bigint,user_id bigint,auth_status int,relation int,valid_until date,auth_perms varchar,deleted int default 0)");
         db.execute("insert into tb_house_member values(1,1,10,2,1,null,'',0),(1,1,11,2,1,'2000-01-01','',0)");
         db.execute(Files.readString(Path.of("../doc/sql/04_fee.sql")));
+        db.execute(Files.readString(Path.of("../doc/sql/21_simulation.sql")));
         db.execute(Files.readString(Path.of("../doc/sql/15_fee_standards.sql")));
         var s = MapperFixture.service(db, FeeService.class);
         var a = new FeeService.Batch("2026-12","物业费",1200,null,false,null);
@@ -69,6 +70,17 @@ class FeeServiceTests {
         assertThrows(BusinessException.class, () -> s.follow(1,8,"PC",ids,"催缴"));
         db.execute("insert into tb_fee_bill(community_id,house_id,cycle,item,amount) values(1,1,'2027-01','物业费',1200)");
         var next=List.of(db.queryForObject("select max(id) from tb_fee_bill",Long.class));
+        db.execute(Files.readString(Path.of("../doc/sql/09_marketing.sql")));
+        db.update("insert into tb_voucher(community_id,name,category,amount,min_spend,total,validity,per_user,description,status,creator) values(1,'券','fee',100,200,1,2,1,'','on','甲')");
+        db.update("insert into tb_voucher_batch(id,community_id,request_key,voucher_id,label,operator_name,qty,owners,per_user,cost,period) values('a',1,'a',1,'甲','甲',1,1,1,100,'2026-01')");
+        db.update("insert into tb_user_voucher(user_id,voucher_id,batch_id,expires_at,state) values(10,1,'a','2099-01-01','usable')");
+        var voucher=new FeeService.Simulation(1,next,1100,1L);
+        var discounted=s.simulate(1,10,voucher);
+        assertEquals(discounted,s.simulate(1,10,voucher));
+        assertEquals("used",db.queryForObject("select state from tb_user_voucher",String.class));
+        assertEquals(1100,db.queryForObject("select amount from tb_fee_receipt where receipt_no=?",Long.class,discounted));
+        MapperFixture.service(db,com.itguangtou.service.DevFeeReversalService.class).reverse(1,9,discounted,"测试冲销");
+        assertEquals("usable",db.queryForObject("select state from tb_user_voucher",String.class));
         var confirmed=s.confirm(10,next,"real",1200,"测试");
         assertEquals(confirmed,s.confirm(10,next,"real",1200,"测试"));
         assertThrows(BusinessException.class,()->s.simulate(1,10,new FeeService.Simulation(1,next,1200)));
@@ -77,6 +89,7 @@ class FeeServiceTests {
     @Test void centerGroupsOnlyAuthorizedBills() throws Exception {
         var db=new JdbcTemplate(new DriverManagerDataSource("jdbc:h2:mem:feeCenter;MODE=MySQL;DB_CLOSE_DELAY=-1"));
         db.execute(Files.readString(Path.of("../doc/sql/04_fee.sql")));
+        db.execute(Files.readString(Path.of("../doc/sql/21_simulation.sql")));
         db.execute(Files.readString(Path.of("../doc/sql/15_fee_standards.sql")));
         db.execute("create table tb_house(id bigint,community_id bigint,full_room varchar,deleted int,owner_name varchar)");
         db.execute("insert into tb_house values(1,1,'101',0,''),(2,1,'102',0,''),(3,2,'201',0,'')");
@@ -90,6 +103,7 @@ class FeeServiceTests {
         assertTrue(center.list(1,10,"fee","review",1).rows().isEmpty());
         var receipt=center.list(1,11,"fee","completed",1).rows().get(0);
         assertEquals(300,receipt.amount());
+        assertTrue(MapperFixture.service(db,FeeService.class).bills(1L,11L).stream().allMatch(r->r.receiptAmount()==null));
         assertEquals(2,receipt.bills().size());
         assertEquals(5,MapperFixture.service(db, FeeService.class).bills(1L,10L).size());
         db.execute("update tb_house_member set valid_until='2000-01-01' where user_id=11");
@@ -99,6 +113,7 @@ class FeeServiceTests {
     @Test void scopedStandardsAndHouseIsolation() throws Exception {
         var db=new JdbcTemplate(new DriverManagerDataSource("jdbc:h2:mem:standard;MODE=MySQL;DB_CLOSE_DELAY=-1"));
         db.execute(Files.readString(Path.of("../doc/sql/04_fee.sql")));
+        db.execute(Files.readString(Path.of("../doc/sql/21_simulation.sql")));
         db.execute(Files.readString(Path.of("../doc/sql/15_fee_standards.sql")));
         db.execute("create table tb_house(id bigint,community_id bigint,full_room varchar,building varchar,deleted int,owner_name varchar, area decimal(9,2))");
         db.execute("insert into tb_house values(1,1,'101','A',0,'',99.99),(2,1,'102','B',0,'',100),(3,2,'201','A',0,'',100)");

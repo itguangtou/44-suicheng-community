@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import DemoLogin from './DemoLogin.vue'
+import { demoEnabled } from '@/api/modules/demo'
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
@@ -66,7 +68,8 @@ async function handleLogin() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-white lg:grid lg:grid-cols-12">
+  <DemoLogin v-if="demoEnabled" />
+  <div v-else class="min-h-screen bg-white lg:grid lg:grid-cols-12">
     <!-- 左侧实景社区视觉区（桌面端全高展示） -->
     <section class="relative hidden overflow-hidden bg-[#13261f] lg:col-span-7 lg:flex lg:flex-col lg:justify-between xl:col-span-8">
       <img

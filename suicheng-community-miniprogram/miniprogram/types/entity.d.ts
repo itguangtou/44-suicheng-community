@@ -17,6 +17,9 @@ export interface UserProfile {
   verified: boolean
   role: UserRole
   roleLabel?: string
+  staffRole?: string
+  staffLabel?: string
+  staffPermissions?: string[]
   currentHouseId?: number | string
   points: number
 }
@@ -90,6 +93,9 @@ export interface NoticeItem {
   read?: number
   total?: number
   content: string
+  servicePhone?: string
+  remindCount?: number
+  lastRemindTime?: string | null
 }
 
 export interface HouseItem {
@@ -291,6 +297,8 @@ export interface MyCouponItem {
 }
 
 export interface PromoItem {
+  saving?:number
+  savingText?:string
   id: string
   name: string
   type: string

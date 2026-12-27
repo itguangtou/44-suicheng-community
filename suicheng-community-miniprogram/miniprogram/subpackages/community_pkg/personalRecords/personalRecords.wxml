@@ -2,13 +2,17 @@
 <view class="personal account-page">
   <view wx:if="{{loading}}" class="empty">加载中…</view>
   <view wx:elif="{{failed}}" class="empty link" bindtap="load">加载失败，点击重试</view>
-  <view wx:elif="{{!rows.length}}" class="empty">
+  <view wx:elif="{{!rows.length && kind==='inbox'}}" class="empty">暂无消息</view>
+  <view wx:elif="{{!rows.length && kind==='statement'}}" class="empty">暂无模拟付款记录</view>
+  <view wx:elif="{{!rows.length}}"  class="empty">
     <image class="empty-icon" src="/assets/icons/profile_{{kind}}.png" mode="aspectFit" />
     <view class="empty-title">{{kind === 'reviews' ? '暂无已评价订单' : '暂无可查看的养老档案'}}</view>
     <view class="hint">{{kind === 'reviews' ? '评价过的订单会显示在这里' : '请联系物业建档，或请家属授权查看'}}</view>
   </view>
   <block wx:else>
-    <view wx:if="{{kind !== 'reviews'}}" class="caption">选择要查看{{title}}的成员</view>
+    <view wx:if="{{kind==='inbox'}}" class="caption">最近 100 条站内提醒 · 点击查看详情</view>
+    <view wx:elif="{{kind==='statement'}}" class="caption">仅供测试 · 合付按商家分列，退款退回原付款人</view>
+    <view wx:elif="{{kind !== 'reviews'}}"  class="caption">选择要查看{{title}}的成员</view>
     <view class="card row" wx:for="{{rows}}" wx:key="id" bindtap="openRow" data-index="{{index}}" hover-class="pressed">
       <image wx:if="{{item.cover}}" class="media-cover cover" src="{{item.cover}}" mode="aspectFill" />
       <view wx:else class="symbol"><t-icon name="{{kind === 'reviews' ? 'store' : 'user'}}" size="40rpx" /></view>
@@ -20,7 +24,7 @@
         <view class="detail ellipsis2">{{item.detail}}</view>
         <view wx:if="{{item.date}}" class="date">下单时间　{{item.date}}</view>
       </view>
-      <t-icon name="chevron-right" size="30rpx" color="#929eae" />
+      <t-icon wx:if="{{item.url}}" name="chevron-right" size="30rpx" color="#929eae" />
     </view>
   </block>
 </view>

@@ -14,7 +14,9 @@
 
     <select id="bills" resultType="com.itguangtou.mapper.FeeQueryMapper$BillsRow">
         select b.*,case when exists(select 1 from tb_fee_adjustment a where a.bill_id=b.id)
-         then '金额已更正' else basis.basis end pricing,h.full_room,h.owner_name,r.paid_at,r.method,
+         then '金额已更正' else basis.basis end pricing,h.full_room,h.owner_name,r.paid_at,r.method,case when not exists(select 1 from tb_fee_bill other where other.receipt_no=r.receipt_no
+          and (other.community_id&lt;>b.community_id or other.house_id&lt;>b.house_id or other.active is null))
+          then r.amount end receipt_amount,
          exists(select 1 from tb_fee_follow f where f.bill_id=b.id and f.revoked_at is null) reminded
         from tb_fee_bill b join tb_house h on h.id=b.house_id and b.community_id=h.community_id
         left join tb_fee_basis basis on basis.bill_id=b.id

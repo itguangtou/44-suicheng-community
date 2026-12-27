@@ -15,6 +15,8 @@ interface RequestOptions {
 export { resolveMediaUrl } from '../utils/media'
 
 let recoverSession: () => Promise<boolean> = async () => false
+let expireDemo = () => userStore.useDemo(null)
+export function setDemoExpiry(handler: () => void) { expireDemo = handler }
 
 export function setSessionRecovery(recover: () => Promise<boolean>) {
   recoverSession = recover
@@ -24,6 +26,10 @@ export function setSessionRecovery(recover: () => Promise<boolean>) {
 async function onUnauthorized<T>(token: string, version: number, retry?: () => Promise<T>, silent = false): Promise<T> {
   const current = () => version === userStore.sessionVersion && !!userStore.token
   if (token && current()) {
+    if (userStore.demo) {
+      if (token === userStore.token) expireDemo()
+      throw new Error('演示会话已失效')
+    }
     if (retry) {
       const restored = token !== userStore.token || await recoverSession().catch(() => false)
       if (restored && current()) return retry()
@@ -48,12 +54,13 @@ export function uploadFile(url: string, filePath: string, onboardingToken?: stri
   wx.showLoading({ title: '上传中', mask: true })
   return new Promise((resolve, reject) => {
     wx.uploadFile({
-      url: `${API_CONFIG.baseUrl}${url}`,
+      url: `${userStore.demo ? API_CONFIG.demoBaseUrl : API_CONFIG.baseUrl}${url}`,
       filePath,
       name: 'file',
       header: headers,
       timeout: API_CONFIG.timeout,
       success(res) {
+        if (userStore.sessionVersion !== sessionVersion) return reject(new Error('身份已切换'))
         if (res.statusCode === 401) return resolve(unauthorized())
         if (res.statusCode >= 200 && res.statusCode < 300) {
           try {
@@ -104,12 +111,13 @@ export function request<T = unknown>(options: RequestOptions, retried = false): 
 
   return new Promise<T>((resolve, reject) => {
     wx.request({
-      url: `${API_CONFIG.baseUrl}${url}`,
+      url: `${userStore.demo ? API_CONFIG.demoBaseUrl : API_CONFIG.baseUrl}${url}`,
       method,
       data,
       header: headers,
       timeout: API_CONFIG.timeout,
       success(res) {
+        if (userStore.sessionVersion !== sessionVersion) return reject(new Error('身份已切换'))
         const result = res.data as ApiResult<T>
         if (url !== '/auth/wx-login' && (res.statusCode === 401 || result?.code === 401)) {
           resolve(onUnauthorized<T>(onboardingToken ? '' : token, sessionVersion, retried ? undefined : () => request<T>(options, true), silent))

@@ -1,4 +1,5 @@
 import { fees, type Fee } from '../../../api/modules/fees'
+import { staffCan } from '../../../utils/staff'
 import { yuan } from '../../../store/communityStore'
 
 const TABS = [
@@ -15,7 +16,7 @@ interface BillRowView extends Fee {
 
 Page({
   data: {
-    tabs: TABS,
+    tabs: TABS, canDun: false,
     active: 'unpaid' as 'unpaid' | 'paid' | 'all',
     sum: { rate: 0 },
     sumText: { unpaid: '0.00', paid: '0.00', total: '0.00' },
@@ -29,11 +30,12 @@ Page({
   rows: [] as Fee[],
   async onShow() {
     this.rows = []
-    this.setData({ checked: [], dunnings: [] })
+    this.setData({ checked: [], dunnings: [], canDun: staffCan('dun') })
     this.refresh()
     try {
       this.rows = await fees.ledger()
       this.refresh()
+      if (!this.data.canDun) return
       const history = await fees.history()
       this.setData({ dunnings: history.map((d,i) => ({
         id: String(i), time: d.time, text: d.room + ' · ' + d.item, channel: d.note,

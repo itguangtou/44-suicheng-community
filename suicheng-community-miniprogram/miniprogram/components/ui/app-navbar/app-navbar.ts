@@ -1,8 +1,9 @@
 const THEME_ICON_COLOR: Record<string, string> = {
   light: '#181c20',
   owner: '#ffffff',
-  admin: '#ffffff',
-  merchant: '#ffffff',
+  admin: '#182230',
+  merchant: '#1d2939',
+  storefront: '#422814',
   elder: '#ffffff',
 }
 

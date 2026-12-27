@@ -1,6 +1,5 @@
 package com.itguangtou.controller;
 
-import com.itguangtou.enums.MpRoleEnum;
 import com.itguangtou.enums.ResultCodeEnum;
 import com.itguangtou.exception.BusinessException;
 import com.itguangtou.handler.Result;
@@ -13,9 +12,10 @@ import com.itguangtou.service.VisitService;
 import com.itguangtou.service.VisitService.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import static com.itguangtou.utils.UserContext.*;
-import static com.itguangtou.constant.SecurityConstants.USER_TYPE_MP;
 
 @RestController
 @RequiredArgsConstructor
@@ -25,10 +25,21 @@ public class CareController {
     private final CareService care;
     private final VisitService visits;
 
+    public record ProfileForm(String id, String userId, String houseId, String name, LocalDate birth,
+                              String ability, String emergencyName, String emergencyPhone,
+                              int monthLimit, int visitLimit, LocalDate benefitUntil) {
+        public Profile profile() {
+            // 采集和共享权限只能由档案本人通过独立的授权接口变更。
+            return new Profile(id, userId, houseId, name, birth, ability, null, emergencyName,
+                    emergencyPhone, monthLimit, visitLimit, benefitUntil, false, false);
+        }
+    }
+
+    public record ReadingForm(String metric, BigDecimal value) {}
+
     private long staff() {
         var user=require();
-        boolean ok=USER_TYPE_MP.equals(user.getUserType()) ? MpRoleEnum.PROPERTY.getValue().equals(user.getRole())
-            : "manager".equals(user.getRole()) || user.getPermKeys().contains("elder");
+        boolean ok = user.can("elder");
         if (!ok || user.getCommunityId()==null) throw new BusinessException(ResultCodeEnum.FORBIDDEN);
         return user.getCommunityId();
     }
@@ -39,8 +50,8 @@ public class CareController {
     public Result<List<Profile>> profiles() { return Result.ok(care.profiles(staff(),null)); }
 
     @PostMapping("/profiles") @RequireSysPerm("elder")
-    public Result<Void> register(@RequestBody Profile p) {
-        care.register(staff(),p);
+    public Result<Void> register(@RequestBody ProfileForm p) {
+        care.register(staff(),p.profile());
         return Result.ok();
     }
 
@@ -143,6 +154,27 @@ public class CareController {
         return Result.ok();
     }
 
+    @GetMapping("/sos/{id}")
+    public Result<String> response(@PathVariable long id) {
+        return Result.ok(care.response(currentCommunityId(),requireMpUserId(),id));
+    }
+    @GetMapping("/plans/{id}")
+    public Result<?> plans(@PathVariable long id) {
+        return Result.ok(care.plans(currentCommunityId(),requireMpUserId(),id));
+    }
+    @PutMapping("/plans/{id}")
+    public Result<Void> plan(@PathVariable long id,@RequestBody com.itguangtou.pojo.CarePlan plan) {
+        care.plan(currentCommunityId(),requireMpUserId(),id,plan);
+        return Result.ok();
+    }
+    @PostMapping("/packs/quote")
+    public Result<?> quote(@RequestBody Pack pack) {
+        return Result.ok(visits.quote(currentCommunityId(),requireMpUserId(),pack));
+    }
+    @PostMapping("/packs")
+    public Result<?> pack(@RequestBody Pack pack) {
+        return Result.ok(visits.pack(currentCommunityId(),requireMpUserId(),pack));
+    }
     @PostMapping("/sos/{id}")
     public Result<Void> sos(@PathVariable long id) {
         care.sos(currentCommunityId(),requireMpUserId(),id);
@@ -164,9 +196,21 @@ public class CareController {
         return Result.ok();
     }
 
+    @GetMapping("/baths/{id}")
+    public Result<?> baths(@PathVariable long id) {
+        return Result.ok(care.baths(currentCommunityId(),requireMpUserId(),id));
+    }
+
+    @PostMapping("/baths/{id}")
+    public Result<Void> pressure(@PathVariable long id,@RequestBody Pressure request) {
+        care.pressure(currentCommunityId(),requireMpUserId(),id,request);
+        return Result.ok();
+    }
+
     @PostMapping("/readings/{id}")
-    public Result<Void> add(@PathVariable long id,@RequestBody Reading reading) {
-        care.record(currentCommunityId(),requireMpUserId(),id,reading);
+    public Result<Void> add(@PathVariable long id,@RequestBody ReadingForm reading) {
+        care.record(currentCommunityId(), requireMpUserId(), id,
+                new Reading(reading.metric(), reading.value(), false, null));
         return Result.ok();
     }
 

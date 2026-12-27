@@ -1,3 +1,6 @@
 {
-  "navigationStyle": "custom"
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "onboarding-modal": "/components/business/onboarding-modal/onboarding-modal"
+  }
 }

@@ -1,0 +1,21 @@
+@import '../../assets/styles/variables.scss';
+
+$admin: #2468d8;
+$ink: #162f52;
+$muted: #64758c;
+
+page { background: #f5f7fa; color: #182230; }
+.card {
+  border: 1rpx solid #edf1f7;
+  border-radius: 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(28, 60, 104, .035);
+  overflow-wrap: anywhere;
+}
+.btn-mini { border-radius: 32rpx; }
+.btn-admin:not(.btn-disabled) { background: $admin; color: white; }
+.tag-admin, .chip-admin.on { background: #eaf3ff; color: $admin; }
+.btn-mini:active { opacity: .75; }
+@mixin summary {
+  color: $ink;
+  background: linear-gradient(115deg, #e1efff, #f0f8ff);
+}

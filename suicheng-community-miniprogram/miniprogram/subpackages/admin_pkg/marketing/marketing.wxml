@@ -3,6 +3,7 @@
 <view class="a-page bottom-safe">
   <!-- 1. 头部概要 -->
   <view class="a-hero">
+    <image class="a-scene" src="../art/community.svg" mode="scaleToFill" />
     <view class="a-hero-top">
       <view class="flex1">
         <view class="a-hero-community">{{community}} · 营销中心</view>
@@ -168,7 +169,7 @@
       <view class="pm-data tabular">
         <view class="pm-d"><text class="pm-d-n">{{item.orders}}</text><text class="pm-d-k">订单</text></view>
         <view class="pm-d"><text class="pm-d-n">¥{{item.gmvText}}</text><text class="pm-d-k">成交</text></view>
-        <view class="pm-d"><text class="pm-d-n">{{item.couponUsed}}</text><text class="pm-d-k">用券</text></view>
+        <view class="pm-d"><text class="pm-d-n">¥{{item.savingText}}</text><text class="pm-d-k">优惠占用</text></view>
       </view>
       <view class="mc-foot">
         <text class="pm-creator">{{item.creator}}</text>
@@ -251,7 +252,7 @@
           <view class="sw-name">新建优惠券须经理审批</view>
           <view class="sw-desc">开启后所有新建券需审批通过才能发放</view>
         </view>
-        <switch disabled="{{true}}" checked="{{true}}" color="#1e4e79" data-key="approveCreate" bindchange="toggleSwitch" />
+        <switch disabled="{{true}}" checked="{{true}}" color="#2468d8" data-key="approveCreate" bindchange="toggleSwitch" />
       </view>
 
       <view class="sw-row">
@@ -259,7 +260,7 @@
           <view class="sw-name">允许定向到单个业主</view>
           <view class="sw-desc">关闭后仅可面向全体、楼栋或人群标签发券</view>
         </view>
-        <switch disabled="{{!perm.canConfig}}" checked="{{perm.allowIndividual}}" color="#1e4e79" data-key="allowIndividual" bindchange="toggleSwitch" />
+        <switch disabled="{{!perm.canConfig}}" checked="{{perm.allowIndividual}}" color="#2468d8" data-key="allowIndividual" bindchange="toggleSwitch" />
       </view>
 
       <view class="form-label mt-18">单张面额审批阈值</view>
@@ -529,7 +530,7 @@
   <view class="sheet-head">
     <view class="flex1">
       <view class="sheet-title">{{promoEditing ? '编辑促销活动' : '新建促销活动'}}</view>
-      <view class="sheet-sub">社区统一组织促销，商户自愿参与</view>
+      <view class="sheet-sub">仅报名商家生效。新客专享按满减填写，满赠限单店，活动与券不叠加。</view>
     </view>
     <view class="sheet-close" bindtap="closePromo">
       <t-icon name="close" size="34rpx" color="#6b7280" />
@@ -552,7 +553,7 @@
     </view>
 
     <view class="form-label mt-16">优惠规则</view>
-    <input class="form-input" placeholder="如：市集订单满 80 减 15" placeholder-class="ph" value="{{promoForm.rule}}" data-key="rule" bindinput="onPromoField" />
+    <input class="form-input" placeholder="满80减15、8.5折或满80赠手提袋" placeholder-class="ph" value="{{promoForm.rule}}" data-key="rule" bindinput="onPromoField" />
 
     <view class="form-label mt-16">活动周期</view>
     <view class="m-two">
@@ -574,7 +575,7 @@
   </scroll-view>
 
   <view class="sheet-foot">
-    <view class="flex1 t-xs dim">{{promoEditing ? '保存后保持原状态' : '创建后为待启动状态'}}</view>
+    <view class="flex1 t-xs dim">{{promoEditing ? '编辑后需重新启动' : '创建后为待启动状态'}}</view>
     <view class="btn-mini btn-admin" bindtap="savePromo">保存活动</view>
   </view>
 </view>

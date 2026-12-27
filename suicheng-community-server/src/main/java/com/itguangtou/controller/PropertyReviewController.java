@@ -1,7 +1,6 @@
 package com.itguangtou.controller;
 
 import com.itguangtou.constant.SecurityConstants;
-import com.itguangtou.enums.MpRoleEnum;
 import com.itguangtou.enums.ResultCodeEnum;
 import com.itguangtou.exception.BusinessException;
 import com.itguangtou.handler.PageResult;
@@ -24,7 +23,7 @@ public class PropertyReviewController {
     private UserContext.LoginUser reviewer() {
         UserContext.requireMpUserId();
         var user = UserContext.require();
-        if (!MpRoleEnum.PROPERTY.getValue().equals(user.getRole()) || user.getCommunityId() == null)
+        if (!user.can("verify") || user.getCommunityId() == null)
             throw new BusinessException(ResultCodeEnum.FORBIDDEN);
         return user;
     }

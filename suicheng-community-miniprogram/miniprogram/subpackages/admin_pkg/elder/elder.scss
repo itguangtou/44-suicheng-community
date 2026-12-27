@@ -1,1 +1,3 @@
-@import '../../../assets/styles/personal.scss';
+@import '../personal.scss';
+.elder-tools { @include summary; padding: 14rpx 24rpx; }
+.elder-alert { border-color: #ffdbd8; background: linear-gradient(#fff4f3, white); }

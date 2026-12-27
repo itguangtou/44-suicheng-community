@@ -24,7 +24,7 @@ import java.util.Map;
 @Service
 public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> implements SysRoleService {
 
-    private static final List<String> ALL_PERM_KEYS = List.of("bill", "dun", "repair", "verify", "mall", "settle", "elder", "sys");
+    private static final List<String> ALL_PERM_KEYS = List.of("bill", "dun", "repair", "verify", "mall", "settle", "elder", "notice", "sys");
 
     @Override
     public List<SysRoleVo> listRoles(Long communityId) {

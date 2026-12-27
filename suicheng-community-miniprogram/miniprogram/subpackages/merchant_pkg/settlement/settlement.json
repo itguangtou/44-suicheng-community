@@ -1,3 +1,4 @@
 {
+  "usingComponents": {"settlement-center":"/components/ui/settlement-center/settlement-center"},
   "navigationStyle": "custom"
 }

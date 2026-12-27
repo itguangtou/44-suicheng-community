@@ -24,7 +24,7 @@
     <view class="n-title">{{item.title}}</view>
     <view class="n-summary">{{item.summary}}</view>
     <view class="n-foot">
-      <text class="tabular">已读 {{item.read}} / {{item.total}} 户</text>
+      <text class="tabular" wx:if="{{item.total > 0}}">已读 {{item.read}} / {{item.total}} 户</text>
       <view class="n-more row">
         <text>查看全文</text>
         <t-icon name="chevron-right" size="26rpx" color="#1677ff" />

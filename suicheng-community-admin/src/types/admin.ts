@@ -85,7 +85,7 @@ export interface WorkerPerf {
 export interface NoticeRow {
   id: string
   title: string
-  type: '停水停电' | '缴费提醒' | '安全检查' | '社区活动'
+  type: '停水停电' | '缴费提醒' | '安全检查' | '社区活动' | '公开公告'
   top: boolean
   publishTime: string
   publisher: string

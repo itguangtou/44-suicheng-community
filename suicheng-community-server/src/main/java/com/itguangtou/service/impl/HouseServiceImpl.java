@@ -12,6 +12,7 @@ import com.baomidou.mybatisplus.extension.toolkit.Db;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.itguangtou.constant.MessageConstants;
 import com.itguangtou.constant.SecurityConstants;
+import com.itguangtou.utils.UserContext;
 import com.itguangtou.enums.AuthStatusEnum;
 import com.itguangtou.enums.HouseTypeEnum;
 import com.itguangtou.exception.BusinessException;
@@ -138,13 +139,14 @@ public class HouseServiceImpl extends ServiceImpl<HouseMapper, House> implements
     @Override
     public HouseVo getDetail(Long id) {
         House house = getById(id);
-        if (house == null) {
+        if (house == null || !UserContext.currentCommunityId().equals(house.getCommunityId())) {
             throw new BusinessException(MessageConstants.DATA_NOT_EXIST);
         }
         HouseVo vo = BeanUtil.copyProperties(house, HouseVo.class);
         List<HouseMember> members = Db.lambdaQuery(HouseMember.class)
                 .eq(HouseMember::getHouseId, id)
                 .eq(HouseMember::getAuthStatus, AuthStatusEnum.APPROVED)
+                .and(q -> q.isNull(HouseMember::getValidUntil).or().ge(HouseMember::getValidUntil, java.time.LocalDate.now()))
                 .orderByDesc(HouseMember::getIsMain)
                 .list();
         vo.setMembers(members.stream().map(m -> BeanUtil.copyProperties(m, HouseMemberVo.class)).toList());
@@ -157,13 +159,11 @@ public class HouseServiceImpl extends ServiceImpl<HouseMapper, House> implements
             throw new BusinessException(MessageConstants.PARAM_ERROR);
         }
         House house = isCreate ? new House() : getById(dto.getId());
-        if (house == null) {
+        if (house == null || (!isCreate && !UserContext.currentCommunityId().equals(house.getCommunityId()))) {
             throw new BusinessException(MessageConstants.DATA_NOT_EXIST);
         }
-        BeanUtil.copyProperties(dto, house, "id");
-        if (house.getCommunityId() == null) {
-            house.setCommunityId(SecurityConstants.DEFAULT_COMMUNITY_ID);
-        }
+        BeanUtil.copyProperties(dto, house, "id", "communityId", "communityName");
+        house.setCommunityId(UserContext.currentCommunityId());
         if (StrUtil.isBlank(house.getCommunityName())) {
             house.setCommunityName(resolveCommunityName(house.getCommunityId()));
         }
@@ -194,6 +194,7 @@ public class HouseServiceImpl extends ServiceImpl<HouseMapper, House> implements
         List<HouseMember> members = Db.lambdaQuery(HouseMember.class)
                 .eq(HouseMember::getUserId, userId)
                 .eq(HouseMember::getAuthStatus, AuthStatusEnum.APPROVED)
+                .and(q -> q.isNull(HouseMember::getValidUntil).or().ge(HouseMember::getValidUntil, java.time.LocalDate.now()))
                 .orderByDesc(HouseMember::getIsMain)
                 .list();
         if (members.isEmpty()) {

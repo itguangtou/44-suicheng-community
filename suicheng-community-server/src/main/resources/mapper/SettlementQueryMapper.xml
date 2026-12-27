@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itguangtou.mapper.SettlementQueryMapper">
+    <sql id="overdueCount">
+        select count(*) from tb_order_review r join tb_shop_order o on o.id=r.order_id
+        where r.stars &lt;= 3 and r.created_at &lt;= #{before} and (r.handling is null or r.handling='')
+    </sql>
+    <select id="overdue" resultType="long">
+        <include refid="overdueCount"/> and o.shop_id=#{shop}
+    </select>
+    <select id="stores" resultType="com.itguangtou.mapper.SettlementQueryMapper$Store">
+        select a.id,a.shop,a.status,exists(select 1 from tb_shop_pause x where x.shop_id=a.id) paused,a.submitted_at submitted,a.reviewed_at reviewed,p.category,p.bank,p.tail,
+               c.rate_bps,c.threshold_fen,c.fee_included,
+               (select count(*) from tb_product g where g.shop_id=a.id and g.status='on') products,
+               (select count(*) from tb_shop_order o join tb_trade t on t.id=o.trade_id
+                  where o.shop_id=a.id and t.state='paid') orders,
+               (select avg(r.stars) from tb_order_review r join tb_shop_order o on o.id=r.order_id where o.shop_id=a.id) score,
+               (<include refid="overdueCount"/> and o.shop_id=a.id) overdue
+        from tb_shop_application a left join tb_shop_contract c on c.shop_id=a.id
+        left join tb_shop_profile p on p.shop_id=a.id
+        where a.community_id=#{community}
+        <if test="owner != null">and a.user_id=#{owner} and a.status='approved'</if>
+        order by a.id
+    </select>
+    <select id="items" resultType="com.itguangtou.mapper.SettlementQueryMapper$Item">
+        select a.id shop_id,o.id,o.completed_at completed,o.fee,coalesce(l.amount,o.amount) amount,
+               l.commission,s.id statement,s.created_at created,s.state,s.rate_bps
+        from tb_shop_application a join tb_shop_order o on a.id=o.shop_id
+        join tb_trade t on t.id=o.trade_id and t.community_id=a.community_id
+        left join tb_settlement_line l on l.order_id=o.id
+        left join tb_settlement s on s.id=l.settlement_id and s.shop_id=a.id
+        where a.community_id=#{community} and a.status='approved' and t.state='paid'
+        and o.state='completed' and o.completed_at is not null
+        <if test="owner != null">and a.user_id=#{owner}</if>
+        <if test="summary">and (l.order_id is null or s.state='pending')</if>
+        union all
+        select a.id,v.id,v.confirmed_at,0,p.amount,p.commission,s.id,s.created_at,s.state,s.rate_bps
+        from tb_sim_visit p join tb_visit v on v.id=p.visit_id
+        join tb_shop_application a on a.id=p.shop_id and v.community_id=a.community_id
+        left join tb_settlement s on s.id=p.settlement_id
+        where a.community_id=#{community} and a.status='approved' and v.status='completed' and v.confirmed_at is not null
+        <if test="owner != null">and a.user_id=#{owner}</if>
+        <if test="summary">and (p.settlement_id is null or s.state='pending')</if>
+        order by completed desc,id
+    </select>
+</mapper>

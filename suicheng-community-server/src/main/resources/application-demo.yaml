@@ -1,0 +1,24 @@
+# 必须与 dev 一同显式启用，在独立 MySQL 实例中运行。
+server:
+  address: 127.0.0.1
+  port: 18136
+spring:
+  datasource:
+    url: ${SC_DEMO_DATABASE}
+    username: ${SC_DEMO_DB_USER}
+    password: ${SC_DEMO_DB_PASSWORD}
+security:
+  jwt:
+    secret: ${SC_DEMO_SECRET}
+wechat:
+  miniapp:
+    app-id: disabled
+    secret: disabled
+    app-secret: disabled
+file:
+  upload-dir: ${SC_DEMO_UPLOADS}
+logging:
+  level:
+    com.itguangtou: info
+    com.itguangtou.mapper: warn
+    com.itguangtou.interceptor.LogInterceptor: warn

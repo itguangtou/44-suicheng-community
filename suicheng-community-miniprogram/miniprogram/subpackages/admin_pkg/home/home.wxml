@@ -1,29 +1,36 @@
-<app-navbar title="物业工作台" back="{{true}}" theme="admin" fallbackUrl="/pages/profile/profile" />
+<app-navbar title="物业工作台" back="{{false}}" theme="workbench" fallbackUrl="/pages/profile/profile" />
 
-<view class="card" wx:if="{{busy || failed}}" bindtap="refresh">{{busy?'正在加载工作台…':'加载失败，点击重试'}}</view>
+<view class="card between" wx:if="{{busy || failed}}">
+  <view bindtap="refresh">{{busy?'正在加载工作台…':'加载失败，点击重试'}}</view>
+  <view class="a-switch" bindtap="switchIdentity">切换身份</view>
+</view>
 <view wx:else class="a-page tab-safe">
   <!-- 1. 头部概览 -->
   <view class="a-hero">
+    <image class="a-scene" src="../art/community.svg" mode="scaleToFill" />
     <view class="a-hero-top">
       <view class="flex1">
         <view class="a-hero-community">{{ov.community}} · 物业管理</view>
-        <view class="a-hero-user">{{ov.operator}} · {{ov.role}}</view>
+        <view class="a-hero-user">
+          <text>{{ov.operator}} · {{ov.role}}</text>
+          <view class="a-switch" bindtap="switchIdentity"><t-icon name="swap" size="26rpx" />切换身份</view>
+        </view>
       </view>
-      <view class="a-hero-tag" bindtap="showRule">工作规范</view>
+      <view class="a-hero-tag" bindtap="showRule"><t-icon name="file-copy" size="26rpx" />工作规范</view>
     </view>
 
-    <view class="a-hero-data">
-      <view class="a-hd-item">
+    <view wx:if="{{canMall || canBill}}" class="a-hero-data">
+      <view wx:if="{{canMall}}" class="a-hd-item">
         <view class="a-hd-num tabular">{{ov.todayOrders}}</view>
         <view class="a-hd-label">今日订单</view>
       </view>
-      <view class="a-hd-line"></view>
-      <view class="a-hd-item">
+      <view wx:if="{{canMall}}" class="a-hd-line"></view>
+      <view wx:if="{{canMall}}" class="a-hd-item">
         <view class="a-hd-num tabular">¥{{gmvText}}</view>
         <view class="a-hd-label">今日订单净成交</view>
       </view>
-      <view class="a-hd-line"></view>
-      <view class="a-hd-item">
+      <view wx:if="{{canMall && canBill}}" class="a-hd-line"></view>
+      <view wx:if="{{canBill}}" class="a-hd-item">
         <view class="a-hd-num tabular">{{ov.feeRate}}%</view>
         <view class="a-hd-label">本月收缴率</view>
       </view>
@@ -31,7 +38,7 @@
   </view>
 
   <!-- 2. 待办事项 4 宫格 -->
-  <view class="card a-todo">
+  <view wx:if="{{todos.length}}" class="card a-todo">
     <view class="a-card-head">
       <text class="a-card-title">待办事项</text>
       <text class="a-card-sub tabular">{{todoSummary}}</text>
@@ -48,30 +55,30 @@
   </view>
 
   <!-- 3. 居家养老调度入口 -->
-  <view class="card care-entry" bindtap="goElder">
+  <view wx:if="{{canElder}}" class="card care-entry" bindtap="goElder">
     <view class="care-ico">
-      <t-icon name="heart" size="40rpx" color="#1b6b56" />
+      <image src="../art/heart.svg" mode="aspectFit" />
     </view>
     <view class="flex1">
-      <view class="care-title">上门与养老服务调度</view>
+      <view class="care-title">上门与养老调度</view>
       <view class="care-sub tabular">待派单 {{elder.pending}} · 服务中 {{elderServing}} · 待确认 {{elder.delivered}}</view>
     </view>
     <view class="care-right">
       <text class="tag tag-danger" wx:if="{{elder.alertsTodo > 0}}">{{elder.alertsTodo}} 起待接警</text>
       <view class="care-go row">
-        <text>调度</text>
-        <t-icon name="chevron-right" size="28rpx" color="#1e4e79" />
+        <text>去调度</text>
+        <t-icon name="chevron-right" size="28rpx" color="#2468d8" />
       </view>
     </view>
   </view>
 
   <!-- 4. 本月物业费收缴概览 -->
-  <view class="card">
+  <view wx:if="{{canBill}}" class="card">
     <view class="a-card-head">
       <text class="a-card-title">本月费用收缴</text>
       <view class="a-card-more row" data-url="/subpackages/admin_pkg/bills/bills" bindtap="goTodo">
         <text>去催缴</text>
-        <t-icon name="chevron-right" size="26rpx" color="#1e4e79" />
+        <t-icon name="chevron-right" size="26rpx" color="#2468d8" />
       </view>
     </view>
     <view class="a-fee-row">
@@ -81,7 +88,6 @@
       </view>
       <view class="a-fee-side">
         <view class="a-fee-kv tabular">未缴 <text class="warn">{{ov.unpaidCount}}</text> 笔</view>
-        <view class="a-fee-kv tabular">已缴 <text class="green">{{ov.feeRate}}%</text></view>
       </view>
     </view>
     <view class="a-bar-wrap">
@@ -93,23 +99,23 @@
   </view>
 
   <!-- 5. 商户分账提醒 -->
-  <view class="card a-settle-tip">
+  <view wx:if="{{canSettle}}" class="card a-settle-tip">
+    <image class="a-wallet" src="../art/settle.svg" mode="aspectFit" />
     <view class="flex1">
-      <view class="a-st-title tabular">待核对分账 ¥{{settleText}}</view>
-      <view class="a-st-sub tabular">涉及 {{ov.pendingSettleCount}} 张待复核单据，请在后台核对</view>
+      <view class="a-st-title tabular">待结算 {{ov.missingContract?'金额待核算':'¥'+settleText}}</view>
+      <view class="a-st-sub tabular">涉及 {{ov.settleShops}} 家商家 · {{ov.pendingSettleCount}} 张待复核单据</view>
     </view>
     <view class="btn-mini btn-admin" data-url="/subpackages/admin_pkg/shop/shop?tab=settle" bindtap="goTodo">去处理</view>
   </view>
 
-  <!-- 6. 常用管理功能 8 宫格 -->
-  <view class="card">
+  <view wx:if="{{quick.length}}" class="card">
     <view class="a-card-head">
       <text class="a-card-title">常用管理功能</text>
     </view>
     <view class="a-grid">
       <view class="a-grid-item" wx:for="{{quick}}" wx:key="name" data-url="{{item.url}}" bindtap="goTodo">
         <view class="a-grid-icon">
-          <t-icon name="{{item.icon}}" size="38rpx" color="#1e4e79" />
+          <image src="{{item.icon}}" mode="aspectFit" />
         </view>
         <view class="a-grid-name">{{item.name}}</view>
       </view>
@@ -117,4 +123,5 @@
   </view>
 </view>
 
-<role-tabbar role="admin" active="home" />
+<identity-sheet id="identities" current="admin" />
+<role-tabbar wx:if="{{!busy}}" role="admin" active="home" />

@@ -1,7 +1,9 @@
+import { userStore } from '../../../store/userStore'
+import { pay, simulation } from '../../../api/modules/simulation'
 import { trade } from '../../../api/modules/trade'
 
 Page({
-  data: {
+  data: { simulation,
     rows: [] as Awaited<ReturnType<typeof trade.list>>,
     scope: 'mine' as 'mine' | 'shop',
     busy: false, failed: false,
@@ -11,13 +13,27 @@ Page({
     this.tradeId = query.id || ''
     this.setData({ scope: query.scope === 'shop' ? 'shop' : 'mine' })
   },
+  async simulate() {
+    const row = this.data.rows[0]
+    if (!row || this.data.scope !== 'mine' || !this.tradeId || this.data.busy || row.state !== 'unpaid') return
+    this.setData({ busy:true })
+    try { await pay('mall', row.tradeId, row.total, '合付给' + this.data.rows.map(o => o.shop).join('、')) }
+    catch { /* 请求层提示 */ }
+    finally { await this.onShow() }
+  },
   async onShow() {
+    this.setData({simulation:simulation || !!userStore.demo})
     this.setData({ busy: true, failed: false })
     try {
       const rows = await trade.list(this.data.scope)
       this.setData({ rows: rows.filter(o => !this.tradeId || o.tradeId === this.tradeId) })
     } catch { this.setData({ rows: [], failed: true }) }
     finally { this.setData({ busy: false }) }
+  },
+  contact(e:WechatMiniprogram.TouchEvent) {
+    const item=this.data.rows.find(row=>row.id===e.currentTarget.dataset.id)
+    if (userStore.demo) { wx.showToast({title:'演示模式不拨打电话',icon:'none'}); return }
+    if(this.data.scope==='shop'&&item?.phone) wx.makePhoneCall({phoneNumber:item.phone})
   },
   async act(e: WechatMiniprogram.TouchEvent) {
     if (this.data.busy) return

@@ -81,9 +81,6 @@ function download() {
         <el-button :loading="busy" @click="load">刷新列表</el-button>
         <el-button type="primary" :disabled="columns.length === 1" @click="download">导出 CSV</el-button>
       </template>
-      <template #toolbar>
-        <el-alert type="info" :closable="false" title="按当前状态回看各月数据" description="物业费按账期统计，收缴率为实收金额占应收金额的比例。商城按下单月汇总已支付子单，扣除已退款金额。核销率按发券月份统计已使用张数占发放张数的比例。报修按完工月份统计。分母为零时显示横线。"/>
-      </template>
       <el-alert v-if="failed" title="读取失败，请刷新重试" type="error" :closable="false" />
       <el-empty v-else-if="!busy && columns.length === 1" description="当前角色未开通账单、商城或报修权限" />
       <el-table v-else v-loading="busy" :data="list" border height="100%">

@@ -16,6 +16,11 @@ import static com.itguangtou.constant.SecurityConstants.USER_TYPE_MP;
 @RequestMapping("/trade")
 @RequireLogin(userType = USER_TYPE_MP)
 public class TradeController {
+    private final com.itguangtou.service.SettlementCenter branches;
+    private long merchantCommunity(Long branch) {
+        return branches.community(branch,requireMpUserId(),currentCommunityId());
+    }
+
     private final TradeService trade;
     private final OrderCenter center;
 
@@ -34,6 +39,19 @@ public class TradeController {
     @GetMapping("/delivery")
     public Result<Rule> rule() { return Result.ok(trade.rule(currentCommunityId())); }
 
+    @PostMapping("/offers")
+    public Result<?> offers(@RequestBody Quote quote) {
+        return Result.ok(trade.offers(currentCommunityId(),requireMpUserId(),quote));
+    }
+    @GetMapping("/campaigns/{shop}")
+    public Result<?> campaigns(@PathVariable long shop) {
+        return Result.ok(trade.campaigns(merchantCommunity(shop),requireMpUserId(),shop));
+    }
+    @PutMapping("/campaigns/{shop}/{id}")
+    public Result<Void> participate(@PathVariable long shop,@PathVariable long id,@RequestParam boolean join) {
+        trade.participate(merchantCommunity(shop),requireMpUserId(),shop,id,join);
+        return Result.ok();
+    }
     @PostMapping("/checkout")
     public Result<String> checkout(@RequestBody Checkout body) {
         return Result.ok(trade.create(currentCommunityId(),requireMpUserId(),body));
@@ -43,7 +61,7 @@ public class TradeController {
     public Result<List<Order>> mine() { return Result.ok(trade.list(requireMpUserId(),null)); }
 
     @GetMapping("/shop")
-    public Result<List<Order>> shop() { return Result.ok(trade.list(requireMpUserId(),currentCommunityId())); }
+    public Result<List<Order>> shop(@RequestParam(required=false) Long branch) { return Result.ok(trade.list(requireMpUserId(),merchantCommunity(branch))); }
 
     public record Command(String action,String note) {}
 
@@ -54,8 +72,8 @@ public class TradeController {
     }
 
     @PostMapping("/shop/{id}")
-    public Result<Void> shop(@PathVariable String id,@RequestBody Command command) {
-        trade.act(id,requireMpUserId(),currentCommunityId(),command.action,command.note);
+    public Result<Void> shop(@RequestParam(required=false) Long branch, @PathVariable String id,@RequestBody Command command) {
+        trade.act(id,requireMpUserId(),merchantCommunity(branch),command.action,command.note);
         return Result.ok();
     }
 }

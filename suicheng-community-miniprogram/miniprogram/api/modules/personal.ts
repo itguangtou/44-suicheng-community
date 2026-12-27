@@ -10,6 +10,9 @@ export interface Address {
 }
 
 export interface Application {
+  category?: string
+  bank?: string
+  tail?: string
   shop: string
   contact: string
   phone: string

@@ -87,6 +87,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         if (sysUser == null) {
             throw new BusinessException(MessageConstants.USER_NOT_EXIST);
         }
+        if (com.itguangtou.utils.UserContext.get() != null &&
+                !com.itguangtou.utils.UserContext.currentCommunityId().equals(sysUser.getCommunityId())) {
+            throw new BusinessException(MessageConstants.USER_NOT_EXIST);
+        }
         if ("admin".equals(sysUser.getUsername()) && EnableStatusEnum.DISABLED.equals(status)) {
             throw new BusinessException("默认超级管理员账号不允许停用");
         }
