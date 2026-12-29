@@ -1,5 +1,7 @@
 import { marketing } from '../../../api/modules/marketing'
-import { yuanShort } from '../../../store/communityStore'
+import { goToBill } from '../../../utils/feeNavigation'
+import { switchTab } from '../../../utils/router'
+import { communityStore, yuanShort } from '../../../store/communityStore'
 import type { MyCouponItem } from '../../../types/entity'
 
 const TYPE_MAP: Record<MyCouponItem['type'], string> = {
@@ -15,6 +17,8 @@ const STATUS_MAP: Record<MyCouponItem['status'], string> = {
 }
 
 interface MyCouponView extends MyCouponItem {
+  expiry: string
+  expanded: boolean
   amountText: string
   thresholdText: string
   typeText: string
@@ -35,6 +39,8 @@ Page({
   async refresh() {
     const all: MyCouponView[] = (await marketing.wallet().catch(() => [])).map((c) => ({
       ...c,
+      expanded: false,
+      expiry: c.expire.replace(/(\d{2}:\d{2}):00$/, '$1'),
       amountText: yuanShort(c.amount),
       thresholdText: yuanShort(c.threshold),
       typeText: TYPE_MAP[c.type] || '通用券',
@@ -43,6 +49,23 @@ Page({
     const usable = all.filter((c) => c.status === 'usable')
     const list = this.data.tab === 'usable' ? usable : all.filter((c) => c.status !== 'usable')
     this.setData({ list, usableCount: usable.length })
+  },
+
+  toggleDetails(e: WechatMiniprogram.BaseEvent) {
+    const index = Number(e.currentTarget.dataset.index)
+    const item = this.data.list[index]
+    if (item) this.setData({ ['list[' + index + '].expanded']: !item.expanded })
+  },
+
+  useCoupon(e: WechatMiniprogram.BaseEvent) {
+    const item = this.data.list[Number(e.currentTarget.dataset.index)]
+    if (item?.status !== 'usable') return
+    if (item.type === 'fee') goToBill()
+    else if (item.type === 'mall') switchTab('/pages/mall/mall')
+    else if (item.type === 'service') {
+      communityStore.setServiceTab('homeService')
+      switchTab('/pages/service/service')
+    }
   },
 
   switchTab(e: WechatMiniprogram.BaseEvent) {

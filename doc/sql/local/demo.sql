@@ -64,6 +64,8 @@ INSERT INTO tb_shop_contract (`shop_id`,`rate_bps`,`threshold_fen`,`fee_included
   (860005,500,1000,0,@staff);
 INSERT INTO tb_shop_application (`id`,`user_id`,`community_id`,`shop`,`contact`,`phone`,`location`,`license`,`status`,`submitted_at`,`reviewer_id`,`reviewed_at`) VALUES
   (860006,910006,1,'鲜果时光（待审）','演示店主6','00000000000','【模拟】社区商业街 6 号','','pending',@ts - INTERVAL 60000 MINUTE,NULL,NULL);
+UPDATE tb_shop_application SET pay_state='simulated'
+ WHERE id BETWEEN 860001 AND 860006 AND status='approved' AND pay_state='unopened';
 INSERT INTO tb_delivery_rule (`community_id`,`shop_id`,`fee`) VALUES
   (1,860004,300);
 INSERT INTO tb_product (`id`,`shop_id`,`name`,`category`,`description`,`price`,`unit`,`spec`,`stock`,`sales`,`cover`,`status`,`reviewer`,`reviewed_at`) VALUES

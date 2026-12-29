@@ -2,12 +2,19 @@
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
 import { useFilteredTable } from '@/composables/web/useFilteredTable'
-import { ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { http } from '@/utils/http'
 
-const emit=defineEmits<{ changed: [] }>()
+import { useRoute } from 'vue-router'
+import { useMerchantTodos } from '@/store/modules/merchantTodos'
+
+const route = useRoute()
+const todos = useMerchantTodos()
 interface Application {
+  submittedAt?: string
+  reviewedAt?: string
+  category?: string
   id: string | number
   shop: string
   contact: string
@@ -29,21 +36,49 @@ const { query, applyFilters, resetFilters, page, pageSize, total, list } = useFi
 )
 const url = '/merchant/applications'
 
-interface Delivery {shopId:string; fee:number}
-const delivery=ref<Delivery>({shopId:'',fee:0})
-async function configure() {
-  await http.put('/operations/delivery',delivery.value)
-  ElMessage.success('配送配置已保存，仅对新提交的订单生效')
-  await load()
+const selected = ref<Application>()
+const failed = ref(false)
+const licenseFailed = ref(false)
+
+function open(row: Application) {
+  selected.value = row
+  licenseFailed.value = false
+  visible.value = true
 }
 
+function displayTime(value?: string) {
+  return value?.replace('T', ' ').slice(0, 16) || '—'
+}
+
+function queueTime(row: Application) {
+  if (row.status === 'pending') return row.submittedAt
+  return row.reviewedAt || row.submittedAt
+}
+
+function action(row: Application) {
+  if (row.status === 'pending') return '入驻审批'
+  return '查看详情'
+}
+
+watch(() => route.query.status, value => {
+  resetFilters()
+  if (value === 'pending') {
+    query.status = value
+    applyFilters()
+  }
+}, { immediate: true })
+onMounted(load)
+
 async function load() {
-  visible.value = true
   busy.value = true
-  rows.value = []
+  failed.value = false
   try {
-    rows.value = await http.get<Application[]>(url)
-    delivery.value = await http.get<Delivery|null>('/operations/delivery') || {shopId:'',fee:0}
+    const applications = await http.get<Application[]>(url)
+    rows.value = applications
+    todos.setCount(applications.filter(row => row.status === 'pending').length)
+  } catch {
+    failed.value = true
+    rows.value = []
   } finally {
     busy.value = false
   }
@@ -52,18 +87,20 @@ async function load() {
 async function review(row: Application, approve: boolean) {
   let reason = ''
   try {
-    if (approve) await ElMessageBox.confirm('确认已核对经营资质并通过申请？', row.shop)
+    if (approve) await ElMessageBox.confirm('确认已核对经营资质？通过后商家可管理商品，开通收款后才可交易。', row.shop)
     else {
+      const limit = 255
       const result = await ElMessageBox.prompt('填写驳回原因，申请人可修改后重提', row.shop, {
-        inputValidator: (value: string) => !!value?.trim() && value.length <= 255 || '请输入 1 至 255 字的原因',
+        inputValidator: (value: string) => !!value?.trim() && value.length <= limit || `请输入 1 至 ${limit} 字的原因`,
       })
       reason = result.value.trim()
     }
   } catch { return }
   busy.value = true
   try {
-    await http.put(url + '/' + row.id, { approve, reason })
-    emit('changed')
+    const endpoint = url + '/' + row.id
+    await http.put(endpoint, { approve, reason })
+    visible.value = false
     ElMessage.success('审核已保存')
     await load()
   } finally {
@@ -73,67 +110,89 @@ async function review(row: Application, approve: boolean) {
 </script>
 
 <template>
-  <el-button type="primary" @click="load">小程序入驻申请</el-button>
-  <el-drawer v-model="visible" title="小程序入驻申请" size="85%" append-to-body>
-    <div class="flex h-full flex-col gap-4 overflow-auto">
-      <PageSearchCard title="入驻申请检索" @search="applyFilters" @reset="resetFilters">
-        <el-form inline :model="query" @submit.prevent="applyFilters">
-          <el-form-item label="关键词">
-            <el-input v-model="query.keyword" clearable placeholder="店铺、联系人、电话或地址" style="width: 230px" />
-          </el-form-item>
-          <el-form-item label="审核状态">
-            <el-select v-model="query.status" clearable placeholder="全部" style="width: 160px">
-              <el-option v-for="(label, key) in status" :key="key" :value="key" :label="label" />
-            </el-select>
-          </el-form-item>
-        </el-form>
-      </PageSearchCard>
+  <div class="flex h-full flex-col gap-4 overflow-auto">
+    <PageSearchCard title="申请筛选" @search="applyFilters" @reset="resetFilters">
+      <el-form inline :model="query" @submit.prevent="applyFilters">
+        <el-form-item label="关键词">
+          <el-input v-model="query.keyword" clearable placeholder="店铺、联系人、电话或地址" style="width: 230px" />
+        </el-form-item>
+        <el-form-item label="入驻状态">
+          <el-select v-model="query.status" clearable placeholder="全部" style="width: 160px">
+            <el-option v-for="(label, key) in status" :key="key" :value="key" :label="label" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+    </PageSearchCard>
 
-      <PageTableCard
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :page-sizes="[10, 20, 50, 100]"
-        title="入驻申请列表"
-        :total="total"
-      >
-        <template #actions>
-          <el-button :loading="busy" @click="load">刷新申请</el-button>
+    <PageTableCard
+      v-model:page="page"
+      v-model:page-size="pageSize"
+      :page-sizes="[10, 20, 50, 100]"
+      title="商家入驻申请"
+      :total="total"
+    >
+      <template #actions>
+        <el-button :loading="busy" @click="load">刷新</el-button>
+      </template>
+      <el-table v-loading="busy" :data="list" height="100%" border :empty-text="failed ? '申请加载失败，请点击刷新' : '暂无符合条件的申请'">
+        <el-table-column prop="shop" label="门店名称" min-width="130" show-overflow-tooltip />
+        <el-table-column label="经营类目" min-width="105" align="center">
+          <template #default="{ row }">{{ row.category || '—' }}</template>
+        </el-table-column>
+        <el-table-column prop="contact" label="联系人" min-width="95" align="center" />
+        <el-table-column prop="phone" label="联系电话" width="126" align="center" />
+        <el-table-column label="申请 / 处理时间" width="166" align="center">
+          <template #default="{ row }">{{ displayTime(queueTime(row as Application)) }}</template>
+        </el-table-column>
+        <el-table-column label="入驻状态" width="110" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 'pending' ? 'warning' : row.status === 'approved' ? 'success' : 'danger'">
+              {{ status[row.status as Application['status']] }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" fixed="right" width="112" align="center">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="open(row as Application)">{{ action(row as Application) }}</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </PageTableCard>
+    <el-drawer v-model="visible" :title="selected ? action(selected) : '申请详情'"
+      size="min(520px, 95vw)" append-to-body destroy-on-close>
+      <template v-if="selected">
+        <div class="mb-5 flex items-center justify-between gap-3">
+          <strong class="text-lg">{{ selected.shop }}</strong>
+          <el-tag :type="selected.status === 'pending' ? 'warning' : selected.status === 'approved' ? 'success' : 'danger'">
+            {{ status[selected.status] }}
+          </el-tag>
+        </div>
+        <el-descriptions :column="1" border label-width="100px">
+          <el-descriptions-item label="申请时间">{{ displayTime(selected.submittedAt) }}</el-descriptions-item>
+          <el-descriptions-item v-if="selected.reviewedAt" label="审批时间">{{ displayTime(selected.reviewedAt) }}</el-descriptions-item>
+          <el-descriptions-item label="主营业务">{{ selected.category || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="经营地址">{{ selected.location }}</el-descriptions-item>
+          <el-descriptions-item label="联系人">{{ selected.contact }}</el-descriptions-item>
+          <el-descriptions-item label="联系电话">{{ selected.phone }}</el-descriptions-item>
+          <el-descriptions-item v-if="selected.status === 'rejected'" label="驳回原因">{{ selected.reason }}</el-descriptions-item>
+        </el-descriptions>
+        <h3 class="my-4 font-semibold">营业执照</h3>
+        <el-image v-if="selected.license && !licenseFailed" :src="selected.license" :preview-src-list="[selected.license]"
+          preview-teleported fit="contain" class="h-[260px] w-full rounded-lg bg-gray-50" @error="licenseFailed = true" />
+        <div v-else class="rounded-lg bg-gray-50 p-5 text-center text-sm text-gray-500">
+          {{ selected.license ? '营业执照暂时无法显示' : '暂无营业执照' }}
+          <el-button v-if="selected.license" link type="primary" @click="licenseFailed = false">重新加载</el-button>
+        </div>
+      </template>
+      <template #footer>
+        <template v-if="selected && selected.status === 'pending'">
+          <el-button type="danger" plain :disabled="busy" @click="review(selected, false)">驳回</el-button>
+          <el-button type="primary" :disabled="busy" @click="review(selected, true)">
+            通过入驻
+          </el-button>
         </template>
-        <template #toolbar>
-              <el-space wrap class="mb-2">
-                <el-select v-model="delivery.shopId" clearable placeholder="仅自提" style="width:210px">
-                  <el-option v-for="s in rows.filter(r=>r.status==='approved')" :key="s.id" :value="String(s.id)" :label="s.shop"/>
-                </el-select>
-                合付配送费/分 <el-input-number v-model="delivery.fee" :min="0" :precision="0" :disabled="!delivery.shopId"/>
-                <el-button :disabled="busy || (!!delivery.shopId && delivery.fee==null)" @click="configure">保存配送规则</el-button>
-              </el-space>
-              <p class="text-xs text-gray-500">选择承运商家后，含该商家商品的订单可配送。业主统一支付一次配送费，承运商家自行支付骑手。清空选择并保存可关闭配送。</p>
-
-        </template>
-        <el-table v-loading="busy" :data="list" height="100%" border>
-          <el-table-column prop="shop" label="店铺" min-width="130" />
-          <el-table-column prop="contact" label="联系人" width="100" />
-          <el-table-column prop="phone" label="电话" width="140" />
-          <el-table-column prop="location" label="经营地址" min-width="160" />
-          <el-table-column label="营业执照" width="104">
-            <template #default="{ row }">
-              <el-image :src="row.license" :preview-src-list="[row.license]" preview-teleported fit="contain" style="width:70px;height:60px" />
-            </template>
-          </el-table-column>
-          <el-table-column label="状态" width="92">
-            <template #default="{ row }">{{ status[row.status as Application['status']] }}</template>
-          </el-table-column>
-          <el-table-column label="操作 / 驳回原因" min-width="150">
-            <template #default="{ row }">
-              <template v-if="row.status === 'pending'">
-                <el-button link type="primary" @click="review(row as Application,true)">通过</el-button>
-                <el-button link type="danger" @click="review(row as Application,false)">驳回</el-button>
-              </template>
-              <span v-else>{{ row.reason }}</span>
-            </template>
-          </el-table-column>
-        </el-table>
-      </PageTableCard>
-    </div>
-  </el-drawer>
+        <el-button v-else @click="visible = false">关闭</el-button>
+      </template>
+    </el-drawer>
+  </div>
 </template>

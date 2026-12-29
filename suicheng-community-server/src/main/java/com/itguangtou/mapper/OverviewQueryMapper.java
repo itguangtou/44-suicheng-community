@@ -60,6 +60,7 @@ public interface OverviewQueryMapper {
 
     @lombok.Data
     class ShopRanksRow {
+        private Long shopId;
         private String shop;
         private Long net;
         private Long refunded;

@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS tb_order_review (
  order_id VARCHAR(32) PRIMARY KEY, stars INT NOT NULL, content VARCHAR(400) NOT NULL,
- anonymous TINYINT NOT NULL, tags VARCHAR(160) NOT NULL, reply VARCHAR(400), handling VARCHAR(400),
+ anonymous TINYINT NOT NULL, tags VARCHAR(160) NOT NULL, reply VARCHAR(400), handling VARCHAR(400), handled_at TIMESTAMP NULL,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  FOREIGN KEY(order_id) REFERENCES tb_shop_order(id)
 );
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS tb_shop_contract (
 CREATE TABLE IF NOT EXISTS tb_settlement (
  id VARCHAR(32) PRIMARY KEY, shop_id BIGINT NOT NULL, amount BIGINT NOT NULL, commission BIGINT NOT NULL,
  rate_bps INT NOT NULL, fee_included TINYINT NOT NULL, state VARCHAR(20) NOT NULL,
- created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, approved_by BIGINT,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, approved_by BIGINT, approved_at TIMESTAMP NULL,
  FOREIGN KEY(shop_id) REFERENCES tb_shop_application(id)
 );
 CREATE TABLE IF NOT EXISTS tb_settlement_line (

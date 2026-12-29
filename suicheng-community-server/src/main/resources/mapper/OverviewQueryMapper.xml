@@ -23,7 +23,7 @@
         select o.shop_id, max(o.shop) as shop, sum(case when o.state='refunded' then 0 else o.amount end) net, sum(case when o.state='refunded' then o.amount else 0 end) as refunded, sum(case when o.state&lt;>'refunded' and t.created_at>=#{today} then o.amount else 0 end) as today
         from tb_shop_order o join tb_trade t on t.id=o.trade_id
         where t.community_id=#{community} and t.state='paid' and t.created_at>=#{start} and t.created_at&lt;#{end}
-        group by o.shop_id order by net desc
+        group by o.shop_id order by net desc,o.shop_id desc
     </select>
 
     <select id="settlementSummary" resultType="com.itguangtou.mapper.OverviewQueryMapper$SettlementSummaryRow">

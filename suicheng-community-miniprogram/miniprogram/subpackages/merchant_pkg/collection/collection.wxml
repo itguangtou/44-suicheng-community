@@ -1,0 +1,87 @@
+<app-navbar title="门店收款" theme="storefront" />
+<view class="collection">
+  <view wx:if="{{failed}}" class="panel message" bindtap="load">收款进度加载失败，点击重试</view>
+  <view wx:elif="{{!status}}" class="panel message">正在读取收款进度…</view>
+  <block wx:else>
+    <view class="summary">
+      <view class="info">
+        <view class="shop-line">
+          <t-icon name="store" size="30rpx" />
+          <text class="shop-name">{{status.shop}}</text>
+        </view>
+        <view class="headline">{{title}}</view>
+      </view>
+      <image src="./wallet.svg" class="art" mode="aspectFit" />
+    </view>
+    <view wx:if="{{status.state === 'frozen'}}" class="panel message">门店收款受限，请联系物业核实。</view>
+    <view wx:elif="{{status.state === 'active'}}" class="panel message">微信收款已开通，审核通过并上架的商品可以正常销售。</view>
+    <view wx:elif="{{!status.simulation}}" class="panel message">微信收款申请暂未开放。您可以先在商品管理中准备商品，开通后再对外销售。</view>
+    <block wx:else>
+      <view class="panel progress">
+        <view wx:for="{{steps}}" wx:key="*this" class="step {{index <= stage ? 'lit' : ''}}" data-index="{{index}}" bindtap="stepTap">
+          <view wx:if="{{index}}" class="connector"></view>
+          <view class="dot">
+            <t-icon wx:if="{{index < stage}}" name="check" size="26rpx"/>
+            <block wx:else>{{index + 1}}</block>
+          </view>
+          <text>{{item}}</text>
+        </view>
+      </view>
+      <block wx:if="{{stage === 0}}">
+        <view wx:if="{{status.reason}}" class="reason">驳回原因：{{status.reason}}</view>
+        <view class="panel details">
+          <view class="section-head">经营主体</view>
+          <view wx:if="{{stage === 0}}" class="choices">
+            <view wx:for="{{['individual','company']}}" wx:key="*this" class="choice {{subject === item ? 'chosen' : ''}}" bindtap="choose" data-subject="{{item}}" aria-role="radio" aria-checked="{{subject === item}}">
+              <t-icon name="{{index ? 'building' : 'store'}}" size="32rpx" />
+              <text>{{index ? '企业' : '个体工商户'}}</text>
+              <t-icon wx:if="{{subject === item}}" name="check-circle-filled" size="30rpx" color="#dc510f" />
+              <view wx:else class="ring"></view>
+            </view>
+          </view>
+        </view>
+        <view class="panel details">
+          <view class="entry" wx:for="{{sections}}" wx:key="title" data-index="{{index}}" bindtap="open">
+            <view class="section-info">
+              <text>{{item.title}}</text>
+              <view wx:if="{{index===issueIndex}}" class="field-error">{{issue.message}}</view>
+            </view>
+            <view wx:if="{{index===issueIndex}}" class="state field-error">去修改<t-icon name="chevron-right" size="30rpx"/></view>
+            <view wx:else class="state {{item.ready ? 'done' : ''}}">{{item.ready ? '已填写' : '待填写'}}<t-icon name="chevron-right" size="30rpx"/></view>
+          </view>
+        </view>
+        <view class="agreement" bindtap="agree">
+          <t-icon name="{{agreed ? 'check-circle-filled' : 'circle'}}" color="{{agreed ? '#e85918' : '#9aa6b8'}}" size="34rpx"/>
+          <text>已阅读并同意</text><text class="link" catchtap="terms">《收款申请须知》</text>
+        </view>
+        <view class="actions">
+          <button class="submit secondary" disabled="{{busy}}" bindtap="proceed" data-action="draft">保存草稿</button>
+          <button class="submit" disabled="{{busy}}" bindtap="proceed">{{status.state==='rejected'?'重新提交':'提交收款申请'}}</button>
+        </view>
+      </block>
+      <block wx:else>
+        <view wx:if="{{stage===1 || stage===3}}" class="panel details">
+          <view class="section-head">{{stage===1?'身份及账户验证':'审核通过，请完成签约'}}</view>
+          <view class="entry">经营主体<text class="value">{{subject==='company'?'企业':'个体工商户'}}</text></view>
+          <view class="entry">超级管理员<text class="value">{{admin}}</text></view>
+          <view wx:if="{{status.accountTail}}" class="entry">结算账户<text class="value">**** {{status.accountTail}}</text></view>
+          <view class="hint">{{stage===1?'请核对资料，验证后将进入审核。':'请由超级管理员确认当前门店及结算账户。'}}</view>
+          <view wx:if="{{stage===1}}" class="actions verify-actions">
+            <button class="submit secondary" disabled="{{busy}}" bindtap="revise">返回修改</button>
+            <button class="submit" disabled="{{busy}}" bindtap="proceed">前往验证</button>
+          </view>
+          <button wx:else class="submit" disabled="{{busy}}" bindtap="proceed">前往签约</button>
+        </view>
+        <view class="panel details">
+          <view class="section-head">申请进度<text wx:if="{{stage!==4}}" class="link" bindtap="load">刷新进度</text></view>
+          <view wx:if="{{stage===2}}" class="hint">审核结果将自动更新。</view>
+          <view class="event {{index===0 ? 'latest' : ''}}" wx:for="{{status.history}}" wx:key="key">
+            <text>{{item.detail}}</text><view class="stamp">{{item.time}}</view>
+          </view>
+          <view class="message" wx:if="{{!status.history.length}}">{{title}}</view>
+        </view>
+        <button wx:if="{{stage===4}}" class="submit" bindtap="backHome">返回工作台</button>
+      </block>
+    </block>
+  </block>
+</view>

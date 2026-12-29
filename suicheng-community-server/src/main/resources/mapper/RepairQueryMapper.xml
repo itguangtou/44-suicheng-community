@@ -28,6 +28,16 @@
             <when test="staff">r.community_id=#{scope}</when>
             <otherwise>r.user_id=#{scope}</otherwise>
         </choose>
-        order by r.id desc
+        <choose>
+            <when test="staff">
+                order by case r.status when 'pending' then 0 when 'assigned' then 1 when 'serving' then 2 else 3 end,
+                  case when r.status='pending' then r.created_at
+                       when r.status in ('assigned','serving') then coalesce(
+                         (select max(e.created_at) from tb_repair_event e where e.repair_id=r.id),r.created_at) end,
+                  case when r.status&lt;>'completed' then r.id end,
+                  coalesce(r.finished_at,r.created_at) desc,r.id desc
+            </when>
+            <otherwise>order by r.id desc</otherwise>
+        </choose>
     </select>
 </mapper>

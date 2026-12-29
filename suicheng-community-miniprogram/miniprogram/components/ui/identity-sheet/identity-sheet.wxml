@@ -2,13 +2,13 @@
   <view class="sheet" catchtap="noop">
     <view class="heading">切换身份<view class="close" bindtap="close" aria-role="button" aria-label="关闭"><view class="close-icon"><t-icon name="close" size="30rpx"/></view></view></view>
     <view class="row owner {{current === 'owner' ? 'active' : ''}}" hover-class="pressed" hover-stay-time="80" aria-role="button" data-key="owner" bindtap="choose">
-      <image class="icon" mode="aspectFit" src="/assets/icons/quick_service.png"/>
+      <image class="icon" mode="aspectFit" src="/components/ui/identity-sheet/owner.svg"/>
       <view class="info">业主端<view class="sub">{{name || '社区生活服务'}}</view></view>
       <view wx:if="{{current === 'owner'}}" class="selected"><t-icon name="check-circle-filled" size="30rpx"/>当前身份</view>
       <t-icon wx:else name="chevron-right" color="#93a2b7" size="34rpx"/>
     </view>
     <view wx:if="{{shop}}" class="row merchant {{current === 'merchant' ? 'active' : ''}}" hover-class="pressed" hover-stay-time="80" aria-role="button" data-key="merchant" bindtap="choose">
-      <image class="icon" mode="aspectFit" src="/assets/icons/profile_store.png"/>
+      <image class="icon" mode="aspectFit" src="/components/ui/identity-sheet/merchant.svg"/>
       <view class="info">商家端<view class="sub">{{shop}}</view></view>
       <view wx:if="{{current === 'merchant'}}" class="selected"><t-icon name="check-circle-filled" size="30rpx"/>当前身份</view>
       <t-icon wx:else name="chevron-right" color="#93a2b7" size="34rpx"/>

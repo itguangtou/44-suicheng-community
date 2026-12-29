@@ -1,0 +1,123 @@
+<app-navbar title="确认订单" theme="light" back="{{true}}" fallbackUrl="/subpackages/mall_pkg/cart/cart"/>
+<view wx:if="{{!ready}}" class="status">
+  {{error || (showAuthModal ? '登录后继续结算' : '正在核对商品…')}}
+  <view wx:if="{{error}}" class="link" bindtap="onShow">重新加载</view>
+</view>
+<view wx:else class="checkout bottom-safe">
+  <!-- 顶部收货地址 / 自提联系人区（自动适配：全配送 / 混合单 / 全自提） -->
+  <view class="panel destination {{hasDelivery ? 'shipping' : ''}}">
+    <block wx:if="{{hasDelivery}}">
+      <view class="line contact no-pad-top" bindtap="chooseAddress">
+        <t-icon name="location" size="40rpx" color="#1677ff"/>
+        <view class="flex1">
+          <block wx:if="{{addressRow}}">
+            <view class="strong address">{{addressRow.detail}}</view>
+            <view class="secondary">{{addressRow.recipient}}　{{addressPhone}}<text wx:if="{{addressRow.primary}}" class="free">默认</text></view>
+          </block>
+          <view wx:else class="strong">{{loadingAddress ? '正在读取地址…' : addressError ? '地址读取失败，点击重试' : '请添加或选择收货地址'}}</view>
+        </view>
+        <t-icon name="chevron-right" size="30rpx" color="#98a2b3"/>
+      </view>
+      <view wx:if="{{hasPickup}}" class="mixed-tip">本单含到店自提门店，自提联系人同步使用此收货人信息</view>
+    </block>
+    <block wx:else>
+      <view class="line strong"><t-icon name="store" size="34rpx" color="#1677ff"/>到店自提<text class="free">免运费</text></view>
+      <view class="line contact" bindtap="editPickup">
+        <text class="muted">提货人</text>
+        <text class="flex1 right">{{pickup.recipient && pickupPhone ? pickup.recipient + '　' + pickupPhone : '请补充提货人信息'}}</text>
+        <t-icon name="chevron-right" size="30rpx" color="#98a2b3"/>
+      </view>
+    </block>
+  </view>
+
+  <!-- 各店铺卡片：独立展示/切换配送到家与到店自提 -->
+  <view class="panel" wx:for="{{shopTotals}}" wx:key="id" wx:for-item="shop">
+    <view class="between shop-head">
+      <view class="line strong"><t-icon name="store" size="32rpx"/>{{shop.name}}</view>
+      <view wx:if="{{!shop.canSwitch}}" class="shop-tag {{shop.mode === 'delivery' ? 'blue' : ''}}">{{shop.mode === 'delivery' ? ('仅配送 · ' + (shop.fee > 0 ? '¥' + shop.feeText : '免运费')) : '仅支持到店自提'}}</view>
+    </view>
+
+    <!-- 店铺同时支持配送与自提时显示双段切换 -->
+    <view wx:if="{{shop.canSwitch}}" class="shop-modes">
+      <view
+        class="shop-mode-btn {{shop.mode === 'delivery' ? 'on' : ''}}"
+        data-shop="{{shop.id}}"
+        data-type="delivery"
+        bindtap="chooseShopDelivery"
+      >
+        <text class="mode-main">配送到家</text>
+        <text class="mode-sub">{{shop.eta}} · {{shop.fee > 0 ? '¥' + shop.feeText : '免运费'}}</text>
+      </view>
+      <view
+        class="shop-mode-btn {{shop.mode === 'pickup' ? 'on' : ''}}"
+        data-shop="{{shop.id}}"
+        data-type="pickup"
+        bindtap="chooseShopDelivery"
+      >
+        <text class="mode-main">到店自提</text>
+        <text class="mode-sub">免运费</text>
+      </view>
+    </view>
+
+    <view wx:if="{{shop.mode === 'pickup' && shop.location}}" class="secondary">自提地址：{{shop.location}}</view>
+
+    <view class="line product" wx:for="{{shop.lines}}" wx:key="goodsId">
+      <image class="thumb" src="{{item.cover}}" mode="aspectFill"/>
+      <view class="flex1"><view class="title">{{item.name}}</view><view class="secondary">{{item.spec}}</view></view>
+      <view class="right"><text class="strong">¥{{item.price}}</text><view class="secondary">×{{item.qty}}</view></view>
+    </view>
+
+    <view class="between shop-sum">
+      <text class="muted">{{shop.mode === 'delivery' ? (shop.fee > 0 ? '运费 ¥' + shop.feeText : '配送免运费') : '自提免运费'}}</text>
+      <text>小计<text class="strong"> ¥{{shop.amount}}</text></text>
+    </view>
+  </view>
+
+  <view class="panel">
+    <view class="line remark">订单备注<input class="flex1 right" placeholder="口味等要求（选填）" value="{{remark}}" maxlength="200" bindinput="onRemark"/></view>
+  </view>
+
+  <view class="panel">
+    <view class="strong">费用明细</view>
+    <view class="between fee">商品金额<text>¥{{goodsAmount}}</text></view>
+    <view class="between fee">
+      <text>配送费<text wx:if="{{deliveryCount > 0}}" class="muted">（{{deliveryCount}} 家配送）</text></text>
+      <text>{{deliveryFee === '0.00' ? '免运费' : '¥' + deliveryFee}}</text>
+    </view>
+    <picker wx:if="{{promoNames.length > 1}}" range="{{promoNames}}" value="{{promoIndex}}" bindchange="pickPromo">
+      <view class="between fee">促销<text class="choice {{promoIndex ? 'price' : ''}}">{{promoNames[promoIndex]}} ›</text></view>
+    </picker>
+    <view class="line voucher" bindtap="openVouchers" hover-class="pressed" aria-role="button">
+      <text>优惠券</text>
+      <text class="flex1 right {{voucherId ? 'price' : 'muted'}}">{{voucherText}}</text>
+      <t-icon name="chevron-right" size="28rpx" color="#98a2b3"/>
+    </view>
+    <view wx:if="{{promoNames.length > 1 && voucherCount > 0}}" class="secondary right">促销和优惠券不可叠加</view>
+  </view>
+
+  <view class="tip">提交后在订单详情付款，30 分钟未付款将自动关闭。</view>
+  <view class="bottom-bar">
+    <view>
+      <view>共 {{checkedCount}} 件　合计 <text class="price amount">¥{{payAmount}}</text></view>
+      <view wx:if="{{discount !== '0.00'}}" class="price saved">已优惠 ¥{{discount}}</view>
+    </view>
+    <view class="pay-btn {{paying ? 'disabled' : ''}}" bindtap="pay">{{paying ? '提交中…' : '提交订单'}}</view>
+  </view>
+</view>
+
+<block wx:if="{{editing}}">
+  <view class="sheet-mask" bindtap="cancelPickup"/>
+  <view class="sheet-panel">
+    <view class="sheet-head"><text class="sheet-title">提货人信息</text><view class="sheet-close" bindtap="cancelPickup"><t-icon name="close" size="32rpx"/></view></view>
+    <view class="editor">
+      <view class="right link" bindtap="chooseContact">从地址簿选择联系人 ›</view>
+      <view class="line">姓名<input class="flex1" value="{{draftName}}" placeholder="请输入提货人姓名" maxlength="40" bindinput="onRecipient"/></view>
+      <view class="line">手机<input class="flex1" value="{{draftPhone}}" type="number" maxlength="11" placeholder="请输入手机号" bindinput="onPhone"/>
+        <button wx:if="{{!isDemo && !pickupPhone}}" class="wx-phone-btn" open-type="getPhoneNumber" loading="{{authorizing}}" bindgetphonenumber="onGetPhone">微信获取</button>
+      </view>
+      <view class="secondary">下单成功后，本机将记住此账号的提货人信息。</view>
+    </view>
+    <view class="sheet-foot"><view class="pay-btn flex1" bindtap="savePickup">确定</view></view>
+  </view>
+</block>
+<onboarding-modal visible="{{showAuthModal}}" communityName="{{loginCommunity}}" bind:completed="afterLogin" bind:close="closeLogin"/>

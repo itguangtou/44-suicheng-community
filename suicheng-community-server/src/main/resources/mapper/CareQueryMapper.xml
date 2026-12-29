@@ -19,7 +19,7 @@
         select p.*,h.full_room from tb_care_profile p join tb_house h on h.id=p.house_id and h.deleted=0
         where p.community_id=#{community}
         <if test="actor != null">and (p.user_id=#{actor} or exists(select 1 from tb_care_grant g where g.profile_id=p.id and g.delegate_id=#{actor} and g.enabled=1 <include refid="com.itguangtou.mapper.CareQueryMapper.validGrant"/>))</if>
-        order by p.id
+        order by p.id <if test="actor == null">desc</if>
     </select>
 
     <select id="allowedProfiles" resultType="Long">
@@ -29,7 +29,11 @@
     <select id="alerts" resultType="com.itguangtou.mapper.CareQueryMapper$AlertsRow">
         select a.*,p.name,h.full_room from tb_care_alert a join tb_care_profile p on p.id=a.profile_id
         join tb_house h on h.id=p.house_id where p.community_id=#{community} and
-        (a.kind&lt;>'health' or (p.share_health=1 and p.collect_health=1)) order by a.id desc
+        (a.kind&lt;>'health' or (p.share_health=1 and p.collect_health=1)) order by
+          case when a.handled_at is not null then 2 when a.kind='sos' then 0 else 1 end,
+          case when a.handled_at is null then a.created_at end,
+          case when a.handled_at is null then a.id end,
+          a.handled_at desc, a.id desc
     </select>
 
     <update id="resolveAlert">

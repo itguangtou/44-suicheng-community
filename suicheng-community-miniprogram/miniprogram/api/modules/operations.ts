@@ -29,14 +29,14 @@ export interface ShopStats {
   id:string|number;shop:string;category:string;bank:string;tail:string;submitted:string;reviewed:string
   rateBps:number|null;thresholdFen:number|null;feeIncluded:boolean;products:number;orders:number;score:number|null;overdue:number
 }
-export interface Branch { id:string;shop:string;location:string;current:boolean }
+export interface Branch { payState?:string; id:string;shop:string;location:string;current:boolean }
 export interface Batch extends Omit<Settlement,'commission'> {
   shopId:string;shop:string;blocked:boolean;commission:number|null;rateBps:number|null
   lines:{id:string;date:string;amount:number;commission:number|null;due:boolean}[]
 }
 export interface Center { stores:ShopStats[];batches:Batch[] }
 export const settlement = {
-  branches:()=>request<Branch[]>({url:'/operations/shop/branches'}),
+  branches:(silent=false)=>request<Branch[]>({url:'/operations/shop/branches',silent}),
   profiles:()=>request<ShopStats[]>({url:desk+'profiles'}),
   center:(property=false)=>request<Center>({url:property?desk+'center':forShop('/operations/shop/center')}),
   profile:(data:{category:string;bank:string;tail:string})=>request<void>({url:forShop('/operations/shop/profile'),method:'PUT',data}),

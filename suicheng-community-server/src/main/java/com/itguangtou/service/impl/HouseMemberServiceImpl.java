@@ -205,10 +205,20 @@ public class HouseMemberServiceImpl extends ServiceImpl<HouseMemberMapper, House
                 .eq(dto.getRelation() != null, HouseMember::getRelation, dto.getRelation())
                 .and(StrUtil.isNotBlank(dto.getKeyword()), w -> w
                         .like(HouseMember::getName, dto.getKeyword().trim())
-                        .or().like(HouseMember::getPhone, dto.getKeyword().trim()))
-                .orderByDesc(HouseMember::getCreatedAt);
+                        .or().like(HouseMember::getPhone, dto.getKeyword().trim()));
+        baseMapper.orderForReview(wrapper);
         Page<HouseMember> result = page(pageParam, wrapper);
-        return PageResult.of(result.getTotal(), result.getCurrent(), result.getSize(), enrichHouseInfo(result.getRecords()));
+        var records = enrichHouseInfo(result.getRecords());
+        if (!records.isEmpty()) {
+            var submitted = Db.lambdaQuery(HouseAuditLog.class)
+                    .select(HouseAuditLog::getMemberId, HouseAuditLog::getCreatedAt)
+                    .eq(HouseAuditLog::getAction, "RESUBMIT")
+                    .in(HouseAuditLog::getMemberId, records.stream().map(HouseMemberVo::getId).toList())
+                    .list().stream().collect(Collectors.toMap(HouseAuditLog::getMemberId, HouseAuditLog::getCreatedAt,
+                            (a,b) -> a.isAfter(b) ? a : b));
+            records.forEach(row -> row.setSubmittedAt(submitted.getOrDefault(row.getId(), row.getCreatedAt())));
+        }
+        return PageResult.of(result.getTotal(), result.getCurrent(), result.getSize(), records);
     }
 
     @Override

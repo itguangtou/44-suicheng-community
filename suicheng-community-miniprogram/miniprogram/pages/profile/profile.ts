@@ -1,11 +1,10 @@
 import { leaveDemo } from '../../api/modules/demo'
-import { simulation } from '../../api/modules/simulation'
 import { fees } from '../../api/modules/fees'
 import { goToBill } from '../../utils/feeNavigation'
 import { marketing } from '../../api/modules/marketing'
 import { orderCenter } from '../../api/modules/orderCenter'
 import { authApi } from '../../api/modules/auth'
-import { personalApi, type Application } from '../../api/modules/personal'
+import { settlement } from '../../api/modules/operations'
 import { myResidence } from '../../utils/residence'
 import { communityStore } from '../../store/communityStore'
 import { userStore } from '../../store/userStore'
@@ -15,18 +14,15 @@ Page({
   refreshVersion: 0,
   data: {
     demoLabel:'',
-    simulation,
     user: { name: '点击微信登录', phone: '', avatarText: '客', avatarUrl: '' },
     house: { name: '未绑定房屋' },
     houseCount: 0,
     couponCount: 0,
     unpaidCount: '0',
     orderStats: [] as Array<{ key: string; name: string; img: string; num: number }>,
-    application: null as Application | null,
     canAdmin: false,
     canMerchant: false,
     version: '',
-    merchantLabel: '商家入驻',
     communityName: '',
     roleBadgeText: '未登录',
     isLoggedIn: false,
@@ -39,7 +35,9 @@ Page({
   },
 
   async onShow() {
-    this.setData({demoLabel:userStore.demo ? userStore.demo.label + ' · ' + userStore.demo.batch + ' · ' + userStore.communityName : '', simulation:simulation || !!userStore.demo})
+    this.setData({
+      demoLabel: userStore.demo ? userStore.demo.label + ' · ' + userStore.demo.batch + ' · ' + userStore.communityName : '',
+    })
     const tabBar = typeof this.getTabBar === 'function' ? this.getTabBar() : null
     if (tabBar) {
       tabBar.setData({ selected: 3 })
@@ -61,12 +59,8 @@ Page({
         ...stat, num: counts[stat.key] || 0,
       })) })
     }).catch(() => {})
-    personalApi.application(true).then(application => {
-      if (!current()) return
-      const status = application?.status
-      const canMerchant = status === 'approved'
-      const merchantLabel = status === 'pending' ? '审核进度' : status === 'rejected' ? '重新申请' : '商家入驻'
-      this.setData({ application: application || null, merchantLabel, canMerchant })
+    settlement.branches(true).then(branches => {
+      if (current()) this.setData({ canMerchant: branches.length > 0 })
     }).catch(() => {})
     try {
       const result = await myResidence()
@@ -100,7 +94,6 @@ Page({
           }
         : { name: '点击微信登录', phone: '', avatarText: '客', avatarUrl: '' },
       canAdmin: !!realUser?.staffRole,
-      canMerchant: this.data.application?.status === 'approved',
       roleBadgeText,
       needCompleteProfile: userStore.needCompleteProfile,
     })
@@ -109,12 +102,11 @@ Page({
   refresh() {
     const version = ++this.refreshVersion
     this.setData({
-      application: null,
+      canMerchant: false,
       house: { name: userStore.isLoggedIn ? '待房屋认证' : '未绑定房屋' },
       houseCount: 0,
       couponCount: 0,
       unpaidCount: userStore.isLoggedIn ? '—' : '0',
-      merchantLabel: '商家入驻',
       communityName: '',
       orderStats: [
         { key: 'unpaid', name: '待付款', img: '', num: 0 },
@@ -233,8 +225,7 @@ Page({
   },
   async merchantEntry() {
     if (!(await this.ensureAuth())) return
-    if (this.data.application?.status === 'approved') navigateTo('/subpackages/merchant_pkg/home/home')
-    else navigateTo('/subpackages/merchant_pkg/apply/apply')
+    navigateTo('/subpackages/merchant_pkg/apply/apply')
   },
 
   settings() {

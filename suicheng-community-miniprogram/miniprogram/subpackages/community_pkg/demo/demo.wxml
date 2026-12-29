@@ -1,22 +1,69 @@
-<view class="demo">
-  <view class="caption">绥城智慧社区 · 模拟支付</view>
-  <view class="title">{{session ? '切换演示身份' : '体验演示'}}</view>
-  <view class="note">体验报修、商城、缴费和养老服务。操作只保存在本批演示数据中，同批次人员可见。请勿提交真实个人资料、证件或健康信息。不会实际扣款或拨号。</view>
-  <view wx:if="{{error}}" class="error">{{error}}</view>
+<view class="demo {{session ? 'signed-in' : ''}}">
+  <view class="masthead">
+    <image class="community" src="/assets/images/fee-community.webp" mode="scaleToFill" webp aria-hidden="true" />
+    <image wx:if="{{!session}}" class="brand" src="/assets/images/logo.webp" mode="aspectFit" webp aria-hidden="true" />
+    <view class="heading">{{session ? '切换演示身份' : '绥城智慧社区'}}</view>
+    <view class="subtitle">{{session ? session.label : '请使用审核或测试账号登录'}}</view>
+  </view>
+
   <view wx:if="{{!session}}" class="panel">
-    <input class="demo-name" placeholder="体验账号" value="{{name}}" bindinput="nameInput" maxlength="48" />
-    <input class="demo-password" placeholder="临时口令" password value="{{password}}" bindinput="passwordInput" maxlength="64" />
-    <view class="demo-consent" bindtap="consent"><radio checked="{{agreed}}" color="#087960"/>我已阅读并同意以上使用说明</view>
-    <button class="primary demo-login" loading="{{busy}}" disabled="{{busy}}" bindtap="login">进入演示</button>
-    <view class="hint">请向负责人领取限时账号和口令。每次登录最多体验 8 小时，账号到期即失效。可在「我的」切换身份或退出。</view>
+    <view class="field-label">体验账号</view>
+    <view class="field {{focusKey === 'name' ? 'focused' : ''}}">
+      <t-icon name="user" size="38rpx" color="{{focusKey === 'name' ? '#1677ff' : '#6a7f98'}}" />
+      <input class="demo-name" aria-label="体验账号" placeholder="请输入体验账号" placeholder-class="placeholder"
+        value="{{name}}" maxlength="48" disabled="{{busy}}" confirm-type="next" cursor-spacing="28"
+        data-key="name" bindfocus="onFocus" bindblur="onBlur" bindinput="nameInput" />
+      <view wx:if="{{name && !busy}}" class="field-action clear-name" bindtap="clearName" aria-role="button" aria-label="清空账号">
+        <t-icon name="close-circle-filled" size="34rpx" color="#9aaabd" />
+      </view>
+    </view>
+
+    <view class="field-label password-label">临时口令</view>
+    <view class="field {{focusKey === 'password' ? 'focused' : ''}}">
+      <t-icon name="lock-on" size="38rpx" color="{{focusKey === 'password' ? '#1677ff' : '#6a7f98'}}" />
+      <input class="demo-password" aria-label="临时口令" placeholder="请输入临时口令" placeholder-class="placeholder"
+        password="{{!visible}}" value="{{password}}" maxlength="64" disabled="{{busy}}" cursor-spacing="28"
+        data-key="password" bindfocus="onFocus" bindblur="onBlur" bindinput="passwordInput" confirm-type="done" bindconfirm="login" />
+      <view class="field-action toggle-password" bindtap="togglePassword" aria-role="button" aria-label="{{visible ? '隐藏口令' : '显示口令'}}">
+        <t-icon name="{{visible ? 'browse' : 'browse-off'}}" size="38rpx" color="#6a7f98" />
+      </view>
+    </view>
+
+    <view class="agreement">
+      <view class="demo-consent" bindtap="consent" aria-role="checkbox" aria-checked="{{agreed}}" aria-label="我已阅读并同意体验使用说明">
+        <view class="tick {{agreed ? 'checked' : ''}}">
+          <t-icon wx:if="{{agreed}}" name="check" size="27rpx" color="#ffffff" />
+        </view>
+        <text>我已阅读并同意</text>
+      </view>
+      <text class="link terms" bindtap="showTerms" aria-role="button">《体验使用说明》</text>
+    </view>
+    <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
+    <button class="primary demo-login" loading="{{busy}}" disabled="{{busy}}" hover-class="pressed" bindtap="login">{{busy ? '正在登录' : '进入演示'}}</button>
+    <view class="safety">
+      <t-icon name="secured" size="30rpx" color="#6083a5" />
+      <text>模拟支付不扣款，请勿填写真实信息</text>
+    </view>
   </view>
   <view wx:else class="panel">
-    <view>{{session.label}} · {{session.batch}}</view>
-    <view class="hint">{{session.account}} · 会话至 {{until}}</view>
-    <view class="grid">
-      <view wx:for="{{session.choices}}" wx:key="key" class="persona {{item.key===session.role?'active':''}}" data-role="{{item.key}}" bindtap="choose">{{item.label}}</view>
+    <view class="session-header">
+      <view class="field-label">{{session.purpose === 'review' ? '审核体验' : '内部测试'}}</view>
+      <text class="link" bindtap="showTerms" aria-role="button">使用说明</text>
     </view>
-    <button class="primary demo-exit" disabled="{{busy}}" bindtap="leave">退出体验</button>
+    <view class="session-info">{{session.account}} · 批次 {{session.batch}}</view>
+    <view class="session-info">本次体验至 {{until}}</view>
+    <view class="grid">
+      <view wx:for="{{session.choices}}" wx:key="key" class="persona {{item.key===session.role?'active':''}}"
+        data-role="{{item.key}}" bindtap="choose" aria-role="button" aria-label="{{item.label}}{{item.key===session.role?'，当前身份':''}}">
+        <text>{{item.label}}</text>
+        <t-icon wx:if="{{item.key===session.role}}" name="check-circle-filled" size="32rpx" color="#1677ff"/>
+      </view>
+    </view>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <button class="primary demo-exit" disabled="{{busy}}" hover-class="pressed" bindtap="leave">退出体验</button>
     <button wx:if="{{session.purpose==='review'}}" class="reset" disabled="{{busy}}" bindtap="reset">恢复初始演示数据</button>
+  </view>
+  <view wx:if="{{!session}}" class="help link" bindtap="showHelp" aria-role="button">
+    <t-icon name="help-circle" size="30rpx" color="#587796" />如何获取体验账号？
   </view>
 </view>

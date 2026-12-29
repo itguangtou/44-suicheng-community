@@ -33,6 +33,6 @@ CREATE USER 'sc_demo'@'127.0.0.1' IDENTIFIED BY '$password';
 GRANT ALL ON \`sc\\_demo\\_%\`.* TO 'sc_demo'@'127.0.0.1';
 EOF
 fi
-args=()
-if [[ -f first.sql && ! -d db/sc_demo_control ]];then args+=("--init-file=$PWD/first.sql"); fi
-exec "$MYSQL_BIN/mysqld" --no-defaults --datadir="$PWD/db" --socket="$PWD/mysql.sock" --pid-file="$PWD/mysql.pid" --log-error="$PWD/mysql.log" --mysqlx=OFF --skip-name-resolve --bind-address=127.0.0.1 --port=33136 "${args[@]}"
+set --
+if [[ -f first.sql && ! -d db/sc_demo_control ]];then set -- "--init-file=$PWD/first.sql"; fi
+exec "$MYSQL_BIN/mysqld" --no-defaults --datadir="$PWD/db" --socket="$PWD/mysql.sock" --pid-file="$PWD/mysql.pid" --log-error="$PWD/mysql.log" --mysqlx=OFF --skip-name-resolve --bind-address=127.0.0.1 --port=33136 "$@"

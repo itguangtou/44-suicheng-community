@@ -17,8 +17,8 @@ import static com.itguangtou.utils.UserContext.*;
 @RequireLogin
 public class OperationsController {
     private final com.itguangtou.service.SettlementCenter branches;
-    private long merchantCommunity(Long branch) {
-        return branches.community(branch,requireMpUserId(),currentCommunityId());
+    private com.itguangtou.service.SettlementCenter.ShopScope merchantScope(Long branch) {
+        return branches.resolve(branch,requireMpUserId(),currentCommunityId());
     }
 
     private final OperationsService service;
@@ -33,11 +33,21 @@ public class OperationsController {
         return Result.ok();
     }
 
+    @RequireSysPerm("mall") @GetMapping("/deliveries")
+    public Result<List<TradeService.ShopDeliveryConfig>> deliveries() {
+        return Result.ok(trade.listShopDeliveries(currentCommunityId()));
+    }
+
+    @RequireSysPerm("mall") @PutMapping("/deliveries/{shopId}")
+    public Result<TradeService.ShopDeliveryConfig> saveShopDelivery(
+            @PathVariable long shopId,
+            @RequestBody TradeService.ShopDeliveryUpdate body) {
+        return Result.ok(trade.saveShopDelivery(currentCommunityId(), shopId, body));
+    }
+
     @RequireSysPerm("mall") @GetMapping("/performance")
     public Result<?> performance() {
-        var data=branches.stores(currentCommunityId(),null);
-        data.forEach(s -> { s.setBank(null); s.setTail(null); });
-        return Result.ok(data);
+        return Result.ok(branches.performance(currentCommunityId()));
     }
 
     @RequireSysPerm("mall") @PutMapping("/shops/{id}/pause")
@@ -81,7 +91,8 @@ public class OperationsController {
 
     @GetMapping("/shop/settlements")
     public Result<List<Settlement>> mySettlements(@RequestParam(required=false) Long branch) {
-        return Result.ok(service.settlements(merchantCommunity(branch),requireMpUserId()));
+        var scope = merchantScope(branch);
+        return Result.ok(service.settlements(scope.communityId(),scope.shopId()));
     }
 
     @PostMapping("/reviews")
@@ -108,23 +119,27 @@ public class OperationsController {
 
     @GetMapping("/shop/visit-refunds")
     public Result<List<Entry>> visitRefunds(@RequestParam(required=false) Long branch) {
-        return Result.ok(service.visitCases(merchantCommunity(branch),requireMpUserId()));
+        var scope = merchantScope(branch);
+        return Result.ok(service.visitCases(scope.communityId(),scope.shopId()));
     }
 
     @PutMapping("/shop/visit-refunds/{id}")
     public Result<Void> acceptVisitRefund(@RequestParam(required=false) Long branch,@PathVariable String id) {
-        service.acceptVisitRefund(merchantCommunity(branch),requireMpUserId(),id);
+        var scope = merchantScope(branch);
+        service.acceptVisitRefund(scope.communityId(),requireMpUserId(),scope.shopId(),id);
         return Result.ok();
     }
 
     @GetMapping("/shop/reviews")
     public Result<List<Review>> myReviews(@RequestParam(required=false) Long branch) {
-        return Result.ok(service.reviews(merchantCommunity(branch),requireMpUserId()));
+        var scope = merchantScope(branch);
+        return Result.ok(service.reviews(scope.communityId(),scope.shopId()));
     }
 
     @PutMapping("/shop/reviews/{id}")
     public Result<Void> reply(@RequestParam(required=false) Long branch, @PathVariable String id,@RequestBody ReviewReply body) {
-        service.reply(merchantCommunity(branch),requireMpUserId(),id,body.note());
+        var scope = merchantScope(branch);
+        service.reply(scope.communityId(),scope.shopId(),id,body.note());
         return Result.ok();
     }
 
@@ -133,12 +148,13 @@ public class OperationsController {
 
     @GetMapping("/shop/center")
     public Result<?> center(@RequestParam(required=false) Long branch) {
-        return Result.ok(branches.load(merchantCommunity(branch),requireMpUserId(),false));
+        var scope = merchantScope(branch);
+        return Result.ok(branches.load(scope.communityId(),scope.shopId(),false));
     }
 
     @PostMapping("/shop/generate/{shop}")
     public Result<Void> generateMine(@PathVariable long shop) {
-        service.generate(merchantCommunity(shop),shop);
+        service.generate(merchantScope(shop).communityId(),shop);
         return Result.ok();
     }
 
@@ -146,7 +162,8 @@ public class OperationsController {
     @PutMapping("/shop/profile")
     public Result<Void> profile(@RequestParam(required=false) Long branch,
             @RequestBody com.itguangtou.service.PersonalService.Profile profile) {
-        personal.profile(merchantCommunity(branch),requireMpUserId(),profile);
+        var scope = merchantScope(branch);
+        personal.profile(scope.communityId(),requireMpUserId(),scope.shopId(),profile);
         return Result.ok();
     }
 }

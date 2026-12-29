@@ -16,8 +16,8 @@ import static com.itguangtou.utils.UserContext.*;
 @RequireLogin
 public class CatalogController {
     private final com.itguangtou.service.SettlementCenter branches;
-    private long merchantCommunity(Long branch) {
-        return branches.community(branch,requireMpUserId(),currentCommunityId());
+    private com.itguangtou.service.SettlementCenter.ShopScope merchantScope(Long branch) {
+        return branches.resolve(branch,requireMpUserId(),currentCommunityId());
     }
 
     private final CatalogService catalog;
@@ -26,7 +26,10 @@ public class CatalogController {
     public Result<List<Product>> list() { return Result.ok(catalog.products(currentCommunityId(),null,true)); }
 
     @GetMapping("/mine")
-    public Result<List<Product>> mine(@RequestParam(required=false) Long branch) { return Result.ok(catalog.products(merchantCommunity(branch),requireMpUserId(),false)); }
+    public Result<List<Product>> mine(@RequestParam(required=false) Long branch) {
+        var scope = merchantScope(branch);
+        return Result.ok(catalog.products(scope.communityId(),scope.shopId(),false));
+    }
 
     public record ProductForm(String id, String name, String cat, String desc, long price,
                               String spec, String unit, int stock, String cover) {
@@ -37,13 +40,15 @@ public class CatalogController {
 
     @PostMapping("/mine")
     public Result<Void> save(@RequestParam(required=false) Long branch, @RequestBody ProductForm p) {
-        catalog.save(merchantCommunity(branch),requireMpUserId(),p.product());
+        var scope = merchantScope(branch);
+        catalog.save(scope.communityId(),requireMpUserId(),scope.shopId(),p.product());
         return Result.ok();
     }
 
     @PutMapping("/mine/{id}/{target}")
     public Result<Void> change(@RequestParam(required=false) Long branch, @PathVariable long id,@PathVariable String target) {
-        catalog.change(merchantCommunity(branch),requireMpUserId(),id,target);
+        var scope = merchantScope(branch);
+        catalog.change(scope.communityId(),requireMpUserId(),scope.shopId(),id,target);
         return Result.ok();
     }
 

@@ -2,6 +2,7 @@
 
 .cp-page {
   min-height: 100vh;
+  background: $bg-page;
 }
 
 .cp-tabs {
@@ -36,93 +37,60 @@
   }
 }
 
-.cp-card {
-  margin: 20rpx 24rpx 0;
-  display: flex;
+.ticket {
+  --accent: #dd4329;
+  --wash: #fff2e9;
+  position: relative;
+  margin: 24rpx 24rpx 0;
+  background: white;
   border-radius: 24rpx;
-  background: #ffffff;
-  border: 0;
   overflow: hidden;
-
-  &.used,
-  &.expired {
-    opacity: 0.65;
-
-    .cp-left {
-      background: #eef0f4;
-      color: #737d8a;
-    }
+  box-shadow: 0 6rpx 24rpx rgba(35, 48, 71, .045);
+  &.fee { --accent: #176be1; --wash: #edf5ff; }
+  &.service { --accent: #058371; --wash: #e5f9f4; }
+  &.expired, &.used {
+    --accent: #717d8f;
+    --wash: #f1f3f6;
+    .name { color: #657183; }
   }
 }
-
-.cp-left {
-  width: 196rpx;
-  padding: 28rpx 16rpx;
-  background: #eaf4ff;
-  color: $owner;
-  border-right: 2rpx dashed #c4dbf5;
+.ticket-main {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  background: linear-gradient(110deg, var(--wash), #fff 64%);
+  padding: 28rpx 0;
 }
-
-.cp-amt {
-  font-size: 46rpx;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.cp-sym {
-  font-size: 24rpx;
-  margin-right: 4rpx;
-}
-
-.cp-cond {
-  margin-top: 8rpx;
-  font-size: 21rpx;
-  color: inherit;
-}
-
-.cp-right {
-  flex: 1;
-  padding: 22rpx 24rpx;
-  min-width: 0;
-}
-
-.cp-name {
-  font-size: 29rpx;
-  font-weight: 600;
-  color: $text-primary;
-}
-
-.cp-type {
-  margin-top: 6rpx;
-  font-size: 22rpx;
-  color: $owner;
-}
-
-.cp-note {
-  margin-top: 6rpx;
-  font-size: 22rpx;
-  color: $text-muted;
-}
-
-.cp-foot {
-  margin-top: 14rpx;
-  padding-top: 12rpx;
-  border-top: 1rpx dashed $border;
+.value { width: 208rpx; flex: none; color: var(--accent); text-align: center; }
+.amount { font-size: 66rpx; font-weight: 700; line-height: 1.15; }
+.amount.compact { font-size: 38rpx; }
+.symbol { font-size: 30rpx; margin-right: 4rpx; }
+.condition { font-size: 23rpx; margin-top: 6rpx; }
+.info { flex: 1; min-width: 0; padding: 0 22rpx 0 28rpx; border-left: 2rpx dashed #dce1e8; }
+.type { display: inline-block; color: var(--accent); font-weight: 500; font-size: 21rpx; line-height: 32rpx; padding: 0 12rpx; border-radius: 7rpx; background: var(--wash); }
+.name { margin: 8rpx 0; color: #192437; font-size: 31rpx; line-height: 1.4; font-weight: 600; word-break: break-all; }
+.expiry, .details { color: #69768a; font-size: 23rpx; }
+.ticket-foot {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin: 0 24rpx;
+  border-top: 2rpx dashed #e5e9ef;
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    top: -13rpx;
+    width: 24rpx;
+    height: 24rpx;
+    border-radius: 50%;
+    background: $bg-page;
+  }
+  &::before { left: -36rpx; }
+  &::after { right: -36rpx; }
 }
-
-.cp-expire {
-  font-size: 21rpx;
-  color: $text-muted;
-}
-
-.cp-tip {
-  margin: 24rpx 24rpx 0;
-}
+.details { display: flex; align-items: center; gap: 6rpx; height: 88rpx; padding: 0 20rpx 0 6rpx; }
+.action, .closed { font-size: 25rpx; font-weight: 500; line-height: 58rpx; border-radius: 40rpx; padding: 0 30rpx; }
+.action { background: var(--accent); color: #fff; }
+.closed { background: var(--wash); color: #687488; }
+.pressed { opacity: .75; }
+.note { padding: 0 30rpx 24rpx; color: #647388; font-size: 24rpx; line-height: 1.6; word-break: break-all; }

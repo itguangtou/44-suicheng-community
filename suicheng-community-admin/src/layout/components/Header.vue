@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Expand, Fold, ArrowDown } from '@element-plus/icons-vue'
 import AppIcon from '@/components/common/AppIcon.vue'
+import { useMerchantTodos } from '@/store/modules/merchantTodos'
 import { useAdminDataStore } from '@/store/modules/adminData'
 import { useAppStore } from '@/store/modules/app'
 import { useUserStore } from '@/store/modules/user'
@@ -17,9 +18,10 @@ const adminData = useAdminDataStore()
 
 const communities = ['荷香东苑', '绥城锦园', '翠微华庭']
 
+const merchantTodos = useMerchantTodos()
 const totalTodos = computed(() => {
   const b = adminData.badges
-  return b.verify + b.repairs + b.merchants + b.orders + b.elderHealth
+  return b.verify + b.repairs + merchantTodos.count + b.orders + b.elderHealth
 })
 
 function onCommand(cmd: string) {

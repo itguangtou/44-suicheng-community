@@ -11,6 +11,8 @@
       "pages": [
         "goods/goods",
         "cart/cart",
+        "checkout/checkout",
+        "voucherSelect/voucherSelect",
         "orders/orders",
         "order/order",
         "trade/trade",
@@ -39,7 +41,6 @@
     {
       "root": "subpackages/elder_pkg",
       "pages": [
-        "elder/elder",
         "booking/booking",
         "health/health",
         "records/records"
@@ -50,6 +51,8 @@
       "pages": [
         "login/login",
         "apply/apply",
+        "collection/collection",
+        "collection/material",
         "home/home",
         "goods/goods",
         "goodsEdit/goodsEdit",

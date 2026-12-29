@@ -150,7 +150,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                         .like(User::getRealName, dto.getKeyword().trim())
                         .or().like(User::getNickname, dto.getKeyword().trim())
                         .or().like(User::getPhone, dto.getKeyword().trim()))
-                .orderByDesc(User::getCreatedAt);
+                .orderByDesc(User::getCreatedAt, User::getId);
         Page<User> result = page(pageParam, wrapper);
         List<UserVo> records = result.getRecords().stream().map(this::toUserVo).toList();
         return PageResult.of(result.getTotal(), result.getCurrent(), result.getSize(), records);

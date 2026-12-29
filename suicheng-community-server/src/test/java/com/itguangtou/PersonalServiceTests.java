@@ -26,6 +26,9 @@ class PersonalServiceTests {
         db.execute("CREATE TABLE tb_user(id BIGINT PRIMARY KEY,deleted int default 0)");
         db.execute("INSERT INTO tb_user(id) values (1),(2)");
         db.execute(Files.readString(Path.of("../doc/sql/03_personal.sql")));
+        db.execute(Files.readString(Path.of("../doc/sql/20_shop_profile.sql")));
+        db.execute("CREATE TABLE tb_community(id BIGINT PRIMARY KEY,name VARCHAR(32),status INT)");
+        db.execute("INSERT INTO tb_community VALUES (1,'甲',1),(2,'乙',1),(3,'丙',0)");
         service = MapperFixture.service(db, PersonalService.class);
     }
 
@@ -44,6 +47,45 @@ class PersonalServiceTests {
         assertThrows(BusinessException.class, () -> service.remove(2,foreign.id()));
         service.remove(1,foreign.id());
         assertEquals(1,service.addresses(1).size());
+    }
+
+    @Test void onboardingKeepsApprovedShopAndScopesResubmission() {
+        var a = new Application(null,"一店","张","13800000001","一栋","/api/uploads/20261211/"+"a".repeat(32)+".png",
+                true,"approved","","生鲜","","");
+        service.applyTo(1,1,a);
+        var id = service.mine(1,1).id();
+        service.review(1,2,id,true,"");
+        assertThrows(BusinessException.class, () -> service.applyTo(1,1,a));
+        assertThrows(BusinessException.class, () -> service.applyTo(3,1,a));
+        var b = new Application(null,"二店","李","13800000002","二栋",a.license(),true,"approved","","百货","","");
+        service.applyTo(2,1,b);
+        var second = service.mine(2,1).id();
+        assertNotEquals(id,second);
+        assertThrows(BusinessException.class, () -> service.applyTo(2,1,b));
+        service.review(2,2,second,false,"补充资料");
+        var rejected = service.mine(2,1);
+        assertThrows(BusinessException.class, () -> service.applyTo(1,1,rejected));
+        assertThrows(BusinessException.class, () -> service.applyTo(2,2,rejected));
+        service.applyTo(2,1,rejected);
+        var rows = service.onboarding(1);
+        assertEquals(2,rows.size());
+        assertEquals("approved",rows.get(0).application().status());
+        assertEquals("生鲜",rows.get(0).application().category());
+        assertEquals("pending",rows.get(1).application().status());
+        assertEquals(second,rows.get(1).application().id());
+        assertEquals("百货",rows.get(1).application().category());
+        service.applyTo(1,1,b);
+        var third = service.mine(1,1).id();
+        assertNotEquals(id,third);
+        assertEquals(3,service.onboarding(1).size());
+        assertThrows(BusinessException.class, () -> service.applyTo(1,1,b));
+        service.review(1,2,third,false,"补充");
+        var revision = service.mine(1,1);
+        service.applyTo(1,1,revision);
+        assertEquals("pending", service.mine(1,1).status());
+        assertTrue(service.onboarding(1).stream().anyMatch(r -> r.application().id().equals(id)
+                && r.application().status().equals("approved") && r.application().category().equals("生鲜")));
+        assertTrue(service.onboarding(2).stream().allMatch(row -> row.application() == null));
     }
 
     @Test void reviewAndResubmit() {

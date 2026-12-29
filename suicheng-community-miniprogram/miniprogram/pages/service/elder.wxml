@@ -1,0 +1,46 @@
+<view class="care-panel">
+  <view class="care-profile">
+    <view wx:if="{{!signedIn}}" class="between" bindtap="openLogin">登录后查看长者档案<text class="care-link">去登录 ›</text></view>
+    <view wx:elif="{{profileBusy}}">正在读取长者档案…</view>
+    <view wx:elif="{{profileError}}" class="between" bindtap="loadProfiles">档案加载失败<text class="care-link">重新加载</text></view>
+    <block wx:elif="{{profile}}">
+      <picker range="{{profiles}}" range-key="name" value="{{profileIndex}}" disabled="{{profiles.length < 2}}" bindchange="changeProfile">
+        <view class="between">
+          <view class="care-name">{{profile.name}}<text class="care-badge">{{profile.ability}}</text></view>
+          <text class="care-link">{{profiles.length > 1 ? '切换长者 ›' : (profile.userId ? '本人档案' : '授权档案')}}</text>
+        </view>
+        <view class="care-meta">{{profile.room}}</view>
+        <view class="care-meta" wx:if="{{profile.visitLimit}}">每次补贴上限 ¥{{profile.visitLimit / 100}}</view>
+      </picker>
+      <view class="care-actions">
+        <view bindtap="goHealth">健康档案与授权</view>
+        <view bindtap="goRecords">服务记录</view>
+        <view class="care-sos" bindtap="sos">紧急求助</view>
+      </view>
+      <view wx:if="{{response}}" class="care-status">最近求助 · {{response}}</view>
+    </block>
+    <view wx:else class="between" bindtap="dial">暂无可用档案，请联系物业建档<text class="care-link">联系物业 ›</text></view>
+  </view>
+  <view wx:if="{{pendingConfirm[1]}}" class="care-reminder" bindtap="goServiceOrders">
+    {{pendingConfirm[1]}} 单养老服务待确认 ›
+    <view class="care-meta">高风险照护项目需长者本人和紧急联系人双重确认</view>
+  </view>
+  <view class="between care-heading">养老服务项目<text wx:if="{{profile}}" class="care-meta">按能力评估等级展示</text></view>
+  <view wx:if="{{loadingServices || profileBusy}}" class="care-empty">正在加载服务…</view>
+  <view wx:elif="{{serviceError}}" class="care-empty" bindtap="loadServices">服务加载失败，点击重试</view>
+  <view wx:elif="{{profileError}}" class="care-empty" bindtap="loadProfiles">请重试加载档案，查看适用项目</view>
+  <view wx:elif="{{!services.length}}" class="care-empty">暂无适用的养老服务</view>
+  <view wx:else class="care-grid">
+    <view class="care-item" wx:for="{{services}}" wx:key="id" bindtap="book" data-id="{{item.id}}">
+      <image class="care-photo" src="{{item.cover}}" mode="aspectFill" />
+      <view class="care-body">
+        <view class="care-name">{{item.name}}</view>
+        <view class="care-meta">{{item.category}} · {{item.dur}}<text wx:if="{{item.risky}}" class="care-risk">双确认</text></view>
+        <view class="care-meta ellipsis2">{{item.desc}} · 每时段最多 {{item.capacity}} 单</view>
+        <view class="between care-book"><text class="price">{{item.priceText}}</text><text class="care-link">预约 ›</text></view>
+      </view>
+    </view>
+  </view>
+  <view class="care-note">本平台提供生活照护与陪同服务。如需诊疗，请联系持证医疗机构。</view>
+  <view wx:if="{{signedIn && (profile || profileError)}}" class="care-call" bindtap="dial">联系物业热线</view>
+</view>

@@ -2,10 +2,12 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.itguangtou.mapper.OperationsQueryMapper">
     <select id="ledger" resultType="com.itguangtou.mapper.OperationsQueryMapper$LedgerRow">
-        select o.*,t.created_at,(select max(e.note) from tb_trade_event e where e.order_id=o.id and e.action_name='refund') reason
+        select o.*,t.created_at,
+            coalesce((select max(e.created_at) from tb_trade_event e where e.order_id=o.id),
+                     o.completed_at,t.created_at) state_time,(select max(e.note) from tb_trade_event e where e.order_id=o.id and e.action_name='refund') reason
         from tb_shop_order o join tb_trade t on t.id=o.trade_id join tb_shop_application s on s.id=o.shop_id
         where t.community_id=#{community}
-        <if test="merchant != null">and s.user_id=#{merchant} and t.state='paid'</if>
+        <if test="shopId != null">and s.id=#{shopId} and t.state='paid'</if>
         order by t.created_at desc
     </select>
 
@@ -30,12 +32,20 @@
 
     <select id="settlements" resultType="com.itguangtou.mapper.OperationsQueryMapper$SettlementsRow">
         select a.shop,s.* from tb_settlement s join tb_shop_application a on a.id=s.shop_id where a.community_id=#{community}
-        <if test="user != null">and a.user_id=#{user}</if>
-        order by s.created_at desc
+        <if test="shopId != null">and a.id=#{shopId}</if>
+        <choose>
+            <when test="shopId == null">
+                order by case when s.state='pending' then 0 else 1 end,
+                  case when s.state='pending' then s.created_at end,
+                  case when s.state='pending' then s.id end,
+                  coalesce(s.approved_at,s.created_at) desc,s.id desc
+            </when>
+            <otherwise>order by s.created_at desc,s.id desc</otherwise>
+        </choose>
     </select>
 
     <update id="approve">
-        update tb_settlement set state='approved',approved_by=#{staff} where id=#{id} and state='pending'
+        update tb_settlement set state='approved',approved_at=current_timestamp,approved_by=#{staff} where id=#{id} and state='pending'
         and shop_id in (select id from tb_shop_application where community_id=#{community} and status='approved')
     </update>
 
@@ -53,18 +63,24 @@
     <select id="reviews" resultType="com.itguangtou.mapper.OperationsQueryMapper$ReviewsRow">
         select o.shop,r.* from tb_order_review r join tb_shop_order o on o.id=r.order_id
         join tb_shop_application a on a.id=o.shop_id where a.community_id=#{community}
-        <if test="merchant != null">and a.user_id=#{merchant}</if>
-        order by r.created_at desc
+        <if test="shopId != null">and a.id=#{shopId}</if>
+        <if test="shopId == null">
+            order by case when r.stars &lt;= 3 and coalesce(r.handling,'')='' then 0 else 1 end,
+              case when r.stars &lt;= 3 and coalesce(r.handling,'')='' then r.created_at end,
+              case when r.stars &lt;= 3 and coalesce(r.handling,'')='' then r.order_id end,
+              coalesce(r.handled_at,r.created_at) desc,r.order_id desc
+        </if>
+        <if test="shopId != null">order by r.created_at desc,r.order_id desc</if>
     </select>
 
     <update id="reply">
         update tb_order_review set
         <choose>
-            <when test="merchant == null">handling</when>
+            <when test="shopId == null">handled_at=current_timestamp,handling</when>
             <otherwise>reply</otherwise>
         </choose>
         = #{text} where order_id=#{id} and order_id in (select o.id from tb_shop_order o join tb_shop_application s on s.id=o.shop_id where s.community_id=#{community}
-        <if test="merchant != null">and s.user_id=#{merchant}</if>
+        <if test="shopId != null">and s.id=#{shopId}</if>
         )
     </update>
 </mapper>

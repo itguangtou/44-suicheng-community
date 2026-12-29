@@ -15,6 +15,7 @@ export interface TradeOrder {
   total: number
   fee: number
   delivery: string
+  shopLocation?: string
   address: string
   recipient: string
   phone: string
@@ -34,10 +35,17 @@ export const groupOf = (state: string, reviewed = false) => {
   return state === 'completed' ? 'review' : state
 }
 export interface Offer {id:string; name:string; rule:string; saving:number; joined:boolean}
+export interface ShopDeliveryConfig {
+  shopId: string
+  shop: string
+  location: string
+  deliveryEnabled: boolean
+  pickupEnabled: boolean
+  fee: number
+  eta: string
+}
 export const trade = {
   offers:(amount:number,shops:string[])=>request<Offer[]>({url:'/trade/offers',method:'POST',data:{amount,shops}}),
-  campaigns:(shop:string)=>request<Offer[]>({url:'/trade/campaigns/'+shop}),
-  join:(shop:string,id:string,join:boolean)=>request<void>({url:'/trade/campaigns/'+shop+'/'+id+'?join='+join,method:'PUT'}),
   async list(scope: 'mine' | 'shop', silent = false) {
     const rows = await request<TradeOrder[]>({ url: scope==='shop'?forShop('/trade/shop'):'/trade/mine', silent })
     return rows.map(o => ({
@@ -47,6 +55,7 @@ export const trade = {
     }))
   },
   rule: () => request<{ shopId: string; fee: number } | null>({ url: '/trade/delivery' }),
+  deliveries: () => request<ShopDeliveryConfig[]>({ url: '/trade/deliveries' }),
   checkout: (data: object) => request<string>({ url: '/trade/checkout', method: 'POST', data }),
   act: (scope: 'mine' | 'shop', id: string, action: string, note: string) =>
     request<void>({ url: scope==='shop'?forShop('/trade/shop/'+id):'/trade/mine/'+id, method: 'POST', data: { action, note } }),

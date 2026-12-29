@@ -65,10 +65,8 @@ public class HouseServiceImpl extends ServiceImpl<HouseMapper, House> implements
                 .and(StrUtil.isNotBlank(dto.getKeyword()), w -> w
                         .like(House::getFullRoom, dto.getKeyword().trim())
                         .or().like(House::getOwnerName, dto.getKeyword().trim())
-                        .or().like(House::getOwnerPhone, dto.getKeyword().trim()))
-                .orderByAsc(House::getBuilding)
-                .orderByAsc(House::getUnit)
-                .orderByAsc(House::getRoomNo);
+                        .or().like(House::getOwnerPhone, dto.getKeyword().trim()));
+        baseMapper.orderByRoom(wrapper);
         Page<House> result = page(pageParam, wrapper);
         List<HouseVo> records = result.getRecords().stream()
                 .map(h -> BeanUtil.copyProperties(h, HouseVo.class))

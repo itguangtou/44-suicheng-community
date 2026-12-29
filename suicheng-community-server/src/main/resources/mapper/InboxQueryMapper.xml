@@ -17,6 +17,13 @@
         from tb_trade t join tb_shop_order o on o.trade_id=t.id join tb_trade_event e on e.order_id=o.id
         where t.community_id=#{community} and t.user_id=#{user} group by t.id,o.id,o.shop
         union all
+        <if test="dev">
+        select 'shop',trim(cast(a.id as char(40))),concat(a.shop,' · ',l.detail),l.created_at
+        from tb_shop_applyment_log l join tb_shop_application a on a.id=l.shop_id
+        where a.user_id=#{user} and a.community_id=#{community} and a.status='approved'
+          and l.id=(select max(h.id) from tb_shop_applyment_log h where h.shop_id=a.id)
+        union all
+        </if>
         select 'shop',trim(cast(a.id as char(40))),concat(o.shop,' · 有订单待接单'),t.created_at
         from tb_shop_order o join tb_trade t on o.trade_id=t.id join tb_shop_application a on a.id=o.shop_id
         where t.community_id=#{community} and a.community_id=#{community} and a.user_id=#{user} and a.status='approved' and o.state='pending'

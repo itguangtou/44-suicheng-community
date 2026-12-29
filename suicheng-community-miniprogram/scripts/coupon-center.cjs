@@ -21,7 +21,7 @@ const mocks = {
   communityStore:{ setServiceTab:v=>{ tab=v } }, authApi:{ ensureLogin:async()=>true, restoreSession:async()=>{} },
   navigateTo:u=>{ route=u }, yuanShort:v=>String(v/100),
   fees:{ mine:async()=>[{houseId:'1',status:'unpaid'},{houseId:'1',status:'paid'},{houseId:'1',status:'unpaid'},{houseId:'2',status:'unpaid'}] },
-  orderCenter:{ counts:async()=>({}) }, myResidence:async()=>({localMain:{id:1},count:2}), personalApi:{ application:async()=>null },
+  orderCenter:{ counts:async()=>({}) }, myResidence:async()=>({localMain:{id:1},count:2}), settlement:{ branches:async()=>[{shop:"测试门店"}] },
 }
 function load(name) {
   const code=ts.transpile(fs.readFileSync('miniprogram/'+name+'.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020})
@@ -42,6 +42,10 @@ async function test() {
   await profile.onShow()
   await new Promise(resolve=>setImmediate(resolve))
   assert.equal(profile.data.unpaidCount,'2')
+  assert.equal(profile.data.canMerchant,true)
+  assert(wxml.includes('商家入驻') && !wxml.includes('商家工作台'))
+  await profile.merchantEntry()
+  assert.equal(route,'/subpackages/merchant_pkg/apply/apply')
   await profile.goUnpaid()
   assert.equal(route,'/pages/service/service')
   assert.equal(tab,'fee')

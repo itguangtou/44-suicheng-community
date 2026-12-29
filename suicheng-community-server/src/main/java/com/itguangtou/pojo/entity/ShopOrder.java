@@ -18,6 +18,7 @@ public class ShopOrder {
     private String shop;
     private Long amount;
     private Long fee;
+    private String delivery;
     private String state;
     private LocalDateTime deadline;
     private LocalDateTime completedAt;

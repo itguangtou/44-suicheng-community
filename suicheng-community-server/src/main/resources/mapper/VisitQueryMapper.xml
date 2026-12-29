@@ -32,7 +32,13 @@
     </select>
 
     <select id="visits" resultType="com.itguangtou.mapper.VisitQueryMapper$VisitsRow">
-        select v.*,p.name person,coalesce(nullif(v.room_snapshot,''),h.full_room) full_room,case when helper.id is null then w.name else concat(w.name,'、',helper.name) end staff,
+        select v.*,
+        <if test="user == null and visitId == null">
+            coalesce(v.confirmed_at, case when v.status='delivered' then v.finished_at end,
+                    (select max(e.created_at) from tb_visit_event e where e.visit_id=v.id),
+                    v.created_at) state_time,
+        </if>
+        p.name person,coalesce(nullif(v.room_snapshot,''),h.full_room) full_room,case when helper.id is null then w.name else concat(w.name,'、',helper.name) end staff,
         exists(select 1 from tb_sim_visit pay where pay.visit_id=v.id and pay.settlement_id is null) sim_paid,
         pack.pack_id,pack.position_no,pack.total,bath.pair_required,bath.preferred_gender,
         (select count(*) from tb_visit_pack x join tb_visit y on x.visit_id=y.id where x.pack_id=pack.pack_id and y.status not in ('completed','aborted','cancelled','closed','refunded')) remaining,

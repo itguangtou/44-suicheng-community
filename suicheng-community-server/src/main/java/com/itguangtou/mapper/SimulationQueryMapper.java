@@ -31,7 +31,7 @@ public interface SimulationQueryMapper {
         select a.id,a.shop from tb_visit v join tb_service_provider p on p.service_id=v.service_id
         join tb_shop_application a on a.id=p.shop_id and a.community_id=v.community_id
         where v.id=#{visit} and v.community_id=#{community} and v.booked_by=#{user} and v.status='unpaid'
-          and a.status='approved' and not exists(select 1 from tb_shop_pause paused where paused.shop_id=a.id)
+          and a.status='approved' and a.pay_state in ('active','simulated') and not exists(select 1 from tb_shop_pause paused where paused.shop_id=a.id)
         """)
     Payee payee(long community,long user,String visit);
     record Provider(long id,String name,String category,Long shopId) {}
@@ -44,7 +44,7 @@ public interface SimulationQueryMapper {
     void clear(long service);
     @Insert("insert into tb_service_provider(service_id,shop_id,staff_id) values(#{service},#{shop},#{staff})")
     void bind(long service,long shop,long staff);
-    @Select("select p.shop_id from tb_service_provider p join tb_shop_application a on a.id=p.shop_id where p.service_id=#{service} and a.community_id=#{community} and a.status='approved' and not exists(select 1 from tb_shop_pause where shop_id=a.id) for update")
+    @Select("select p.shop_id from tb_service_provider p join tb_shop_application a on a.id=p.shop_id where p.service_id=#{service} and a.community_id=#{community} and a.status='approved' and a.pay_state in ('active','simulated') and not exists(select 1 from tb_shop_pause where shop_id=a.id) for update")
     Long provider(long service,long community);
     @Select("select shop_id from tb_sim_visit where visit_id=#{id} and payer_id=#{user} and amount=#{amount}")
     Long paid(String id,long user,long amount);
@@ -70,7 +70,7 @@ public interface SimulationQueryMapper {
         restore(id);
         return true;
     }
-    @Select("select id from tb_shop_application where id=#{shop} and community_id=#{community} and status='approved' for update")
+    @Select("select id from tb_shop_application where id=#{shop} and community_id=#{community} and status='approved' and pay_state in ('active','simulated') for update")
     Long active(long community,long shop);
     @Delete("delete from tb_shop_pause where shop_id=#{shop}")
     void resume(long shop);

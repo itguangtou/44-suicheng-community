@@ -40,7 +40,7 @@ public interface CareScheduleMapper {
     @Select("""
         select h.metric,h.reading,h.flagged,h.created_at,b.phase from tb_health_reading h
         left join tb_care_bath_reading b on b.reading_id=h.id and b.profile_id=h.profile_id
-        where h.profile_id=#{profile} and h.created_at>=#{start} order by h.id desc
+        where h.profile_id=#{profile} and h.created_at>=#{start} order by h.created_at desc,h.id desc
         """)
     List<Measurement> measurements(long profile,LocalDateTime start);
 

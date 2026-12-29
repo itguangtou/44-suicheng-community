@@ -39,6 +39,11 @@ public class TradeController {
     @GetMapping("/delivery")
     public Result<Rule> rule() { return Result.ok(trade.rule(currentCommunityId())); }
 
+    @GetMapping("/deliveries")
+    public Result<List<ShopDeliveryConfig>> deliveries() {
+        return Result.ok(trade.listShopDeliveries(currentCommunityId()));
+    }
+
     @PostMapping("/offers")
     public Result<?> offers(@RequestBody Quote quote) {
         return Result.ok(trade.offers(currentCommunityId(),requireMpUserId(),quote));
@@ -61,7 +66,7 @@ public class TradeController {
     public Result<List<Order>> mine() { return Result.ok(trade.list(requireMpUserId(),null)); }
 
     @GetMapping("/shop")
-    public Result<List<Order>> shop(@RequestParam(required=false) Long branch) { return Result.ok(trade.list(requireMpUserId(),merchantCommunity(branch))); }
+    public Result<List<Order>> shop(@RequestParam(required=false) Long branch) { return Result.ok(trade.list(requireMpUserId(),branches.resolve(branch,requireMpUserId(),currentCommunityId()).shopId())); }
 
     public record Command(String action,String note) {}
 
@@ -73,7 +78,7 @@ public class TradeController {
 
     @PostMapping("/shop/{id}")
     public Result<Void> shop(@RequestParam(required=false) Long branch, @PathVariable String id,@RequestBody Command command) {
-        trade.act(id,requireMpUserId(),merchantCommunity(branch),command.action,command.note);
+        trade.act(id,requireMpUserId(),branches.resolve(branch,requireMpUserId(),currentCommunityId()).shopId(),command.action,command.note);
         return Result.ok();
     }
 }

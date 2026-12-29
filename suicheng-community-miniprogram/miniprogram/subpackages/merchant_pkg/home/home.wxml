@@ -31,7 +31,13 @@
         <navigator class="m-data-item" url="/subpackages/merchant_pkg/settlement/settlement"><view class="m-data-num">{{net==='—'?'—':'¥'+net}}</view><view class="m-data-label">待结算 · 含待复核</view></navigator>
       </view>
     </view>
-    <view class="card between" bindtap="campaigns">社区促销活动<text>查看与报名 ›</text></view>
+    <navigator wx:if="{{reminder.length}}" class="card between pay-entry" url="/subpackages/merchant_pkg/collection/collection?id={{shop.id}}">
+      <view class="flex1">
+        <view class="pay-title">{{reminder[0]}}</view>
+        <view class="pay-note">{{shop.payState === 'frozen' ? '请联系物业核实收款情况' : '可先准备商品，开通收款后再对外销售'}}</view>
+      </view>
+      <text>{{reminder[1]}} ›</text>
+    </navigator>
     <view class="card m-card" wx:for="{{refunds}}" wx:key="id">
       <view class="between">服务售后 · ¥{{item.yuan}}<text>{{item.state==='arbitrating'?'物业仲裁中':'待处理'}}</text></view>
       <view class="mc-info-row" user-select>{{item.tradeId}}</view>

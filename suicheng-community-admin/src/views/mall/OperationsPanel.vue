@@ -41,7 +41,7 @@ const { query, applyFilters, resetFilters, filtered, page, pageSize, total, list
     if (![r.shop, r.orderId, r.tradeId, r.id, r.content].some(v => String(v ?? '').includes(keyword.trim()))) return false
     if (!pending) return true
     if (props.section === 'orders') return r.state === 'arbitrating'
-    return props.section === 'reviews' ? (r.stars || 0) <= 2 : r.state === 'pending'
+    return props.section === 'reviews' ? (r.stars ?? 5) <= 3 : r.state === 'pending'
   }),
 )
 function download() {
@@ -124,6 +124,7 @@ async function approveBill(id: string) {
         <el-table-column prop="shop" label="商家" min-width="130" />
         <el-table-column :prop="section==='reviews' ? 'orderId' : 'id'" label="单号" min-width="170" show-overflow-tooltip />
         <template v-if="section==='reviews'">
+          <el-table-column prop="time" label="评价时间" width="170" align="center" />
           <el-table-column prop="stars" label="评分" width="72" />
           <el-table-column prop="tags" label="标签" />
           <el-table-column prop="content" label="评价内容" min-width="160" />

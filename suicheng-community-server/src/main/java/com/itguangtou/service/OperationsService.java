@@ -64,7 +64,7 @@ public class OperationsService {
     public record Decision(boolean approve,String note) {}
     public record Contract(long shopId,int rateBps,long thresholdFen,boolean feeIncluded) {}
     public record Entry(String id,String shopId,String shop,String state,long amount,long fee,
-                        String created,String completed,String tradeId,String reason) {}
+                        String created,String completed,String tradeId,String reason,String stateTime) {}
     public record Settlement(String id,String shop,String state,long amount,long commission,String created) {}
     public record Review(String orderId,int stars,String content,boolean anonymous,String tags,String reply,String handling,String shop,String time) {}
 
@@ -74,29 +74,36 @@ public class OperationsService {
         return value.strip();
     }
 
-    public List<Entry> ledger(long community,Long merchant) {
-        var entries=new ArrayList<>(queries.ledger(community, merchant).stream().map(r -> new Entry(r.getId(),r.getShopId(),r.getShop(),r.getState(),
+    public List<Entry> ledger(long community,Long shopId) {
+        var entries=new ArrayList<>(queries.ledger(community, shopId).stream().map(r -> new Entry(r.getId(),r.getShopId(),r.getShop(),r.getState(),
                 r.getAmount().longValue(),r.getFee().longValue(),r.getCreatedAt(),r.getCompletedAt(),
-                r.getTradeId(),r.getReason())).toList());
-        entries.addAll(visitCases(community,merchant));
-        entries.sort(Comparator.comparing(Entry::created).reversed());
+                r.getTradeId(),r.getReason(),r.getStateTime())).toList());
+        entries.addAll(visitCases(community,shopId));
+        if (shopId != null) entries.sort(Comparator.comparing(Entry::created).reversed());
+        else entries.sort(AdminQueue.order(e -> switch (e.state()) {
+            case "arbitrating" -> 0;
+            case "refunding", "refund_pending" -> 1;
+            case "unpaid", "pending", "accepted", "delivering", "delivered" -> 2;
+            default -> 3;
+        }, 3, Entry::stateTime, Entry::id));
         return entries;
     }
 
-    public List<Entry> visitCases(long community,Long owner) {
-        return refunds.cases(community,owner).stream().map(r -> new Entry("V-"+r.id(),r.shopId(),r.shop(),
-            r.state(),r.amount(),0L,r.opened(),null,r.id(),"上门服务 · "+r.reason())).toList();
+    public List<Entry> visitCases(long community,Long shopId) {
+        return refunds.cases(community,shopId).stream().map(r -> new Entry("V-"+r.id(),r.shopId(),r.shop(),
+            r.state(),r.amount(),0L,r.opened(),null,r.id(),"上门服务 · "+r.reason(),r.stateTime())).toList();
     }
 
     @Transactional
-    public void acceptVisitRefund(long community,long merchant,String order) {
+    public void acceptVisitRefund(long community,long user,long shopId,String order) {
         check(order.startsWith("V-"),"请选择服务工单");
-        resolveVisit(community,merchant,order.substring(2),true,true,"服务商同意退款");
+        resolveVisit(community,user,order.substring(2),shopId,true,"服务商同意退款");
     }
 
-    private void resolveVisit(long community,long actor,String id,boolean merchant,boolean approve,String text) {
+    private void resolveVisit(long community,long actor,String id,Long shopId,boolean approve,String text) {
+        boolean merchant = shopId != null;
         var state=merchant?"refunding":"arbitrating";
-        var dispute=refunds.lock(id,community,merchant?actor:null,state);
+        var dispute=refunds.lock(id,community,merchant?actor:null,shopId,state);
         check(dispute!=null,"无权处理或售后状态已变化");
         var now=LocalDateTime.now();
         check(!merchant || dispute.deadline().isAfter(now),"已超过处理期限，请等待物业仲裁");
@@ -110,7 +117,7 @@ public class OperationsService {
     public void arbitrate(long community,long operator,String order,Decision d) {
         String message=note(d.note,180);
         if (order.startsWith("V-")) {
-            resolveVisit(community,operator,order.substring(2),false,d.approve,message);
+            resolveVisit(community,operator,order.substring(2),null,d.approve,message);
             return;
         }
         var result=queries.lockDispute(community, order);
@@ -163,8 +170,8 @@ public class OperationsService {
                 .setAmount(l.amount).setCommission(l.commission));
     }
 
-    public List<Settlement> settlements(long community,Long user) {
-        return queries.settlements(community, user).stream().map(r -> new Settlement(r.getId(),r.getShop(),r.getState(),
+    public List<Settlement> settlements(long community,Long shopId) {
+        return queries.settlements(community, shopId).stream().map(r -> new Settlement(r.getId(),r.getShop(),r.getState(),
                 r.getAmount().longValue(),r.getCommission().longValue(),r.getCreatedAt())).toList();
     }
 
@@ -191,13 +198,13 @@ public class OperationsService {
         return queries.storeReviews(community, shop).stream().map(r -> new StoreReview(r.getStars(),r.getContent(),r.getTags(),r.getReply(),r.getCreatedAt())).toList();
     }
 
-    public List<Review> reviews(long community,Long merchant) {
-        return queries.reviews(community, merchant).stream().map(r -> new Review(r.getOrderId(),r.getStars(),r.getContent(),r.getAnonymous(),
-                r.getTags(),r.getReply(),merchant==null?r.getHandling():null,r.getShop(),r.getCreatedAt())).toList();
+    public List<Review> reviews(long community,Long shopId) {
+        return queries.reviews(community, shopId).stream().map(r -> new Review(r.getOrderId(),r.getStars(),r.getContent(),r.getAnonymous(),
+                r.getTags(),r.getReply(),shopId==null?r.getHandling():null,r.getShop(),r.getCreatedAt())).toList();
     }
 
-    public void reply(long community,Long merchant,String id,String value) {
+    public void reply(long community,Long shopId,String id,String value) {
         String text=note(value,400);
-        check(queries.reply(text, id, community, merchant)==1,"没有可处理的评价");
+        check(queries.reply(text, id, community, shopId)==1,"没有可处理的评价");
     }
 }

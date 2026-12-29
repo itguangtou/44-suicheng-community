@@ -50,7 +50,7 @@ public class CommunityServiceImpl extends ServiceImpl<CommunityMapper, Community
                         .like(Community::getName, dto.getKeyword().trim())
                         .or().like(Community::getManagerName, dto.getKeyword().trim())
                         .or().like(Community::getManagerPhone, dto.getKeyword().trim()))
-                .orderByAsc(Community::getId);
+                .orderByDesc(Community::getCreatedAt, Community::getId);
         Page<Community> result = page(pageParam, wrapper);
         List<Community> rows = result.getRecords();
         if (rows.isEmpty()) {

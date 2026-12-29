@@ -26,6 +26,7 @@ export interface HouseMemberVo {
   auditorId?: number | string
   auditorName?: string
   auditTime?: string
+  submittedAt?: string
   createdAt?: string
   fullRoom?: string
   area?: number

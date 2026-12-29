@@ -10,6 +10,7 @@ export interface Address {
 }
 
 export interface Application {
+  id?: string | number
   category?: string
   bank?: string
   tail?: string
@@ -23,10 +24,18 @@ export interface Application {
   reason?: string
 }
 
+export interface Onboarding {
+  communityId: string
+  communityName: string
+  application: Application | null
+}
+
 export const personalApi = {
   addresses: () => request<Address[]>({ url: '/address', method: 'GET' }),
   save: (data: Address) => request<void>({ url: '/address', method: 'POST', data }),
   remove: (id: string | number) => request<void>({ url: '/address/' + id, method: 'DELETE' }),
-  application: (silent = false) => request<Application | null>({ url: '/merchant/application', method: 'GET', silent }),
-  submit: (data: Application) => request<void>({ url: '/merchant/application', method: 'POST', data }),
+  onboarding: () => request<Onboarding[]>({ url: '/merchant/onboarding' }),
+  submit: (communityId: string, data: Application) => request<void>({
+    url: '/merchant/onboarding/' + encodeURIComponent(communityId), method: 'POST', data,
+  }),
 }

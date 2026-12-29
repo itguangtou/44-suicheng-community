@@ -22,6 +22,14 @@ public class ShopApplication {
     private String license;
     private String status;
     private String reason;
+    private String payState;
+    private String paySubject;
+    private String payDocumentTail;
+    private String payAccountTail;
+    private String payAdminAlias;
+    private String payReason;
+    private Long payReviewerId;
+    private LocalDateTime payUpdatedAt;
     private LocalDateTime submittedAt;
     private Long reviewerId;
     private LocalDateTime reviewedAt;

@@ -1,1 +1,7 @@
-{ "navigationBarTitleText":"体验演示", "navigationStyle":"default" }
+{
+  "navigationBarTitleText": "体验演示",
+  "navigationStyle": "default",
+  "navigationBarTextStyle": "black",
+  "navigationBarBackgroundColor": "#eaf7ff",
+  "backgroundColor": "#f5f8fc"
+}

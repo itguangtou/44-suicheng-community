@@ -69,8 +69,7 @@ Page({
 
   buyNow() {
     if (!this.data.goods?.stock) return
-    communityStore.addCart(this.goodsId, 1)
-    navigateTo('/subpackages/mall_pkg/cart/cart?direct=1')
+    navigateTo('/subpackages/mall_pkg/checkout/checkout?goodsId=' + encodeURIComponent(this.goodsId))
   },
 
   goCart() {

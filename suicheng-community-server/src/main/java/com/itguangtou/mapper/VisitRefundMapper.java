@@ -38,17 +38,19 @@ public interface VisitRefundMapper {
         """)
     int confirmDue(LocalDateTime now,LocalDateTime cutoff);
 
-    record Row(String id,String shopId,String shop,String state,long amount,String opened,String reason) {}
+    record Row(String id,String shopId,String shop,String state,long amount,String opened,String reason,String stateTime) {}
     @Select("""
-        select v.id,a.id as shop_id,a.shop,v.status,p.amount,d.opened_at,d.reason
+        select v.id,a.id as shop_id,a.shop,v.status,p.amount,d.opened_at,d.reason,
+               coalesce((select max(e.created_at) from tb_visit_event e where e.visit_id=v.id
+                         and e.created_at>=d.opened_at),d.opened_at) state_time
         from tb_visit_dispute d join tb_visit v on v.id=d.visit_id
         join tb_sim_visit p on p.visit_id=v.id join tb_shop_application a on a.id=p.shop_id
         where v.community_id=#{community} and a.community_id=v.community_id
-          and (#{owner} is null or (a.user_id=#{owner} and a.status='approved'))
+          and (#{shopId} is null or (a.id=#{shopId} and a.status='approved'))
           and v.status in ('refunding','arbitrating','refunded')
         order by d.opened_at desc
         """)
-    List<Row> cases(long community,Long owner);
+    List<Row> cases(long community,Long shopId);
 
     record Locked(String prior,Long remaining,LocalDateTime deadline) {}
     @Select("""
@@ -57,10 +59,10 @@ public interface VisitRefundMapper {
         join tb_sim_visit p on p.visit_id=v.id join tb_shop_application a on a.id=p.shop_id
         where v.id=#{id} and v.community_id=#{community} and a.community_id=v.community_id
           and p.settlement_id is null and v.status=#{state}
-          and (#{owner} is null or (a.user_id=#{owner} and a.status='approved'))
+          and (#{owner} is null or (a.id=#{shopId} and a.user_id=#{owner} and a.status='approved'))
         for update
         """)
-    Locked lock(String id,long community,Long owner,String state);
+    Locked lock(String id,long community,Long owner,Long shopId,String state);
 
     @Update("update tb_visit_dispute set resume_until=#{until} where visit_id=#{id}")
     void restore(String id,LocalDateTime until);

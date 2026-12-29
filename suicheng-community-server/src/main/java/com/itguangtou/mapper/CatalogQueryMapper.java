@@ -8,8 +8,8 @@ import java.util.List;
 @Mapper
 public interface CatalogQueryMapper {
     List<ProductsRow> products(@Param("community") Long community,
-            @Param("owner") Long owner,
-            @Param("published") boolean published);
+            @Param("shopId") Long shopId,
+            @Param("published") boolean published, @Param("simulation") boolean simulation);
 
     int reviewProduct(@Param("status") String status,
             @Param("reason") String reason,

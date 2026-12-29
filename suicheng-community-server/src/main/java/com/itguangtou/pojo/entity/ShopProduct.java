@@ -26,5 +26,6 @@ public class ShopProduct {
     private String status;
     private String reason;
     private Long reviewer;
+    private LocalDateTime submittedAt;
     private LocalDateTime reviewedAt;
 }

@@ -90,7 +90,7 @@ public class FeeService {
 
     public List<Standard> standards(long community) {
         return feeStandardMapper.selectList(Wrappers.<FeeStandard>lambdaQuery()
-                .isNull(FeeStandard::getRemovedAt).eq(FeeStandard::getCommunityId, community).orderByDesc(FeeStandard::getId)).stream().map(this::toStandard).toList();
+                .isNull(FeeStandard::getRemovedAt).eq(FeeStandard::getCommunityId, community).orderByDesc(FeeStandard::getEnabled, FeeStandard::getId)).stream().map(this::toStandard).toList();
     }
 
     private static boolean validMonth(String value) {

@@ -248,7 +248,7 @@ function statusTagType(status?: string) {
         </el-table-column>
         <el-table-column label="申请时间" width="150">
           <template #default="{ row }">
-            <span class="tabular">{{ formatDateTime(row.createdAt) }}</span>
+            <span class="tabular">{{ formatDateTime(row.submittedAt || row.createdAt) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="审核状态" width="100" align="center">
@@ -295,7 +295,7 @@ function statusTagType(status?: string) {
               <span class="tabular">{{ activeRow.id }}</span>
             </el-descriptions-item>
             <el-descriptions-item label="申请时间">
-              <span class="tabular">{{ formatDateTime(activeRow.createdAt) }}</span>
+              <span class="tabular">{{ formatDateTime(activeRow.submittedAt || activeRow.createdAt) }}</span>
             </el-descriptions-item>
             <el-descriptions-item label="申请房屋">
               {{ activeRow.fullRoom || '—' }}

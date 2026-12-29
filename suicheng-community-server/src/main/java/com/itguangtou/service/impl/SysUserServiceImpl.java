@@ -51,7 +51,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                 .and(StrUtil.isNotBlank(dto.getKeyword()), w -> w
                         .like(SysUser::getUsername, dto.getKeyword().trim())
                         .or().like(SysUser::getRealName, dto.getKeyword().trim()))
-                .orderByAsc(SysUser::getId);
+                .orderByDesc(SysUser::getCreatedAt, SysUser::getId);
         Page<SysUser> result = page(pageParam, wrapper);
         List<SysUserVo> records = result.getRecords().stream().map(this::toSysUserVo).toList();
         return PageResult.of(result.getTotal(), result.getCurrent(), result.getSize(), records);

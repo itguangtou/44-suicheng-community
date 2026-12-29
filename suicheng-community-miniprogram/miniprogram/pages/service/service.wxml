@@ -19,33 +19,38 @@
       </view>
       <view class="reservation-link" bindtap="goServiceOrders">我的预约<text wx:if="{{pendingConfirm[group]}}" class="count">{{pendingConfirm[group]}}</text><t-icon name="chevron-right" size="28rpx" /></view>
     </view>
-    <view wx:if="{{loadingServices}}" class="card">正在加载服务…</view>
-    <view wx:elif="{{serviceError}}" class="card" bindtap="loadServices">加载失败，点击重试</view>
-    <view wx:elif="{{!services.length}}" class="card">本小区暂无此类服务</view>
-    <view class="svc-card" wx:for="{{services}}" wx:key="id">
-      <view class="svc-main" data-id="{{item.id}}" bindtap="book">
-        <view class="svc-thumb">
-          <image class="media-cover svc-img" src="{{item.cover}}" mode="aspectFill" />
-        </view>
-        <view class="svc-info">
-          <view>
-            <view class="svc-name ellipsis">{{item.name}}</view>
-            <view class="svc-tagline">
-              <text class="tag tag-owner">{{item.tag}}</text>
-              <text class="svc-dur">{{item.dur}}</text>
-            </view>
+    <block wx:if="{{group === 1}}">
+      <include src="./elder.wxml" />
+    </block>
+    <block wx:else>
+      <view wx:if="{{loadingServices}}" class="card">正在加载服务…</view>
+      <view wx:elif="{{serviceError}}" class="card" bindtap="loadServices">加载失败，点击重试</view>
+      <view wx:elif="{{!services.length}}" class="card">本小区暂无此类服务</view>
+      <view class="svc-card" wx:for="{{services}}" wx:key="id">
+        <view class="svc-main" data-id="{{item.id}}" bindtap="book">
+          <view class="svc-thumb">
+            <image class="media-cover svc-img" src="{{item.cover}}" mode="aspectFill" />
           </view>
-          <view class="svc-desc ellipsis2">{{item.desc}}</view>
+          <view class="svc-info">
+            <view>
+              <view class="svc-name ellipsis">{{item.name}}</view>
+              <view class="svc-tagline">
+                <text class="tag tag-owner">{{item.tag}}</text>
+                <text class="svc-dur">{{item.dur}}</text>
+              </view>
+            </view>
+            <view class="svc-desc ellipsis2">{{item.desc}}</view>
+          </view>
+        </view>
+        <view class="svc-foot">
+          <view>
+            <text class="price svc-price">{{item.priceText}}</text>
+            <text class="svc-sold">每时段最多 {{item.capacity}} 单</text>
+          </view>
+          <view class="svc-btn" data-id="{{item.id}}" bindtap="book">立即预约</view>
         </view>
       </view>
-      <view class="svc-foot">
-        <view>
-          <text class="price svc-price">{{item.priceText}}</text>
-          <text class="svc-sold">每时段最多 {{item.capacity}} 单</text>
-        </view>
-        <view class="svc-btn" data-id="{{item.id}}" bindtap="book">立即预约</view>
-      </view>
-    </view>
+    </block>
     <view class="tab-safe" />
   </view>
 

@@ -2,7 +2,46 @@
 <view class="personal account-page">
   <view wx:if="{{loading}}" class="empty">加载中…</view>
   <view wx:elif="{{failed}}" class="empty link" bindtap="load">加载失败，点击重试</view>
-  <view wx:elif="{{!rows.length && kind==='inbox'}}" class="empty">暂无消息</view>
+  <block wx:elif="{{kind==='inbox'}}">
+    <view wx:if="{{!groups.length && !messages.length}}" class="empty">
+      <view class="empty-bell"><t-icon name="notification" size="58rpx" color="#438df4"/></view>
+      <view class="empty-title">{{category ? '暂无此类消息' : '暂无消息与待办'}}</view>
+    </view>
+    <block wx:else>
+      <view class="inbox-tools between">
+        <view wx:if="{{unread}}"><text class="count">{{unread}}</text> 条未读消息</view>
+        <view wx:else>消息已全部读完</view>
+        <view wx:if="{{unread}}" class="read-all" bindtap="readAll" hover-class="pressed">
+          <t-icon name="check" size="28rpx"/>全部已读
+        </view>
+      </view>
+      <view wx:if="{{!category}}" class="threads">
+        <view wx:for="{{groups}}" wx:key="key" class="thread" data-category="{{item.key}}" bindtap="openGroup" hover-class="pressed">
+          <image class="thread-icon" src="{{item.icon}}" mode="aspectFit"/>
+          <view class="thread-main flex1">
+            <view class="between">
+              <text class="thread-name">{{item.name}}</text>
+              <text class="thread-time">{{item.messages[0].time}}</text>
+            </view>
+            <view class="between preview">
+              <text class="flex1 ellipsis">{{item.messages[0].title}}</text>
+              <text wx:if="{{item.unread}}" class="bubble">{{item.unread > 99 ? '99+' : item.unread}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      <block wx:else>
+        <view wx:for="{{messages}}" wx:key="id" class="message" bindtap="openMessage" data-index="{{index}}" hover-class="pressed">
+          <view class="message-time">{{item.stamp}}</view>
+          <view class="message-card">
+            <view class="message-title"><view wx:if="{{item.unread}}" class="unread-dot"/>{{item.title}}</view>
+            <view class="between message-action">{{item.action}}<t-icon name="chevron-right" size="28rpx" color="#94a3b8"/></view>
+          </view>
+        </view>
+      </block>
+      <view class="inbox-foot">{{category ? '仅展示近期动态' : '最近 100 条提醒 · 已读状态保存在本机'}}</view>
+    </block>
+  </block>
   <view wx:elif="{{!rows.length && kind==='statement'}}" class="empty">暂无模拟付款记录</view>
   <view wx:elif="{{!rows.length}}"  class="empty">
     <image class="empty-icon" src="/assets/icons/profile_{{kind}}.png" mode="aspectFit" />
@@ -10,8 +49,7 @@
     <view class="hint">{{kind === 'reviews' ? '评价过的订单会显示在这里' : '请联系物业建档，或请家属授权查看'}}</view>
   </view>
   <block wx:else>
-    <view wx:if="{{kind==='inbox'}}" class="caption">最近 100 条站内提醒 · 点击查看详情</view>
-    <view wx:elif="{{kind==='statement'}}" class="caption">仅供测试 · 合付按商家分列，退款退回原付款人</view>
+    <view wx:if="{{kind==='statement'}}" class="caption">仅供测试 · 合付按商家分列，退款退回原付款人</view>
     <view wx:elif="{{kind !== 'reviews'}}"  class="caption">选择要查看{{title}}的成员</view>
     <view class="card row" wx:for="{{rows}}" wx:key="id" bindtap="openRow" data-index="{{index}}" hover-class="pressed">
       <image wx:if="{{item.cover}}" class="media-cover cover" src="{{item.cover}}" mode="aspectFill" />

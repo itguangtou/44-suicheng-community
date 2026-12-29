@@ -1,3 +1,4 @@
+import { demoImage } from '../../../utils/demoImage'
 import { userStore } from '../../../store/userStore'
 import { care, type Alert, type Worker } from '../../../api/modules/care'
 import { uploadFile } from '../../../api/request'
@@ -21,6 +22,10 @@ async function visitLocation() {
 }
 
 async function visitPhoto() {
+  if (userStore.demo) {
+    const path=await demoImage()
+    return path ? (await uploadFile('/common/upload',path)).url : ''
+  }
   const media=await wx.chooseMedia({count:1,mediaType:['image'],sourceType:['camera']}).catch(()=>null)
   if (!media) return ''
   return (await uploadFile('/common/upload',media.tempFiles[0].tempFilePath)).url

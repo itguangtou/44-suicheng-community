@@ -73,3 +73,15 @@ page { background: #fff; }
 }
 .address-dock button.primary, .address-dock button.cancel { margin: 0; }
 .address-dock button.cancel { background: #f2f4f8; color: #38465a; }
+
+.personal .line .get-phone {
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 0 16rpx;
+  line-height: 56rpx;
+  font-size: 24rpx;
+  background: #edf5ff;
+  color: #126ad9;
+  &::after { border: 0; }
+}

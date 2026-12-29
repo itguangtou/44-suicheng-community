@@ -1,6 +1,5 @@
 import { userStore } from '../../store/userStore'
-import { API_CONFIG } from '../config'
-import { request } from '../request'
+import { request, uploadFile } from '../request'
 
 export interface PageResult<T> {
   total: number
@@ -190,28 +189,6 @@ export const houseApi = {
   },
 
   uploadImage(filePath: string): Promise<{ url: string; filename: string }> {
-    return new Promise((resolve, reject) => {
-      wx.uploadFile({
-        url: `${API_CONFIG.baseUrl}/common/upload`,
-        filePath,
-        name: 'file',
-        header: userStore.token
-          ? { [API_CONFIG.tokenHeader]: `${API_CONFIG.tokenPrefix}${userStore.token}` }
-          : {},
-        success(res) {
-          try {
-            const parsed = JSON.parse(res.data)
-            if (parsed.code === 200) {
-              resolve(parsed.data)
-              return
-            }
-            reject(new Error(parsed.msg || '上传失败'))
-          } catch (err) {
-            reject(err)
-          }
-        },
-        fail: reject,
-      })
-    })
+    return uploadFile('/common/upload', filePath)
   },
 }

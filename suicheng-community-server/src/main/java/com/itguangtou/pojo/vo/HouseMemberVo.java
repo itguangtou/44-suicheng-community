@@ -108,6 +108,7 @@ public class HouseMemberVo {
      * 提交时间
      */
     private LocalDateTime createdAt;
+    private LocalDateTime submittedAt;
 
     // --- 以下为关联房屋展示特例字段 ---
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMerchantTodos } from '@/store/modules/merchantTodos'
 import { http } from '@/utils/http'
 import { nextTick, computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -9,6 +10,7 @@ import NoticeBanner from '@/components/business/NoticeBanner.vue'
 import { fenToYuan } from '@/store/modules/adminData'
 
 const router = useRouter()
+const todos = useMerchantTodos()
 interface Overview {
   total?:number; unpaidAmount?:number; bills?:number; feeRate?:number; verified?:number; houses?:number
   pendingVerify?:number; pendingRepairs?:number; merchants?:number; arbitrating?:number; pendingSettleCount?:number; alertsTodo?:number
@@ -40,7 +42,7 @@ const kpis = computed<KpiItem[]>(() => {
 const todoItems = computed(() => [
   { label: '业主认证待审核', count: ov.value.pendingVerify, path: '/house/verify', icon: 'verify' },
   { label: '报修工单待派单', count: ov.value.pendingRepairs, path: '/repair/list', icon: 'wrench' },
-  { label: '商家入驻待初审', count: ov.value.merchants, path: '/mall/merchants', icon: 'store' },
+  { label: '商家入驻待初审', count: ov.value.merchants, path: '/mall/applications?status=pending', icon: 'store' },
   { label: '售后纠纷待仲裁', count: ov.value.arbitrating, path: '/mall/orders', icon: 'bag' },
   { label: '待结算商户单据', count: ov.value.pendingSettleCount, path: '/mall/settlement', icon: 'wallet' },
   { label: '待处置服务事件', count: ov.value.alertsTodo, path: '/elder/health', icon: 'pulse' },
@@ -118,6 +120,7 @@ async function refresh() {
   ov.value={}
   try {
     ov.value=await http.get<Overview>('/overview')
+    todos.setCount(ov.value.merchants)
     await nextTick()
     initCharts()
   } catch { failed.value=true }

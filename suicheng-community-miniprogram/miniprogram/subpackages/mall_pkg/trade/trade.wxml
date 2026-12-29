@@ -11,7 +11,9 @@
   </view>
   <view class="card" wx:for="{{rows}}" wx:key="id">
     <view class="between"><text class="heading">{{item.shop}}</text><text class="badge">{{item.label}}</text></view>
-    <view class="hint">{{item.recipient}}　{{item.phone}}　{{item.delivery === 'pickup' ? '到店自提' : item.address}}</view>
+    <view class="hint">
+      {{item.delivery === 'pickup' ? '【到店自提】' : '【配送到家】'}}{{item.recipient}}　{{item.phone}}　{{item.delivery === 'pickup' ? (item.shopLocation ? '门店：' + item.shopLocation : '请到门店自提') : item.address}}
+    </view>
     <view wx:if="{{item.remark}}" class="hint">{{item.remark}}</view>
     <view class="line" wx:for="{{item.lines}}" wx:for-item="line" wx:key="id">
       <image class="media-cover" style="width:88rpx;height:88rpx;border-radius:14rpx" src="{{line.cover}}" mode="aspectFill" />

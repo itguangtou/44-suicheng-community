@@ -28,10 +28,6 @@
   gap: 6rpx;
 }
 
-.g-tip {
-  margin: 0 24rpx 20rpx;
-}
-
 .g-card {
   display: flex;
   align-items: center;
@@ -95,7 +91,6 @@
   flex-shrink: 0;
 }
 @import '../surface.scss';
-.g-tip { color: #815028; background: #fff5e6; border-radius: 18rpx; }
 .g-add { flex-shrink: 0; }
 .g-thumb { border-radius: 18rpx; }
 .g-head { background: linear-gradient(108deg,#fff1db,#fffaf4); border-color: #ffe8cb; }

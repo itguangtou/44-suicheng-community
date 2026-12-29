@@ -1,9 +1,11 @@
 package com.itguangtou.service;
 
+import cn.hutool.core.util.StrUtil;
 import com.itguangtou.exception.BusinessException;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.itguangtou.mapper.DeliveryRuleMapper;
 import com.itguangtou.mapper.ShopApplicationMapper;
+import com.itguangtou.mapper.ShopDeliveryMapper;
 import com.itguangtou.mapper.ShopOrderMapper;
 import com.itguangtou.mapper.ShopProductMapper;
 import com.itguangtou.mapper.StockEventMapper;
@@ -18,6 +20,7 @@ import com.itguangtou.mapper.PromotionUsageMapper;
 import com.itguangtou.pojo.entity.Promotion;
 import com.itguangtou.pojo.entity.DeliveryRule;
 import com.itguangtou.pojo.entity.ShopApplication;
+import com.itguangtou.pojo.entity.ShopDelivery;
 import com.itguangtou.pojo.entity.ShopOrder;
 import com.itguangtou.pojo.entity.ShopProduct;
 import com.itguangtou.pojo.entity.StockEvent;
@@ -34,8 +37,10 @@ import java.util.*;
 @Service
 @lombok.RequiredArgsConstructor
 public class TradeService {
+    private final org.springframework.core.env.Environment environment;
     private final com.itguangtou.mapper.SimulationQueryMapper sim;
     private final DeliveryRuleMapper deliveryRuleMapper;
+    private final ShopDeliveryMapper shopDeliveryMapper;
     private final ShopApplicationMapper shopApplicationMapper;
     private final ShopOrderMapper shopOrderMapper;
     private final ShopProductMapper shopProductMapper;
@@ -87,15 +92,20 @@ public class TradeService {
 
 
     public record Pick(long id,int qty) {}
-    public record Checkout(String key,List<Pick> items,String delivery,String recipient,String phone,String address,String remark,long amount,Long voucherId,Long promoId) {
+    public record Checkout(String key,List<Pick> items,String delivery,String recipient,String phone,String address,String remark,long amount,Long voucherId,Long promoId,Map<String,String> shopDeliveries) {
         public Checkout(String key,List<Pick> items,String delivery,String recipient,String phone,String address,String remark,long amount,Long voucherId) {
-            this(key,items,delivery,recipient,phone,address,remark,amount,voucherId,null);
+            this(key,items,delivery,recipient,phone,address,remark,amount,voucherId,null,null);
+        }
+        public Checkout(String key,List<Pick> items,String delivery,String recipient,String phone,String address,String remark,long amount,Long voucherId,Long promoId) {
+            this(key,items,delivery,recipient,phone,address,remark,amount,voucherId,promoId,null);
         }
     }
     public record Rule(String shopId,long fee) {}
+    public record ShopDeliveryConfig(String shopId,String shop,String location,boolean deliveryEnabled,boolean pickupEnabled,long fee,String eta) {}
+    public record ShopDeliveryUpdate(boolean deliveryEnabled,boolean pickupEnabled,long fee,String eta) {}
     public record Line(String id,String name,long price,int qty,String cover) {}
     public record Order(String id,String tradeId,String shopId,String shop,long amount,long fee,String state,
-                        String deadline,String created,String expires,long total,String delivery,String recipient,
+                        String deadline,String created,String expires,long total,String delivery,String shopLocation,String recipient,
                         String phone,String address,String remark,boolean reviewed,List<Line> lines,List<Event> events) {}
     public record Event(String text,String time) {}
     private record Product(long shopId,String shop,String name,long price,int stock,String cover) {}
@@ -119,9 +129,111 @@ public class TradeService {
         }
         deliveryRuleMapper.delete(Wrappers.<DeliveryRule>lambdaQuery()
                 .eq(DeliveryRule::getCommunityId, community));
-        if (rule.shopId!=null && !rule.shopId.isBlank())
+        shopDeliveryMapper.update(Wrappers.<ShopDelivery>lambdaUpdate()
+                .eq(ShopDelivery::getCommunityId, community)
+                .set(ShopDelivery::getDeliveryEnabled, false)
+                .set(ShopDelivery::getPickupEnabled, true));
+        if (rule.shopId!=null && !rule.shopId.isBlank()) {
+            long shopId = Long.parseLong(rule.shopId);
             deliveryRuleMapper.insert(new DeliveryRule().setCommunityId(community)
-                    .setShopId(Long.valueOf(rule.shopId)).setFee(rule.fee));
+                    .setShopId(shopId).setFee(rule.fee));
+            upsertShopDelivery(community, shopId, true, true, rule.fee, "30分钟达");
+        }
+    }
+
+    private void upsertShopDelivery(long community, long shopId, boolean deliveryEnabled, boolean pickupEnabled, long fee, String eta) {
+        ShopDelivery existing = shopDeliveryMapper.selectById(shopId);
+        if (existing == null) {
+            shopDeliveryMapper.insert(new ShopDelivery()
+                    .setShopId(shopId)
+                    .setCommunityId(community)
+                    .setDeliveryEnabled(deliveryEnabled)
+                    .setPickupEnabled(pickupEnabled)
+                    .setDeliveryFee(fee)
+                    .setDeliveryEta(eta)
+                    .setUpdatedAt(now()));
+        } else {
+            shopDeliveryMapper.updateById(existing
+                    .setCommunityId(community)
+                    .setDeliveryEnabled(deliveryEnabled)
+                    .setPickupEnabled(pickupEnabled)
+                    .setDeliveryFee(fee)
+                    .setDeliveryEta(eta)
+                    .setUpdatedAt(now()));
+        }
+    }
+
+    public List<ShopDeliveryConfig> listShopDeliveries(long community) {
+        List<ShopApplication> approved = shopApplicationMapper.selectList(Wrappers.<ShopApplication>lambdaQuery()
+                .select(ShopApplication::getId, ShopApplication::getShop, ShopApplication::getLocation)
+                .eq(ShopApplication::getCommunityId, community)
+                .eq(ShopApplication::getStatus, "approved")
+                .orderByAsc(ShopApplication::getId));
+        if (approved.isEmpty()) return List.of();
+        Map<Long, ShopDelivery> configMap = new HashMap<>();
+        for (ShopDelivery row : shopDeliveryMapper.selectList(Wrappers.<ShopDelivery>lambdaQuery()
+                .eq(ShopDelivery::getCommunityId, community))) {
+            configMap.put(row.getShopId(), row);
+        }
+        Rule legacy = rule(community);
+        List<ShopDeliveryConfig> result = new ArrayList<>(approved.size());
+        for (ShopApplication shop : approved) {
+            ShopDelivery cfg = configMap.get(shop.getId());
+            if (cfg != null) {
+                result.add(new ShopDeliveryConfig(
+                        shop.getId().toString(),
+                        shop.getShop(),
+                        StrUtil.blankToDefault(shop.getLocation(), ""),
+                        Boolean.TRUE.equals(cfg.getDeliveryEnabled()),
+                        cfg.getPickupEnabled() == null || cfg.getPickupEnabled(),
+                        cfg.getDeliveryFee() != null ? cfg.getDeliveryFee() : 0L,
+                        StrUtil.blankToDefault(cfg.getDeliveryEta(), "30分钟达")));
+            } else if (legacy != null && legacy.shopId().equals(shop.getId().toString())) {
+                result.add(new ShopDeliveryConfig(
+                        shop.getId().toString(),
+                        shop.getShop(),
+                        StrUtil.blankToDefault(shop.getLocation(), ""),
+                        true,
+                        true,
+                        legacy.fee(),
+                        "30分钟达"));
+            } else {
+                result.add(new ShopDeliveryConfig(
+                        shop.getId().toString(),
+                        shop.getShop(),
+                        StrUtil.blankToDefault(shop.getLocation(), ""),
+                        false,
+                        true,
+                        0L,
+                        "30分钟达"));
+            }
+        }
+        return result;
+    }
+
+    @Transactional
+    public ShopDeliveryConfig saveShopDelivery(long community, long shopId, ShopDeliveryUpdate req) {
+        check(req != null && (req.deliveryEnabled() || req.pickupEnabled()), "配送到家与到店自提至少开启一种");
+        check(req.fee() >= 0 && req.fee() <= Integer.MAX_VALUE, "配送费设置无效");
+        String eta = StrUtil.blankToDefault(StrUtil.trim(req.eta()), "30分钟达");
+        check(eta.length() <= 32, "配送时效最多 32 字");
+        ShopApplication shop = shopApplicationMapper.selectOne(Wrappers.<ShopApplication>lambdaQuery()
+                .select(ShopApplication::getId, ShopApplication::getShop, ShopApplication::getLocation)
+                .eq(ShopApplication::getCommunityId, community)
+                .eq(ShopApplication::getId, shopId)
+                .eq(ShopApplication::getStatus, "approved")
+                .last("FOR UPDATE"));
+        check(shop != null, "请选择本小区已审核商家");
+        long fee = req.deliveryEnabled() ? req.fee() : 0L;
+        upsertShopDelivery(community, shopId, req.deliveryEnabled(), req.pickupEnabled(), fee, eta);
+        return new ShopDeliveryConfig(
+                shop.getId().toString(),
+                shop.getShop(),
+                StrUtil.blankToDefault(shop.getLocation(), ""),
+                req.deliveryEnabled(),
+                req.pickupEnabled(),
+                fee,
+                eta);
     }
 
     public Rule rule(long community) {
@@ -138,10 +250,12 @@ public class TradeService {
         var prev=tradeRecordMapper.selectList(Wrappers.<TradeRecord>lambdaQuery().select(TradeRecord::getId)
                 .eq(TradeRecord::getUserId, user).eq(TradeRecord::getRequestKey, form.key)).stream().map(TradeRecord::getId).toList();
         if (!prev.isEmpty()) return prev.get(0);
-        boolean delivery="delivery".equals(form.delivery);
-        check(delivery || "pickup".equals(form.delivery),"配送方式无效");
+        boolean legacyDelivery="delivery".equals(form.delivery);
+        boolean legacyPickup="pickup".equals(form.delivery);
+        boolean hasShopMap = form.shopDeliveries != null && !form.shopDeliveries.isEmpty();
+        check(legacyDelivery || legacyPickup || "mixed".equals(form.delivery) || hasShopMap,"配送方式无效");
         check(form.phone!=null && form.phone.matches("1[3-9][0-9]{9}") && form.recipient!=null && !form.recipient.isBlank()
-            && form.recipient.length()<=40 && form.address!=null && form.address.length()<=200 && (!delivery || !form.address.isBlank())
+            && form.recipient.length()<=40 && form.address!=null && form.address.length()<=200
             && form.remark!=null && form.remark.length()<=200,"请检查收货信息");
         check(form.items!=null && !form.items.isEmpty() && form.items.size()<=100,"请选择商品");
         var selected=new TreeMap<Long,Integer>();
@@ -152,7 +266,7 @@ public class TradeService {
         for (var entry:selected.entrySet()) {
             long product=entry.getKey();
             int qty=entry.getValue();
-            var row=queries.lockProduct(product, community).stream().map(r -> new Product(r.getShopId().longValue(),r.getShop(),r.getName(),r.getPrice().longValue(),r.getStock(),r.getCover())).findFirst().orElseThrow(()->new BusinessException("商品已下架或超出服务范围"));
+            var row=queries.lockProduct(product, community, ShopCollectionService.simulation(environment)).stream().map(r -> new Product(r.getShopId().longValue(),r.getShop(),r.getName(),r.getPrice().longValue(),r.getStock(),r.getCover())).findFirst().orElseThrow(()->new BusinessException("商品已下架、门店未开通收款或超出服务范围"));
             check(row.stock>=qty,"库存不足："+row.name);
             shops.put(row.shopId,row.shop);
             groups.computeIfAbsent(row.shopId,k->new ArrayList<>()).add(new Line(String.valueOf(product),row.name,row.price,qty,row.cover));
@@ -175,17 +289,66 @@ public class TradeService {
             discount=amounts.get(0);
             total-=discount;
         }
-        Rule rule=delivery ? rule(community) : null;
-        if (delivery) {
-            check(rule!=null && rule.fee>=0 && groups.containsKey(Long.valueOf(rule.shopId)),"本单尚未配置配送，请选择自提");
-            total+=rule.fee;
+
+        // 解析每个店铺的配送规则并逐店校验履约方式与运费
+        Map<Long, ShopDeliveryConfig> deliveryMap = new HashMap<>();
+        for (ShopDeliveryConfig cfg : listShopDeliveries(community)) {
+            deliveryMap.put(Long.valueOf(cfg.shopId()), cfg);
         }
+        Map<Long, String> shopModes = new HashMap<>();
+        Map<Long, Long> shopFees = new HashMap<>();
+        boolean hasDelivery = false;
+        boolean hasPickup = false;
+        if (hasShopMap) {
+            for (Long shopId : groups.keySet()) {
+                ShopDeliveryConfig cfg = deliveryMap.getOrDefault(shopId,
+                        new ShopDeliveryConfig(shopId.toString(), shops.get(shopId), "", false, true, 0L, "30分钟达"));
+                String mode = form.shopDeliveries.get(shopId.toString());
+                if (mode == null) {
+                    mode = cfg.deliveryEnabled() ? "delivery" : "pickup";
+                }
+                check("delivery".equals(mode) || "pickup".equals(mode), "配送方式无效");
+                if ("delivery".equals(mode)) {
+                    check(cfg.deliveryEnabled(), shops.get(shopId) + " 暂不支持配送，请选择到店自提");
+                    hasDelivery = true;
+                    shopFees.put(shopId, cfg.fee());
+                    total += cfg.fee();
+                } else {
+                    check(cfg.pickupEnabled(), shops.get(shopId) + " 仅支持配送到家");
+                    hasPickup = true;
+                    shopFees.put(shopId, 0L);
+                }
+                shopModes.put(shopId, mode);
+            }
+        } else {
+            // 兼容旧客户端仅传整单 delivery 字段
+            for (Long shopId : groups.keySet()) {
+                ShopDeliveryConfig cfg = deliveryMap.getOrDefault(shopId,
+                        new ShopDeliveryConfig(shopId.toString(), shops.get(shopId), "", false, true, 0L, "30分钟达"));
+                if (legacyDelivery && cfg.deliveryEnabled()) {
+                    hasDelivery = true;
+                    shopModes.put(shopId, "delivery");
+                    shopFees.put(shopId, cfg.fee());
+                    total += cfg.fee();
+                } else {
+                    check(cfg.pickupEnabled() || legacyDelivery, shops.get(shopId) + " 仅支持配送到家");
+                    hasPickup = true;
+                    shopModes.put(shopId, "pickup");
+                    shopFees.put(shopId, 0L);
+                }
+            }
+            if (legacyDelivery) {
+                check(hasDelivery, "本单尚未配置配送，请选择自提");
+            }
+        }
+        check(!hasDelivery || !form.address.isBlank(), "请检查收货信息");
+        String tradeDelivery = hasDelivery && hasPickup ? "mixed" : hasDelivery ? "delivery" : "pickup";
         check(total==form.amount && total>0,"金额已变化，请刷新确认");
         String trade=id();
         LocalDateTime start=now();
         tradeRecordMapper.insert(new TradeRecord().setId(trade).setCommunityId(community)
-                .setUserId(user).setRequestKey(form.key).setAmount(total).setDelivery(form.delivery)
-                .setRecipient(form.recipient).setPhone(form.phone).setAddress(delivery?form.address:"")
+                .setUserId(user).setRequestKey(form.key).setAmount(total).setDelivery(tradeDelivery)
+                .setRecipient(form.recipient).setPhone(form.phone).setAddress(hasDelivery?form.address:"")
                 .setRemark(form.remark).setState("unpaid").setCreatedAt(start)
                 .setExpiresAt(start.plusMinutes(30)));
         if (form.voucherId!=null) check(userVoucherMapper.update(Wrappers.<UserVoucher>lambdaUpdate()
@@ -195,7 +358,8 @@ public class TradeService {
         long cumulative=0,applied=0;
         for (var entry:groups.entrySet()) {
             String order=id();
-            long fee=rule!=null && rule.shopId.equals(entry.getKey().toString()) ? rule.fee : 0;
+            long fee=shopFees.getOrDefault(entry.getKey(), 0L);
+            String mode=shopModes.getOrDefault(entry.getKey(), "pickup");
             long subtotal=entry.getValue().stream().mapToLong(l->l.qty*l.price).sum();
             cumulative+=subtotal;
             long target=java.math.BigInteger.valueOf(cumulative).multiply(java.math.BigInteger.valueOf(discount))
@@ -203,7 +367,7 @@ public class TradeService {
             long amount=subtotal+fee-(target-applied);
             applied=target;
             shopOrderMapper.insert(new ShopOrder().setId(order).setTradeId(trade).setShopId(entry.getKey())
-                    .setShop(shops.get(entry.getKey())).setAmount(amount).setFee(fee).setState("unpaid"));
+                    .setShop(shops.get(entry.getKey())).setAmount(amount).setFee(fee).setDelivery(mode).setState("unpaid"));
             for (var line:entry.getValue()) {
                 tradeLineMapper.insert(new TradeLine().setOrderId(order).setProductId(Long.valueOf(line.id))
                         .setName(line.name).setPrice(line.price).setQty(line.qty).setCover(line.cover));
@@ -238,6 +402,13 @@ public class TradeService {
             return;
         }
         check(Set.of("unpaid","paying").contains(states.get(0)),"订单已关闭，需核对渠道流水");
+        var shopIds = shopOrderMapper.selectList(Wrappers.<ShopOrder>lambdaQuery().select(ShopOrder::getShopId)
+                .eq(ShopOrder::getTradeId, trade)).stream().map(ShopOrder::getShopId).distinct().toList();
+        boolean simulated = ShopCollectionService.simulation(environment) && channel.startsWith("SIM-M-");
+        check(!shopIds.isEmpty() && shopApplicationMapper.selectCount(Wrappers.<ShopApplication>lambdaQuery()
+                .in(ShopApplication::getId, shopIds).eq(ShopApplication::getStatus,"approved")
+                .in(ShopApplication::getPayState, simulated ? List.of("active","simulated") : List.of("active")))
+                == shopIds.size(), "门店未开通对应收款方式");
         tradeRecordMapper.update(Wrappers.<TradeRecord>lambdaUpdate()
                 .set(TradeRecord::getState, "paid").set(TradeRecord::getChannelId, channel)
                 .eq(TradeRecord::getId, trade));
@@ -259,9 +430,9 @@ public class TradeService {
                 .orderByAsc(TradeLine::getProductId)).stream().map(r -> new Line(r.getProductId().toString(),r.getName(),r.getPrice().longValue(),r.getQty(),r.getCover())).toList();
     }
 
-    public List<Order> list(long user, Long merchantCommunity) {
-        boolean owner=merchantCommunity==null;
-        return queries.orders(user, merchantCommunity).stream().map(r -> {
+    public List<Order> list(long user, Long merchantShopId) {
+        boolean owner=merchantShopId==null;
+        return queries.orders(user, merchantShopId).stream().map(r -> {
             String order=r.getId();
             List<Event> events=tradeEventMapper.selectList(Wrappers.<TradeEvent>lambdaQuery()
                     .select(TradeEvent::getNote, TradeEvent::getCreatedAt).eq(TradeEvent::getOrderId, order)
@@ -269,15 +440,15 @@ public class TradeService {
             return new Order(order,r.getTradeId(),r.getShopId(),r.getShop(),
                 r.getAmount().longValue(),r.getFee().longValue(),r.getState(),r.getDeadline(),
                 r.getCreatedAt(),r.getExpiresAt(),owner?r.getTotal().longValue():r.getAmount().longValue(),
-                r.getDelivery(),r.getRecipient(),r.getPhone(),r.getAddress(),
+                r.getDelivery(),StrUtil.blankToDefault(r.getShopLocation(), ""),r.getRecipient(),r.getPhone(),r.getAddress(),
                 r.getRemark(),r.getReviewed(),lines(order),events);
         }).toList();
     }
 
     @Transactional
-    public void act(String order,long user,Long merchantCommunity,String action,String note) {
-        boolean owner=merchantCommunity==null;
-        var current=queries.lockOrder(order, user, merchantCommunity);
+    public void act(String order,long user,Long merchantShopId,String action,String note) {
+        boolean owner=merchantShopId==null;
+        var current=queries.lockOrder(order, user, merchantShopId);
         check(!current.isEmpty(),"订单不存在");
         String state=current.get(0);
         if (!owner && "accept".equals(action) && state.equals("pending")) {

@@ -111,7 +111,7 @@ public class VisitService {
                 .eq(category != null, VisitItem::getCategory, category)
                 .eq(query.enabled != null, VisitItem::getEnabled, query.enabled)
                 .eq(query.recommended != null, VisitItem::getRecommended, query.recommended)
-                .orderByAsc(VisitItem::getSortOrder, VisitItem::getId));
+                .orderByDesc(VisitItem::getEnabled).orderByAsc(VisitItem::getSortOrder, VisitItem::getId));
         return PageResult.of(page.getTotal(), (long) current, (long) size,
                 page.getRecords().stream().map(this::toItem).toList());
     }
@@ -426,7 +426,25 @@ public class VisitService {
         return queryVisits(community,user,id).stream().findFirst().orElseThrow(()->new BusinessException("工单不存在或无权查看"));
     }
     private List<Visit> queryVisits(long community,Long user,String visitId) {
-        return queries.visits(community, user, visitId).stream().map(r -> {
+        var rows = queries.visits(community, user, visitId);
+        if (user == null && visitId == null) {
+            var cutoff = LocalDateTime.now().minusHours(24);
+            rows.sort(AdminQueue.order(r -> {
+                if ("delivered".equals(r.getStatus()) && r.getProfileId()!=null && r.getReviewedAt()==null
+                        && r.getFinishedAt()!=null && r.getFinishedAt().isBefore(cutoff)) return 0;
+                return switch (r.getStatus()) {
+                    case "arbitrating" -> 0;
+                    case "pending" -> 1;
+                    case "assigned" -> 2;
+                    case "serving", "refunding" -> 3;
+                    case "delivered" -> 4;
+                    case "unpaid" -> 5;
+                    default -> 6;
+                };
+            }, 6, com.itguangtou.mapper.VisitQueryMapper.VisitsRow::getStateTime,
+                    com.itguangtou.mapper.VisitQueryMapper.VisitsRow::getId));
+        }
+        return rows.stream().map(r -> {
             String id=r.getId();
             var events=visitEventMapper.selectList(Wrappers.<VisitEvent>lambdaQuery()
                     .select(VisitEvent::getNote, VisitEvent::getCreatedAt, VisitEvent::getPhoto)

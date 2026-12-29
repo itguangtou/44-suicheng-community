@@ -1,18 +1,6 @@
 <app-navbar title="购物车" back="{{true}}" theme="light" fallbackUrl="/pages/mall/mall" />
 
 <view class="cart-page bottom-safe">
-  <!-- 1. 收货地址卡片 -->
-  <view class="card addr-card" bindtap="goHouses">
-    <view class="addr-icon">
-      <t-icon name="location" size="36rpx" color="#1677ff" />
-    </view>
-    <view class="flex1">
-      <view class="addr-title">{{address || '选择收货地址'}}</view>
-      <view class="addr-sub">{{userName}} {{userPhone}} · {{roleBadgeText}}</view>
-    </view>
-    <view class="tag tag-owner">地址簿</view>
-  </view>
-
   <!-- 2. 购物车列表 -->
   <view class="card card-tight" wx:if="{{items.length > 0}}">
     <view class="c-item" wx:for="{{items}}" wx:key="goodsId">
@@ -26,7 +14,7 @@
         <view class="c-name ellipsis">{{item.name}}</view>
         <view class="c-spec">{{item.spec}}</view>
         <view class="c-bottom">
-          <view class="price c-price tabular"><text class="price-sym">¥</text>{{item.price}}</view>
+          <view class="price c-price tabular"><text class="price-sym">¥</text>{{item.priceText}}</view>
           <view class="stepper">
             <view class="stepper-btn" data-id="{{item.goodsId}}" bindtap="minus">
               <t-icon name="minus" size="26rpx" color="#4b5563" />
@@ -42,7 +30,7 @@
   </view>
 
   <empty-state
-    wx:if="{{items.length === 0}}"
+    wx:if="{{!loading && items.length === 0}}"
     icon="cart"
     text="购物车还是空的"
     subText="去小区市集挑些时令鲜食吧"
@@ -59,86 +47,10 @@
   <!-- 4. 底部结算栏 -->
   <view class="bottom-bar">
     <view class="total-wrap">
-      <view class="t-xs dim">已选 {{checkedCount}} 件 · 合计</view>
-      <view class="price total-amount tabular"><text class="price-sym">¥</text>{{payAmount}}</view>
+      <view class="t-xs dim">已选 {{checkedCount}} 件 · 商品金额</view>
+      <view class="price total-amount tabular"><text class="price-sym">¥</text>{{goodsAmount}}</view>
     </view>
     <view class="go-btn {{checkedCount === 0 ? 'disabled' : ''}}" bindtap="openCheckout">去结算</view>
   </view>
 
-  <!-- 5. 确认订单弹层 -->
-  <view class="sheet-mask" wx:if="{{showCheckout}}" bindtap="closeCheckout"></view>
-  <view class="sheet-panel" wx:if="{{showCheckout}}">
-    <view class="sheet-head">
-      <view class="sheet-title">确认订单</view>
-      <view class="sheet-close" bindtap="closeCheckout">
-        <t-icon name="close" size="34rpx" color="#6b7280" />
-      </view>
-    </view>
-
-    <scroll-view scroll-y="{{true}}" class="sheet-body">
-      <view class="sheet-row">
-        <view class="form-label">配送方式</view>
-        <view class="seg">
-          <view wx:if="{{deliveryAvailable}}" class="seg-item {{deliveryType === 'delivery' ? 'active' : ''}}" data-type="delivery" bindtap="chooseDelivery">
-            商家配送 ¥{{shippingPrice}}
-          </view>
-          <view class="seg-item {{deliveryType === 'pickup' ? 'active' : ''}}" data-type="pickup" bindtap="chooseDelivery">
-            到店自提 免运费
-          </view>
-        </view>
-      </view>
-
-      <view class="sheet-row">
-        <view class="form-label">收货人</view>
-        <input class="form-input" value="{{userName}}" maxlength="40" bindinput="onRecipient" />
-      </view>
-      <view wx:if="{{deliveryType === 'delivery'}}" class="sheet-row">
-        <view class="form-label" bindtap="goHouses">收货地址 · 从地址簿选择 ›</view>
-        <input class="form-input" placeholder="如：荷香东苑 3栋2单元501室" placeholder-class="ph" value="{{address}}" bindinput="onAddress" />
-      </view>
-
-      <view class="sheet-row">
-        <view class="form-label">联系电话</view>
-        <view class="phone-row">
-          <input class="form-input flex1" type="number" maxlength="11" placeholder="请输入11位手机号" placeholder-class="ph" value="{{userPhone}}" bindinput="onPhone" />
-          <button class="wx-phone-btn" wx:if="{{!isDemo}}" open-type="getPhoneNumber" bindgetphonenumber="onGetPhone">微信授权</button>
-        </view>
-      </view>
-
-      <view class="sheet-row">
-        <view class="form-label">订单备注</view>
-        <input class="form-input" placeholder="口味、送达时间等（选填）" placeholder-class="ph" value="{{remark}}" bindinput="onRemark" />
-      </view>
-
-      <picker wx:if="{{promoNames.length>1}}" range="{{promoNames}}" value="{{promoIndex}}" bindchange="pickPromo">
-        <view class="sheet-row between">促销（与券任选）<text>{{promoNames[promoIndex]}} ›</text></view>
-      </picker>
-      <picker range="{{voucherNames}}" value="{{voucherIndex}}" bindchange="pickVoucher">
-        <view class="sheet-row between">优惠券 <text>{{voucherNames[voucherIndex]}} ›</text></view>
-      </picker>
-      <view class="sum-row tabular" wx:for="{{shopTotals}}" wx:key="index"><text>{{item.name}}（含运费）</text><text>¥{{item.amount}}</text></view>
-      <view class="divider-line"></view>
-
-      <view class="sum-row tabular"><text>商品金额</text><text>¥{{goodsAmount}}</text></view>
-      <view class="sum-row tabular"><text>配送费</text><text>¥{{deliveryFee}}</text></view>
-      <view class="sum-row tabular"><text>优惠减免</text><text class="warn">-¥{{discount}}</text></view>
-      <view class="sum-row total tabular"><text>应付金额</text><text class="price">¥{{payAmount}}</text></view>
-
-      <view class="note-box mt-20">
-        提交后在订单详情查看付款方式。30 分钟未付款将自动关闭。
-      </view>
-    </scroll-view>
-
-    <view class="sheet-foot">
-      <view class="sheet-total">
-        <text class="t-xs dim">应付</text>
-        <text class="price sheet-amount tabular"><text class="price-sym">¥</text>{{payAmount}}</text>
-      </view>
-      <view class="pay-btn {{paying ? 'disabled' : ''}}" bindtap="pay">
-        {{paying ? '提交中…' : '提交订单'}}
-      </view>
-    </view>
-  </view>
 </view>
-
-<onboarding-modal visible="{{showAuthModal}}" communityName="{{loginCommunity}}" bind:completed="afterLogin" bind:close="closeLogin"/>

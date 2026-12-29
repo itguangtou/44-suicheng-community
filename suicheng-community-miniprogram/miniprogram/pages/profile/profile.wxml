@@ -96,7 +96,7 @@
       </view>
       <view class="shortcut" hover-class="pressed" bindtap="merchantEntry">
         <image class="tile" src="/assets/icons/profile_store.png" mode="aspectFit" />
-        <text>{{canMerchant ? '商家工作台' : merchantLabel}}</text>
+        <text>商家入驻</text>
       </view>
     </view>
   </view>
@@ -107,11 +107,6 @@
     <view class="cell" data-kind="inbox" bindtap="goPersonalRecords">
       <t-icon name="notification" size="34rpx" color="#59636e" />
       <text class="cell-title flex1">消息与待办</text>
-      <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
-    </view>
-    <view wx:if="{{simulation && isLoggedIn}}" class="cell" data-kind="statement" bindtap="goPersonalRecords">
-      <t-icon name="wallet" size="34rpx" color="#59636e" />
-      <text class="cell-title flex1">模拟支付与退款记录</text>
       <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
     </view>
     <navigator class="cell" url="/subpackages/community_pkg/agreements/agreements" hover-class="pressed">

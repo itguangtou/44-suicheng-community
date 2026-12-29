@@ -1,5 +1,5 @@
 import { authApi } from '../../../api/modules/auth'
-import { personalApi } from '../../../api/modules/personal'
+import { settlement } from '../../../api/modules/operations'
 import { userStore } from '../../../store/userStore'
 
 const destinations = {
@@ -21,12 +21,12 @@ Component({
       this.setData({ visible: true, loading: true, failed: false, property: '', shop: '', name: '' })
       const version = userStore.sessionVersion
       try {
-        const [user, application] = await Promise.all([authApi.getMe(), personalApi.application(true)])
+        const [user, branches] = await Promise.all([authApi.getMe(), settlement.branches(true)])
         if (version !== userStore.sessionVersion || user.id !== userStore.userInfo?.id) throw Error()
         this.setData({
           name: user.name, community: user.communityName,
           property: user.staffLabel || '',
-          shop: (this.properties.current==='merchant' && this.properties.activeShop) || (application?.status === 'approved' ? application.shop : ''),
+          shop: (this.properties.current==='merchant' && this.properties.activeShop) || branches.find(b => b.current)?.shop || branches[0]?.shop || '',
         })
       } catch {
         this.setData({ failed: true })

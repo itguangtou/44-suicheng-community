@@ -12,7 +12,7 @@ public interface SettlementQueryMapper {
         private Long id;
         private String shop, category, bank, tail, submitted, reviewed;
         private Integer rateBps;
-        private Long thresholdFen, products, orders, overdue;
+        private Long thresholdFen, products, orders, overdue, net30;
         private Boolean feeIncluded, paused;
         private String status;
         private Double score;
@@ -24,9 +24,9 @@ public interface SettlementQueryMapper {
         private LocalDateTime completed;
     }
 
-    List<Store> stores(@Param("community") long community, @Param("owner") Long owner,
+    List<Store> stores(@Param("community") long community, @Param("shopId") Long shopId,
                        @Param("before") LocalDateTime before);
-    List<Item> items(@Param("community") long community, @Param("owner") Long owner,
+    List<Item> items(@Param("community") long community, @Param("shopId") Long shopId,
                      @Param("summary") boolean summary);
     long overdue(@Param("shop") long shop, @Param("before") LocalDateTime before);
 }

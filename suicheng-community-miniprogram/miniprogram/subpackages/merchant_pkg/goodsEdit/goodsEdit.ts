@@ -1,3 +1,5 @@
+import { demoImage } from '../../../utils/demoImage'
+import { userStore } from '../../../store/userStore'
 import { catalog } from '../../../api/modules/catalog'
 import { uploadFile, resolveMediaUrl } from '../../../api/request'
 import { yuan } from '../../../store/communityStore'
@@ -87,7 +89,12 @@ Page({
     this.setData({ cover: String(e.currentTarget.dataset.url) })
   },
 
-  chooseCover() {
+  async chooseCover() {
+    if (userStore.demo) {
+      const path = await demoImage()
+      if (path) this.setData({cover:path})
+      return
+    }
     wx.chooseMedia({
       count: 1,
       mediaType: ['image'],

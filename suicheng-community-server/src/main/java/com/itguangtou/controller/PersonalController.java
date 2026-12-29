@@ -43,6 +43,19 @@ public class PersonalController {
     }
 
     @RequireLogin(userType = USER_TYPE_MP)
+    @GetMapping("/merchant/onboarding")
+    public Result<List<PersonalService.Onboarding>> onboarding() {
+        return Result.ok(service.onboarding(requireMpUserId()));
+    }
+
+    @RequireLogin(userType = USER_TYPE_MP)
+    @PostMapping("/merchant/onboarding/{communityId}")
+    public Result<Void> applyTo(@PathVariable long communityId, @RequestBody Application data) {
+        service.applyTo(communityId, requireMpUserId(), data);
+        return Result.ok();
+    }
+
+    @RequireLogin(userType = USER_TYPE_MP)
     @GetMapping("/merchant/application")
     public Result<Application> mine() {
         return Result.ok(service.mine(currentCommunityId(), requireMpUserId()));
@@ -59,7 +72,7 @@ public class PersonalController {
     @RequireSysPerm("mall")
     @GetMapping("/merchant/applications")
     public Result<List<Application>> applications() {
-        return Result.ok(service.applications(currentCommunityId(), null));
+        return Result.ok(service.approvalQueue(currentCommunityId()));
     }
 
     public record Review(boolean approve, String reason) {}

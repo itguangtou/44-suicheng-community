@@ -4,10 +4,20 @@
     <select id="products" resultType="com.itguangtou.mapper.CatalogQueryMapper$ProductsRow">
         select p.*,s.shop from tb_product p join tb_shop_application s on s.id=p.shop_id
         where s.community_id=#{community} and s.status='approved' and p.status&lt;>'deleted'
-        <if test="published">and p.status='on' and not exists(select 1 from tb_shop_pause x where x.shop_id=s.id)</if>
+        <if test="published">and p.status='on'
+        and (s.pay_state='active' <if test="simulation">or s.pay_state='simulated'</if>)
+        and not exists(select 1 from tb_shop_pause x where x.shop_id=s.id)</if>
 
-        <if test="owner != null">and s.user_id=#{owner}</if>
-        order by p.id desc
+        <if test="shopId != null">and s.id=#{shopId}</if>
+        <choose>
+            <when test="!published and shopId == null">
+                order by case when p.status='pending' then 0 else 1 end,
+                  case when p.status='pending' then coalesce(p.submitted_at,'1970-01-02') end,
+                  case when p.status='pending' then p.id end,
+                  coalesce(p.reviewed_at,p.submitted_at) desc,p.id desc
+            </when>
+            <otherwise>order by p.id desc</otherwise>
+        </choose>
     </select>
 
     <update id="reviewProduct">

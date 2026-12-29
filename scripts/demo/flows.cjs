@@ -52,6 +52,16 @@ async function main() {
       await deny('other','/house-member/main/909007',{},put)
       await deny('neighbor','/house-member/main/909001',{},put)
       await deny('guest','/repairs/mine',{houseId:3001,area:'indoor',type:'水电',desc:'不允许跨户报修',expect:'2小时内上门'})
+      await deny('managerB','/house/3001')
+      await deny('managerB','/house-member/4001/logs')
+      for (const path of ['/house-member/page','/house/page']) {
+        const rows=await q('managerB',path+'?communityId=1')
+        assert(rows.records.length>0 && rows.records.every(r=>Number(r.communityId)===2))
+      }
+      for(const id of [909008,909001]) {
+        await q('owner','/house-member/main/'+id,{},put)
+        assert.equal(Number((await q('owner','/house-member/my')).find(r=>r.isMain).id),id)
+      }
       await deny('managerB','/house-member/approve/4001',{},put)
       await q('manager','/house-member/approve/4001',{},put)
       await q('pending','/house-member/main/4001',{},put)
@@ -76,8 +86,10 @@ async function main() {
       await q('staff',path,notice)
       const {id}=(await q('manager',path)).find(r=>r.title===notice.title)
       await q('manager',path,{...notice,id,title:'更新公告'})
+      // 同一业主有两个有效房号，重复阅读不能重复计户。
       await q('owner',path+'/'+id+'/read',{})
-      assert((await q('staff',path)).some(r=>r.title==='更新公告'&&r.read===1))
+      await q('owner',path+'/'+id+'/read',{})
+      assert((await q('staff',path)).some(r=>r.title==='更新公告'&&r.read===2))
       await q('manager',path+'/'+id,undefined,'DELETE')
       assert(!(await q('owner',path)).some(r=>r.id===id))
       await deny('owner',path+'/'+id+'/read',{})
@@ -88,7 +100,9 @@ async function main() {
       await deny('manager',path,{...b,cycle:'2026-13'})
       await deny('managerB',path,b)
       const {previewKey}=await q('finance',path,b)
-      await Promise.allSettled([1,2].map(()=>q('finance',path+'?preview=false',{...b,previewKey})))
+      const issued=await Promise.allSettled([1,2].map(()=>q('finance',path+'?preview=false',{...b,previewKey})))
+      assert.equal(issued.filter(r=>r.status==='fulfilled' && r.value.added===1).length,1)
+      for(const r of issued) if (r.status==='rejected') assert.match(r.reason.message,/400|409/)
       const rows=(await q('owner','/fees/mine')).filter(r=>r.item===b.item)
       assert.equal(rows.length,1)
       const voucher=(await q('owner','/marketing/wallet')).find(r=>r.name==='物业演示券')
@@ -100,6 +114,9 @@ async function main() {
       const record=(await q('manager','/fees/ledger')).find(r=>r.id===rows[0].id)
       assert.equal(record.receiptAmount,1500)
       assert.equal(record.receiptNo,receipts[0])
+      const property=(await q('finance','/simulation/property')).filter(r=>r.reference===receipts[0])
+      assert.equal(property.length,1)
+      assert.equal(property[0].amount,1500)
       await deny('owner','/fees/simulate',{...pay,expectedAmount:2000})
     })
     await test('营销券审批、发放、库存和冒领',async()=>{
@@ -128,6 +145,12 @@ async function main() {
       assert.equal(mine.length,2)
       assert.equal(mine.reduce((s,v)=>s+v.amount,0),cart.amount)
       for(const role of ['shopA','shopB']) assert.equal((await q(role,'/trade/shop')).filter(r=>r.tradeId===id).length,1)
+      const credits=await q('finance','/simulation/accounts')
+      for(const r of mine) {
+        const matched=credits.filter(c=>c.reference===r.id&&c.account.endsWith('#'+r.shopId))
+        assert.equal(matched.length,1)
+        assert.equal(matched[0].amount,r.amount)
+      }
       const order=mine.find(r=>r.shopId==='860001')
       await deny('shopB','/trade/shop/'+order.id,{action:'accept'})
       await deny('shopB','/trade/shop?branch=860001')
@@ -157,6 +180,7 @@ async function main() {
       await deny('other','/care/visits/'+id)
       await q('family','/simulation/visit',{id,amount:8300,expectedShop:860001})
       assert((await q('manager','/care/desk')).some(r=>r.id===id))
+      assert((await q('finance','/simulation/accounts')).some(c=>c.reference===id&&c.amount===8300&&c.account.endsWith('#860001')))
       await q('elder',path,{...auth,enabled:false},put)
       await deny('family','/care/visits',{...booking,slot:today(3)+'T10:00:00'})
     })
@@ -178,6 +202,62 @@ async function main() {
       for(const days of [7,30]) assert((await q('elder',path+'?days='+days)).some(r=>r.value===81))
       await deny('family',path+'?days=30')
       await deny('other',path+'?days=30')
+    })
+    await test('资料更新、个人数据隔离、月报范围',async()=>{
+      await q('owner','/user/profile',{nickname:'联调业主'},put)
+      assert.equal((await q('owner','/auth/me')).mpUser.nickname,'联调业主')
+      await deny('owner','/user/profile',{communityId:2},put)
+      await deny('manager','/inbox')
+      await deny('finance','/user/profile',{nickname:'不可修改'},put)
+      for(const months of [1,3,12]) {
+        const data=await q('manager','/overview/monthly?end='+today(0).slice(0,7)+'&months='+months)
+        assert.equal(data.length,months)
+      }
+    })
+    await test('预置样图、入驻驳回、重报和审核',async()=>{
+      const media=new FormData()
+      const sample=await fetch('http://127.0.0.1:18136/api/uploads/banners/banner_market.jpg')
+      assert(sample.ok)
+      media.append('file',await sample.blob(),'sample.jpg')
+      const upload=await fetch(base+'/common/upload',{method:'POST',body:media,headers:{Authorization:'Bearer '+sessions.applicant}})
+      const reply=await upload.json()
+      assert.equal(reply.code,200)
+      const path='/merchant/application'
+      const d={shop:'联调小店',contact:'演示人',phone:'13800000008',location:'演示小区',agreed:true,license:reply.data.url,category:'生鲜'}
+      await q('applicant',path,d)
+      const {id}=await q('applicant',path)
+      const review=path+'s/'+id
+      await deny('managerB',review,{approve:true},put)
+      await q('manager',review,{approve:false,reason:'请确认门店名'},put)
+      assert.equal((await q('applicant',path)).status,'rejected')
+      await q('applicant',path,{...d,shop:'联调水果店'})
+      await q('manager',review,{approve:true,reason:''},put)
+      assert.equal((await q('applicant',path)).status,'approved')
+    })
+    await test('长者等级、跨月补贴限额与家属回读',async()=>{
+      const p=(await q('elder','/care/mine'))[0]
+      await q('manager','/care/profiles',{...p,ability:'半失能',monthLimit:600,visitLimit:500})
+      assert.equal((await q('family','/care/mine'))[0].ability,'半失能')
+      const first=today(1).slice(0,7)
+      const next=new Date(first+'-01T00:00:00Z')
+      next.setUTCMonth(next.getUTCMonth()+1)
+      next.setUTCDate(next.getUTCDate()-1)
+      const slot=next.toISOString().slice(0,10)+'T16:00:00'
+      const quote=await q('elder','/care/packs/quote',{booking:{profileId:860001,itemId:860013,slot,benefit:true},days:7,interval:1})
+      assert.equal(quote.amounts.length,7)
+      assert(quote.amounts.slice(1).reduce((a,b)=>a+b,0)>=6*1500-600)
+    })
+    await test('结算门槛及到期单复核',async()=>{
+      const path='/operations/settlements'
+      const set=thresholdFen=>q('manager','/operations/contract',{shopId:860002,rateBps:500,thresholdFen,feeIncluded:false},put)
+      await set(10000000)
+      await deny('manager',path+'/860002',{})
+      await set(1)
+      await q('manager',path+'/860002',{})
+      const pending=(await q('finance',path)).find(r=>r.shop==='老陈家常菜'&&r.state==='pending')
+      assert(pending && pending.amount>0)
+      await q('finance',path+'/'+pending.id,{},put)
+      assert((await q('shopB','/operations/shop/settlements')).some(r=>r.id===pending.id&&r.state==='approved'))
     })
     if(failures) process.exitCode=1
   } finally {

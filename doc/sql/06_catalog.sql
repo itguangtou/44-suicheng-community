@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS tb_product (
  price BIGINT NOT NULL, unit VARCHAR(16) NOT NULL, spec VARCHAR(60) NOT NULL,
  stock INT NOT NULL, sales INT NOT NULL DEFAULT 0, cover VARCHAR(255) NOT NULL,
  status VARCHAR(12) NOT NULL DEFAULT 'pending', reason VARCHAR(200) NOT NULL DEFAULT '',
- reviewer BIGINT, reviewed_at TIMESTAMP NULL,
+ submitted_at TIMESTAMP NULL, reviewer BIGINT, reviewed_at TIMESTAMP NULL,
  FOREIGN KEY(shop_id) REFERENCES tb_shop_application(id)
 );
 CREATE TABLE IF NOT EXISTS tb_stock_event (

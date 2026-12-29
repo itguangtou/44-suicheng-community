@@ -14,7 +14,7 @@ const deps = {
     return user
   }}},
   '../../../store/userStore': {userStore:store},
-  '../../../api/modules/personal': {personalApi:{application:async () => ({status, shop:'测试门店'})}},
+  '../../../api/modules/operations': {settlement:{branches:async () => status==='approved'?[{current:false, shop:'测试门店'}]:[]}},
 }
 const calls = []
 const wx = Object.fromEntries(['navigateTo','redirectTo','switchTab'].map(k => [k, o => calls.push([k,o.url])]))

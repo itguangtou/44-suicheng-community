@@ -1,3 +1,4 @@
+import { demoImage } from '../../utils/demoImage'
 import { resolveMediaUrl } from '../../utils/media'
 import { marketing } from '../../api/modules/marketing'
 import type { MyCouponItem } from '../../types/entity'
@@ -11,7 +12,8 @@ import { userStore } from '../../store/userStore'
 import { myResidence } from '../../utils/residence'
 import { repairsApi } from '../../api/modules/repairs'
 import { uploadFile } from '../../api/request'
-import { care, homeServices } from '../../api/modules/care'
+import { callService } from '../../utils/hotline'
+import { care, homeServices, type Profile } from '../../api/modules/care'
 import { communityStore, yuan } from '../../store/communityStore'
 import { navigateTo } from '../../utils/router'
 
@@ -24,6 +26,7 @@ Page({
   closeLogin() { this.setData({ showAuthModal: false }) },
   afterLogin() {
     this.closeLogin()
+    if (this.data.tab === 'homeService') communityStore.setServiceTab('homeService', this.data.group)
     void this.onShow()
   },
   data: {
@@ -33,6 +36,8 @@ Page({
     tab: 'homeService' as 'homeService' | 'fee' | 'repair',
     services: [] as ServiceCardItem[],
     pendingConfirm: [0,0],
+    profiles: [] as Profile[], profile: null as Profile | null, profileIndex: 0,
+    profileBusy: false, profileError: false, response: '', sendingSOS: false,
     house: { name: '' },
     feeError: false, feeBusy: false, feeHouseId: '', feeRoom: '', paidView: false,
     feeHomes: [] as FeeHome[], feeHomeIndex: 0,
@@ -66,9 +71,16 @@ Page({
   async onShow() {
     this.setData({simulateFees:envConfig.env === 'DEV' || !!userStore.demo})
     this.syncTabBar(false)
-    await authApi.restoreSession()
+    const show = ++this.showVersion
+    const tab = communityStore.serviceTab || 'homeService'
+    const group = communityStore.serviceGroup || 0
+    const resetScroll = tab !== this.data.tab || group !== this.data.group || !!communityStore.requestedProfile
     if (this.data.tab !== 'fee') this.setData({ feeHouseId: '' })
-    this.setData({ tab: communityStore.serviceTab || 'homeService' })
+    this.setData({ tab, group, profileBusy: tab === 'homeService' && group === 1 && !!userStore.token })
+    this.displayGroup(group)
+    if (resetScroll) wx.pageScrollTo({ scrollTop: 0, duration: 0 })
+    await authApi.restoreSession()
+    if (show !== this.showVersion) return
     this.refresh()
     this.setData({ house: { name: '' } })
     if (this.data.tab !== 'fee') myResidence().then(result => {
@@ -76,7 +88,11 @@ Page({
     }).catch(() => {})
   },
 
+  showVersion: 0,
   onHide() {
+    this.showVersion++
+    this.requestVersion++
+    this.clearProfile()
     this.feeVersion = (this.feeVersion || 0) + 1
     this.syncTabBar(false)
   },
@@ -98,8 +114,10 @@ Page({
     const tab = e.currentTarget.dataset.tab as 'homeService' | 'fee' | 'repair'
     if (tab === this.data.tab) return
     if (tab !== 'fee') this.feeVersion = (this.feeVersion || 0) + 1
-    communityStore.setServiceTab(tab)
+    communityStore.setServiceTab(tab, this.data.group)
     this.setData({ tab })
+    if (tab !== 'homeService') this.clearProfile()
+    else if (this.data.group) void this.loadProfiles()
     if (tab === 'fee') this.loadFees()
   },
 
@@ -110,11 +128,14 @@ Page({
     const token = userStore.token
     const key = String(userStore.communityId) + ':' + userStore.userInfo?.id
     if (this.catalogueKey !== key) {
+      this.selectedId = ''
+      this.clearProfile()
       this.catalogue = []
       this.catalogueKey = key
-      this.setData({ services: [], pendingConfirm: [0,0], group: 0 })
+      this.setData({ services: [], pendingConfirm: [0,0] })
     }
     this.setData({ signedIn: !!token, loadingServices: !this.catalogue.length, serviceError: false })
+    if (this.data.tab === 'homeService' && this.data.group) void this.loadProfiles()
     const current = () => version === this.requestVersion && token === userStore.token
     if (token) care.visits().then(rows => {
       if (current()) this.setData({ pendingConfirm: ['NORMAL','ELDER'].map(type=>rows.filter(v=>v.serviceType===type && v.state==='delivered').length) })
@@ -136,16 +157,92 @@ Page({
   catalogueKey: '',
   displayGroup(group: number) {
     const type = group ? 'ELDER' : 'NORMAL'
-    this.setData({ group, services: this.catalogue.filter(row => row.serviceType === type) })
+    const profile = this.data.profile
+    const services = this.catalogue.filter(row => row.serviceType === type &&
+      (!group || !profile || row.levels.split(',').includes(profile.ability)))
+    this.setData({ group, services })
   },
   chooseGroup(e: WechatMiniprogram.TouchEvent) {
-    this.displayGroup(Number(e.currentTarget.dataset.index))
+    const group = Number(e.currentTarget.dataset.index)
+    if (group === this.data.group) return
+    communityStore.setServiceTab('homeService', group)
+    this.clearProfile()
+    this.displayGroup(group)
+    if (group) void this.loadProfiles()
+  },
+
+  profileVersion: 0,
+  selectedId: '',
+  clearProfile() {
+    this.profileVersion++
+    this.setData({ profiles: [], profile: null, profileIndex: 0, response: '', profileBusy: false, profileError: false })
+  },
+  async loadProfiles() {
+    this.clearProfile()
+    const token = userStore.token
+    if (!token) return
+    const version = this.profileVersion
+    const requested = communityStore.requestedProfile
+    this.setData({ profileBusy: true })
+    try {
+      const profiles = await care.profiles()
+      if (version !== this.profileVersion || token !== userStore.token) return
+      const index = profiles.findIndex(p => p.id === (requested || this.selectedId))
+      if (requested) {
+        communityStore.setServiceTab('homeService', 1)
+        if (index < 0) wx.showToast({title:'该长者档案已不可访问',icon:'none'})
+      }
+      this.setData({ profiles, profileBusy: false })
+      this.selectProfile(Math.max(0, index))
+    } catch {
+      if (version === this.profileVersion) this.setData({ profileBusy: false, profileError: true })
+    }
+  },
+  changeProfile(e: WechatMiniprogram.PickerChange) {
+    this.selectProfile(Number(e.detail.value))
+  },
+  selectProfile(index: number) {
+    const profile = this.data.profiles[index] || null
+    this.selectedId = profile?.id || ''
+    this.setData({ profileIndex: index, profile, response: '' })
+    this.displayGroup(1)
+    if (profile) void this.loadResponse(profile.id)
+  },
+  async loadResponse(id: string) {
+    const version = this.profileVersion
+    const response = await care.response(id).catch(() => '')
+    if (version === this.profileVersion && this.data.profile?.id === id) this.setData({ response })
+  },
+  goHealth() {
+    const profile = this.data.profile
+    if (profile) navigateTo('/subpackages/elder_pkg/health/health?id=' + profile.id)
+  },
+  goRecords() {
+    const profile = this.data.profile
+    if (profile) navigateTo('/subpackages/elder_pkg/records/records?profile=' + profile.id)
+  },
+  dial() { return callService() },
+  async sos() {
+    const profile = this.data.profile
+    if (!profile || this.data.sendingSOS) return
+    this.setData({ sendingSOS: true })
+    try {
+      const result = await wx.showModal({ title: '登记物业求助', content: '为' + profile.name + '登记求助，需等待物业查看。紧急情况请直接拨打当地紧急服务电话。' })
+      if (!result.confirm || this.data.profile?.id !== profile.id) return
+      await care.write('sos/' + profile.id, {}, 'POST')
+      void this.loadResponse(profile.id)
+      wx.showToast({ title: '已登记，待物业响应', icon: 'none' })
+    } catch { wx.showToast({ title: '登记失败，请直接电话联系', icon: 'none' }) }
+    finally { this.setData({ sendingSOS: false }) }
   },
   async book(e: WechatMiniprogram.TouchEvent) {
     const svc = this.data.services.find(s => s.id === e.currentTarget.dataset.id)
     if (!svc) return
     if (!userStore.token) return this.setData({ showAuthModal: true })
-    if (svc.serviceType === 'ELDER') return openElderBooking(svc.id)
+    if (svc.serviceType === 'ELDER') {
+      if (this.data.profileBusy || this.data.profileError) return
+      return openElderBooking(svc.id, this.data.profile?.id)
+    }
     try {
       const home = await myResidence()
       if (!home?.count) {
@@ -406,7 +503,12 @@ Page({
     this.setData({ repairDesc: e.detail.value })
   },
 
-  onPhoto() {
+  async onPhoto() {
+    if (userStore.demo) {
+      const path = await demoImage()
+      if (path) this.setData({photoUrls:[...this.data.photoUrls,path].slice(0,3)})
+      return
+    }
     const remain = 3 - this.data.photoUrls.length
     if (remain <= 0) return
     wx.chooseMedia({

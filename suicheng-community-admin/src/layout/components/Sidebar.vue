@@ -3,9 +3,12 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, type RouteRecordRaw } from 'vue-router'
 import { ArrowDown } from '@element-plus/icons-vue'
 import AppIcon from '@/components/common/AppIcon.vue'
+import { useMerchantTodos } from '@/store/modules/merchantTodos'
+import { useUserStore } from '@/store/modules/user'
 import { useAppStore } from '@/store/modules/app'
 
 interface MenuItem {
+  badgeKey?: string
   path: string
   title: string
   icon: string
@@ -33,6 +36,15 @@ const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
 
+const todos = useMerchantTodos()
+const user = useUserStore()
+watch(() => user.token, token => {
+  todos.setCount()
+  if (token && route.name !== 'Dashboard' && route.name !== 'MallApplications') {
+    void todos.refresh()
+  }
+}, { immediate: true })
+
 const collapsed = computed(() => appStore.sidebarCollapsed)
 
 // 手风琴模式：同一时间仅允许展开一个分组
@@ -47,6 +59,7 @@ const menuGroups = computed<MenuGroup[]>(() => {
     const list = map.get(r.meta.group) || []
     list.push({
       path: r.path,
+      badgeKey: r.meta.badgeKey,
       title: r.meta.title,
       icon: r.meta.icon || 'dashboard',
       order: r.meta.order ?? 99,
@@ -195,6 +208,7 @@ function go(path: string) {
                   :class="route.path === item.path ? 'text-[#0e8a5f]' : 'text-[#8c959f] group-hover:text-[#111827]'"
                 />
                 <span class="truncate">{{ item.title }}</span>
+                <span v-if="item.badgeKey === 'merchants' && todos.count" class="rounded-full bg-red-500 px-1.5 text-xs leading-5 text-white">{{ todos.count }}</span>
               </button>
             </div>
           </el-popover>
@@ -254,6 +268,7 @@ function go(path: string) {
                       :class="route.path === item.path ? 'text-[#0e8a5f]' : 'text-[#8c959f] group-hover:text-[#111827]'"
                     />
                     <span class="flex-1 truncate text-left whitespace-nowrap">{{ item.title }}</span>
+                    <span v-if="item.badgeKey === 'merchants' && todos.count" class="rounded-full bg-red-500 px-1.5 text-xs leading-5 text-white">{{ todos.count }}</span>
                   </button>
                 </div>
               </div>

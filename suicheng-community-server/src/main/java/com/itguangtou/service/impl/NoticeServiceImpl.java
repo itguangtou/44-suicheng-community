@@ -145,7 +145,7 @@ public class NoticeServiceImpl extends ServiceImpl<AnnouncementMapper, Announcem
         long community = currentCommunityId();
         var notices = lambdaQuery().eq(Announcement::getCommunityId, community)
                 .eq(Announcement::getActive, true)
-                .orderByDesc(Announcement::getPinned, Announcement::getId).list();
+                .orderByDesc(Announcement::getPinned, Announcement::getCreatedAt, Announcement::getId).list();
         if (notices.isEmpty()) {
             return List.of();
         }
@@ -171,7 +171,7 @@ public class NoticeServiceImpl extends ServiceImpl<AnnouncementMapper, Announcem
                 Wrappers.<AnnouncementRemind>lambdaQuery()
                         .eq(AnnouncementRemind::getCommunityId, community)
                         .in(AnnouncementRemind::getNoticeId, noticeIds)
-                        .orderByDesc(AnnouncementRemind::getId)
+                        .orderByDesc(AnnouncementRemind::getCreatedAt, AnnouncementRemind::getId)
         ).stream().collect(Collectors.groupingBy(AnnouncementRemind::getNoticeId));
 
         return notices.stream().map(n -> {

@@ -207,14 +207,20 @@ function loadSnapshot(): CommunitySnapshot {
   return init
 }
 
+type ServiceTab = 'homeService' | 'fee' | 'repair'
+interface ServiceTarget { serviceTab: ServiceTab; serviceGroup: number; requestedProfile: string }
+
 export const communityStore = observable({
   data: loadSnapshot(),
-  reloadSession: action(function (this: {data: CommunitySnapshot; serviceTab: string; elderActAs: string}) {
+  reloadSession: action(function (this: ServiceTarget & {data: CommunitySnapshot; elderActAs: string}) {
     this.data = loadSnapshot()
     this.serviceTab = 'homeService'
+    this.serviceGroup = 0
+    this.requestedProfile = ''
     this.elderActAs = 'self'
   }),
-  serviceTab: 'homeService' as 'homeService' | 'fee' | 'repair',
+  serviceTab: 'homeService' as ServiceTab,
+  serviceGroup: 0, requestedProfile: '',
   elderActAs: 'family' as 'self' | 'family',
 
   persist() {
@@ -227,8 +233,10 @@ export const communityStore = observable({
     this.persist()
   }),
 
-  setServiceTab: action(function (this: { serviceTab: 'homeService' | 'fee' | 'repair' }, tab: 'homeService' | 'fee' | 'repair') {
+  setServiceTab: action(function (this: ServiceTarget, tab: ServiceTab, group = 0, profile = '') {
     this.serviceTab = tab
+    if (tab === 'homeService') this.serviceGroup = group
+    this.requestedProfile = profile
   }),
 
   /* -------- 基础查询 -------- */

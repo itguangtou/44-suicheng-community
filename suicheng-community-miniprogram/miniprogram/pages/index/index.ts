@@ -50,7 +50,7 @@ Page({
     notice: { id: '', title: '' },
     goodsHint: '', servicesHint: '',
     goods: [] as Array<{ id: string; name: string; desc: string; icon: string; cover: string; cat: string; price: string; unit: string }>,
-    services: [] as Array<{ id: string; name: string; tag: string; icon: string; cover: string; desc: string; price: string; sold: number }>,
+    services: [] as Array<{ id: string; name: string; serviceType: string; tag: string; icon: string; cover: string; desc: string; price: string; sold: number }>,
     quick: QUICK_ENTRIES,
     banners: HOME_BANNERS,
     bannerIndex: 0,
@@ -201,8 +201,8 @@ Page({
       return
     }
     if (key === 'fee') { this.goFee(); return }
-    if (key === 'repair' || key === 'service') {
-      communityStore.setServiceTab(key === 'service' ? 'homeService' : key)
+    if (key === 'repair' || key === 'service' || key === 'elder') {
+      communityStore.setServiceTab(key === 'repair' ? 'repair' : 'homeService', key === 'elder' ? 1 : 0)
       switchTab('/pages/service/service')
       return
     }
@@ -217,9 +217,6 @@ Page({
     if (key === 'charging') {
       navigateTo('/subpackages/community_pkg/charging/charging')
       return
-    }
-    if (key === 'elder') {
-      navigateTo('/subpackages/elder_pkg/elder/elder')
     }
   },
 
@@ -250,7 +247,10 @@ Page({
     const action = e.currentTarget.dataset.action as HomeBanner['action']
     const handlers: Record<HomeBanner['action'], () => void> = {
       mall: () => switchTab('/pages/mall/mall'),
-      elder: () => navigateTo('/subpackages/elder_pkg/elder/elder'),
+      elder: () => {
+        communityStore.setServiceTab('homeService', 1)
+        switchTab('/pages/service/service')
+      },
       service: () => {
         communityStore.setServiceTab('homeService')
         switchTab('/pages/service/service')
@@ -281,8 +281,9 @@ Page({
     navigateTo(`/subpackages/community_pkg/noticeDetail/noticeDetail?id=${this.data.notice.id}`)
   },
 
-  goService() {
-    communityStore.setServiceTab('homeService')
+  goService(e: WechatMiniprogram.TouchEvent) {
+    const item = this.data.services.find(row => row.id === e.currentTarget.dataset.id)
+    communityStore.setServiceTab('homeService', item?.serviceType === 'ELDER' ? 1 : 0)
     switchTab('/pages/service/service')
   },
 })

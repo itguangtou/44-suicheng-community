@@ -1,9 +1,29 @@
 <view class="panel {{propertyMode?'property':'merchant'}}">
   <view wx:if="{{busy||failed}}" class="box muted" bindtap="load">{{busy?'正在核对订单…':'加载失败，点击重试'}}</view>
   <block wx:else>
-    <view class="box overview">
-      <view class="store-name" wx:if="{{!propertyMode&&shopName}}">{{shopName}}</view>
-      <view class="split"><text>待结算 · {{propertyMode?summary.shops+' 家商家':summary.count+' 笔订单'}}</text><text bindtap="rules">结算规则 ›</text></view>
+    <view wx:if="{{!propertyMode}}" class="box merchant-summary">
+      <view class="split">
+        <view class="shop">
+          <t-icon name="shop" size="34rpx" color="#bc4611" />
+          <text class="shop-name">{{shopName || '商家对账'}}</text>
+        </view>
+        <view class="rules" bindtap="rules">结算规则<t-icon name="chevron-right" size="26rpx" /></view>
+      </view>
+      <view class="summary-body {{summary.gross.length > 9 ? 'stacked' : ''}}">
+        <view class="balance">
+          <view>应结金额</view>
+          <view class="amount"><text wx:if="{{!summary.missing}}" class="currency">¥</text>{{summary.net}}</view>
+          <view>待结算 · {{summary.count}} 笔订单</view>
+        </view>
+        <view class="breakdown">
+          <view>成交金额<text>¥{{summary.gross}}</text></view>
+          <view>服务费<text>{{summary.missing?'—':'¥'+summary.cost}}</text></view>
+        </view>
+      </view>
+      <view wx:if="{{summary.missing}}" class="warning">合同未配置，暂无法计算应结总额</view>
+    </view>
+    <view wx:else class="box overview">
+      <view class="split"><text>待结算 · {{summary.shops}} 家商家</text><text bindtap="rules">结算规则 ›</text></view>
       <view class="numbers">
         <view><text>¥{{summary.gross}}</text>待分账成交</view>
         <view><text>{{summary.missing?'—':'¥'+summary.cost}}</text>平台服务费</view>

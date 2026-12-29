@@ -47,6 +47,7 @@ public interface VisitQueryMapper {
         private String fullRoom;
         private String profileId;
         private String person;
+        private LocalDateTime stateTime;
         private String scheduledAt;
         private String status;
         private String staff;

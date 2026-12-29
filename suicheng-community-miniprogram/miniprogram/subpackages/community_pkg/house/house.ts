@@ -1,4 +1,5 @@
-import { API_CONFIG } from '../../../api/config'
+import { demoImage } from '../../../utils/demoImage'
+import { resolveMediaUrl } from '../../../api/request'
 import { authApi } from '../../../api/modules/auth'
 import { houseApi, type HouseMemberVo, type HouseTreeBuilding } from '../../../api/modules/house'
 import { userStore } from '../../../store/userStore'
@@ -6,16 +7,12 @@ import { userStore } from '../../../store/userStore'
 const RELATIONS = ['本人', '配偶', '子女', '租户', '监护家属'] as const
 
 interface HouseMemberView extends HouseMemberVo {
+  expired: boolean
   statusText: string
   statusClass: string
 }
 
-function toFullUrl(url: string): string {
-  if (!url) return ''
-  if (url.startsWith('http://') || url.startsWith('https://')) return url
-  const origin = API_CONFIG.baseUrl.replace(/\/api$/, '')
-  return `${origin}${url}`
-}
+const toFullUrl = resolveMediaUrl
 
 Page({
   data: {
@@ -61,15 +58,16 @@ Page({
     try {
       const records = await houseApi.listMyMembers()
       const houses: HouseMemberView[] = (records || []).map((item) => {
-        const statusText =
+        const expired = !!item.validUntil && item.validUntil < new Date(Date.now()+28800000).toISOString().slice(0,10)
+        const statusText = expired ? '已过期' :
           item.authStatus === 'approved' ? '已认证' : item.authStatus === 'rejected' ? '已驳回' : '审核中'
-        const statusClass =
+        const statusClass = expired ? 'tag-warn' :
           item.authStatus === 'approved' ? 'tag-owner' : item.authStatus === 'rejected' ? 'tag-danger' : 'tag-warn'
         return {
           ...item,
           fullRoom: item.fullRoom || `房屋 #${item.houseId}`,
           area: item.area || 0,
-          statusText,
+          expired, statusText,
           statusClass,
         }
       })
@@ -324,6 +322,13 @@ Page({
   async chooseCertImage() {
     const remain = 3 - this.data.certUrls.length
     if (remain <= 0) return
+    if (userStore.demo) {
+      const path = await demoImage()
+      if (!path) return
+      const {url} = await houseApi.uploadImage(path)
+      this.setData({certUrls:[...this.data.certUrls,url], certPreviewUrls:[...this.data.certPreviewUrls,toFullUrl(url)]})
+      return
+    }
     const decision = await wx.showModal({
       title: '上传房屋证明',
       content: '选中后将立即上传，提交申请后由本社区物业核验居住资格。材料可能暴露身份、住址和财产信息，请先遮挡无关信息。取消将不上传，可能无法完成认证。',

@@ -3,7 +3,9 @@
 <mapper namespace="com.itguangtou.mapper.TradeQueryMapper">
     <select id="lockProduct" resultType="com.itguangtou.mapper.TradeQueryMapper$LockProductRow">
         select p.shop_id,s.shop,p.name,p.price,p.stock,p.cover from tb_product p join tb_shop_application s on s.id=p.shop_id
-        where p.id=#{product} and s.community_id=#{community} and s.status='approved' and p.status='on' and not exists(select 1 from tb_shop_pause x where x.shop_id=s.id) for update
+        where p.id=#{product} and s.community_id=#{community} and s.status='approved' and p.status='on'
+        and (s.pay_state='active' <if test="simulation">or s.pay_state='simulated'</if>)
+        and not exists(select 1 from tb_shop_pause x where x.shop_id=s.id) for update
     </select>
 
     <select id="lockDiscount" resultType="Long">
@@ -13,12 +15,12 @@
     </select>
 
     <select id="orders" resultType="com.itguangtou.mapper.TradeQueryMapper$OrdersRow">
-        select o.*,exists(select 1 from tb_order_review v where v.order_id=o.id) reviewed,t.amount total,t.created_at,t.expires_at,t.delivery,t.recipient,t.phone,t.address,t.remark
+        select o.*,exists(select 1 from tb_order_review v where v.order_id=o.id) reviewed,t.amount total,t.created_at,t.expires_at,coalesce(o.delivery,t.delivery) delivery,s.location shop_location,t.recipient,t.phone,t.address,t.remark
         from tb_shop_order o join tb_trade t on t.id=o.trade_id join tb_shop_application s on s.id=o.shop_id
         where
         <choose>
-            <when test="merchantCommunity == null">t.user_id=#{user}</when>
-            <otherwise>s.user_id=#{user} and s.community_id=#{merchantCommunity} and s.status='approved' and t.state='paid'</otherwise>
+            <when test="merchantShopId == null">t.user_id=#{user}</when>
+            <otherwise>s.user_id=#{user} and s.id=#{merchantShopId} and s.community_id=t.community_id and s.status='approved' and t.state='paid'</otherwise>
         </choose>
         order by t.created_at desc,o.trade_id,o.shop_id
     </select>
@@ -27,8 +29,8 @@
         select o.state from tb_shop_order o join tb_trade t on o.trade_id=t.id
         join tb_shop_application s on o.shop_id=s.id where o.id=#{order} and t.state='paid' and
         <choose>
-            <when test="merchantCommunity == null">t.user_id=#{user}</when>
-            <otherwise>s.user_id=#{user} and s.community_id=#{merchantCommunity} and s.status='approved'</otherwise>
+            <when test="merchantShopId == null">t.user_id=#{user}</when>
+            <otherwise>s.user_id=#{user} and s.id=#{merchantShopId} and s.community_id=t.community_id and s.status='approved'</otherwise>
         </choose>
         for update
     </select>

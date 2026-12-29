@@ -9,6 +9,7 @@ interface RequestOptions {
   header?: Record<string, string>
   showLoading?: boolean
   silent?: boolean
+  onFieldError?: (field: string, message: string) => void
   onboardingToken?: string
 }
 
@@ -130,7 +131,10 @@ export function request<T = unknown>(options: RequestOptions, retried = false): 
               resolve(body.data)
               return
             }
-            if (!silent) {
+            const field = (body.data as {field?:unknown} | null)?.field
+            if (body.code === 400 && typeof field === 'string' && options.onFieldError) {
+              options.onFieldError(field, body.msg)
+            } else if (!silent) {
               wx.showToast({ title: body.msg || '请求失败', icon: 'none' })
             }
             reject(new Error(body.msg || 'Request failed'))

@@ -21,7 +21,7 @@
         <view class="flex1">
           <view class="row h-name-row">
             <text class="h-name ellipsis">{{item.fullRoom}}</text>
-            <text class="tag tag-owner" wx:if="{{item.isMain}}">默认</text>
+            <text class="tag tag-owner" wx:if="{{item.isMain && !item.expired}}">默认</text>
           </view>
           <view class="h-meta tabular">{{item.area}}㎡ · {{item.relation}} · {{item.name}}</view>
         </view>
@@ -30,10 +30,10 @@
 
       <view class="h-foot">
         <text class="h-foot-tip">
-          {{item.validUntil ? ('租期至 ' + item.validUntil) : '已开通缴费、报修与便民服务'}}
+          {{item.validUntil ? ('有效期至 ' + item.validUntil) : '已开通缴费、报修与便民服务'}}
         </text>
         <view class="h-ops">
-          <text class="h-set" wx:if="{{!item.isMain}}" data-id="{{item.id}}" bindtap="setMain">
+          <text class="h-set" wx:if="{{!item.isMain && !item.expired}}" data-id="{{item.id}}" bindtap="setMain">
             设为默认
           </text>
         </view>

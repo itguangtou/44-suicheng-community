@@ -1,8 +1,10 @@
+import { categoryTitle, loadInbox, markRead, scopeKey, type Group, type Message } from './inbox'
 import { request } from '../../../api/request'
 import { care } from '../../../api/modules/care'
 import { trade } from '../../../api/modules/trade'
 import { userStore } from '../../../store/userStore'
-import { navigateTo, redirectTo } from '../../../utils/router'
+import { communityStore } from '../../../store/communityStore'
+import { navigateTo, redirectTo, switchTab } from '../../../utils/router'
 
 const titles = { inbox:'消息与待办', statement:'模拟支付与退款记录', health: '养老档案', records: '养老记录', reviews: '我的评价' }
 type Kind = keyof typeof titles
@@ -17,17 +19,6 @@ interface Row {
 }
 
 async function loadRows(kind: Kind): Promise<Row[]> {
-  if (kind==='inbox') {
-    const entries=await request<Array<{kind:string;ref:string;title:string;stamp:string}>>({url:'/inbox'})
-    const paths:Record<string,[string,string]>={
-      fee:['缴费','community_pkg/feeRecord/feeRecord?bill='],repair:['报修','community_pkg/repair/repair?id='],
-      mall:['订单','mall_pkg/trade/trade?id='],shop:['接单','merchant_pkg/home/home?branch='],
-      health:['健康','elder_pkg/health/health?id='],visit:['预约','elder_pkg/records/records?id='],
-      sos:['求助','elder_pkg/elder/elder?profile='],notice:['公告','community_pkg/noticeDetail/noticeDetail?id='],
-    }
-    return entries.filter(e=>paths[e.kind]).map((e,i)=>({id:String(i),title:e.title,detail:e.stamp,label:paths[e.kind][0],
-      url:'/subpackages/'+paths[e.kind][1]+encodeURIComponent(e.ref)}))
-  }
   if (kind==='statement') {
     const entries=await request<Array<{kind:string;reference:string;title:string;amount:number;state:string;created:string}>>({url:'/simulation/mine'})
     return entries.map((e,i)=>({
@@ -66,16 +57,20 @@ Page({
     loading: true,
     failed: false,
     rows: [] as Row[],
+    category: '', unread: 0,
+    groups: [] as Group[], messages: [] as Message[],
   },
   version: 0,
+  scope: '',
 
   onLoad(query) {
     const kind = query.kind==='inbox' || query.kind==='statement' || query.kind === 'reviews' || query.kind === 'records' ? query.kind : 'health'
-    this.setData({ kind, title: titles[kind] })
+    const category = kind === 'inbox' && categoryTitle(query.category || '') ? query.category || '' : ''
+    this.setData({ kind, category, title: categoryTitle(category) || titles[kind] })
   },
 
   onShow() { this.load() },
-  onHide() { this.version++; this.setData({ rows:[] }) },
+  onHide() { this.version++; this.setData({ rows:[], groups:[], messages:[], unread:0 }) },
   onUnload() { this.version++ },
 
   async load() {
@@ -84,6 +79,21 @@ Page({
     const kind = this.data.kind
     this.setData({ loading: true, failed: false, rows: [] })
     try {
+      if (kind === 'inbox') {
+        const scope = scopeKey()
+        const groups = await loadInbox(scope)
+        if (version !== this.version) return
+        if (!scope || scope !== scopeKey() || token !== userStore.token) throw Error('session changed')
+        this.scope = scope
+        const category = this.data.category
+        const visible = category ? groups.filter(group => group.key === category) : groups
+        this.setData({
+          loading: false, groups: category ? [] : groups,
+          messages: category ? visible[0]?.messages || [] : [],
+          unread: visible.reduce((sum,group) => sum + group.unread, 0),
+        })
+        return
+      }
       const rows = await loadRows(kind)
       if (version !== this.version) return
       if (token !== userStore.token) {
@@ -91,10 +101,39 @@ Page({
         return
       }
       this.setData({ rows, loading: false })
-      if (kind!=='inbox' && kind!=='statement' && kind !== 'reviews' && rows.length === 1) redirectTo(rows[0].url)
+      if (kind!=='statement' && kind !== 'reviews' && rows.length === 1) redirectTo(rows[0].url)
     } catch {
       if (version === this.version) this.setData({ failed: true, loading: false })
     }
+  },
+
+  openGroup(e: WechatMiniprogram.BaseEvent) {
+    const category = e.currentTarget.dataset.category
+    if (categoryTitle(category)) navigateTo('/subpackages/community_pkg/personalRecords/personalRecords?kind=inbox&category=' + category)
+  },
+  openMessage(e: WechatMiniprogram.BaseEvent) {
+    const message = this.data.messages[Number(e.currentTarget.dataset.index)]
+    if (!message || this.scope !== scopeKey()) return
+    if (message.unread) markRead(this.scope, [message.id])
+    if (message.profileId !== undefined) {
+      communityStore.setServiceTab('homeService', 1, message.profileId)
+      switchTab(message.url)
+      return
+    }
+    navigateTo(message.url)
+  },
+  readAll() {
+    const { messages, groups, unread } = this.data
+    if (!unread) return
+    const ids = messages.filter(m => m.unread).map(m => m.id)
+    for (const group of groups) {
+      for (const m of group.messages) if (m.unread) ids.push(m.id)
+    }
+    if (!markRead(this.scope, ids)) return
+    this.setData({
+      unread: 0, groups: groups.map(group => ({ ...group, unread: 0 })),
+      messages: messages.map(message => ({ ...message, unread: false })),
+    })
   },
 
   openRow(e: WechatMiniprogram.BaseEvent) {

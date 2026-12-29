@@ -8,7 +8,7 @@ import java.util.List;
 
 @Mapper
 public interface OperationsQueryMapper {
-    List<LedgerRow> ledger(@Param("community") Long community, @Param("merchant") Long merchant);
+    List<LedgerRow> ledger(@Param("community") Long community, @Param("shopId") Long shopId);
 
     List<LockDisputeRow> lockDispute(@Param("community") Long community, @Param("order") String order);
 
@@ -16,7 +16,7 @@ public interface OperationsQueryMapper {
 
     List<LockUnsettledRow> lockUnsettled(@Param("shop") Long shop, @Param("cutoff") LocalDateTime cutoff);
 
-    List<SettlementsRow> settlements(@Param("community") Long community, @Param("user") Long user);
+    List<SettlementsRow> settlements(@Param("community") Long community, @Param("shopId") Long shopId);
 
     int approve(@Param("staff") Long staff,
             @Param("id") String id,
@@ -26,12 +26,12 @@ public interface OperationsQueryMapper {
 
     List<StoreReviewsRow> storeReviews(@Param("community") Long community, @Param("shop") Long shop);
 
-    List<ReviewsRow> reviews(@Param("community") Long community, @Param("merchant") Long merchant);
+    List<ReviewsRow> reviews(@Param("community") Long community, @Param("shopId") Long shopId);
 
     int reply(@Param("text") String text,
             @Param("id") String id,
             @Param("community") Long community,
-            @Param("merchant") Long merchant);
+            @Param("shopId") Long shopId);
 
     @lombok.Data
     class LedgerRow {
@@ -43,6 +43,7 @@ public interface OperationsQueryMapper {
         private Long fee;
         private String createdAt;
         private String completedAt;
+        private String stateTime;
         private String tradeId;
         private String reason;
     }

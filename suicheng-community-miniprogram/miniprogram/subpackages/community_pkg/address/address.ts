@@ -1,9 +1,10 @@
+import { authApi } from '../../../api/modules/auth'
 import { personalApi, type Address } from '../../../api/modules/personal'
 import { houseApi } from '../../../api/modules/house'
 import { userStore } from '../../../store/userStore'
 
 function blank(): Address {
-  return { recipient: '', phone: userStore.userInfo?.phone || '', detail: '', tag: '', primary: false }
+  return { recipient: userStore.userInfo?.name || '', phone: userStore.userInfo?.phone || '', detail: '', tag: '', primary: false }
 }
 
 Page({
@@ -14,20 +15,25 @@ Page({
     editing: false,
     busy: false,
     error: false,
-    choosing: false,
+    choosing: false, canGetPhone: false,
     managing: false,
     selected: {} as Record<string, boolean>,
     selectedCount: 0,
   },
   onLoad(query: Record<string, string | undefined>) {
-    this.setData({ choosing: query.choose === '1' })
+    this.setData({ canGetPhone: !userStore.demo && !userStore.userInfo?.phone, choosing: query.choose === '1' })
     this.load()
   },
+  initialized: false,
   async load() {
     this.setData({ busy: true, error: false, managing: false, selected: {}, selectedCount: 0 })
     try {
       const list = await personalApi.addresses()
       this.setData({ list })
+      if (this.data.choosing && !list.length && !this.initialized) {
+        this.setData({ draft: { ...blank(), primary: true }, editing: true })
+      }
+      this.initialized = true
     } catch {
       this.setData({ error: true })
     } finally { this.setData({ busy: false }) }
@@ -57,6 +63,9 @@ Page({
       return
     }
     if (!this.data.choosing) return this.edit(e)
+    this.choose(row)
+  },
+  choose(row: Address) {
     this.getOpenerEventChannel?.().emit?.('address', row)
     wx.navigateBack()
   },
@@ -70,6 +79,15 @@ Page({
     this.setData({ ['draft.' + e.currentTarget.dataset.key]: e.detail.value })
   },
   toggle() { this.setData({ 'draft.primary': !this.data.draft.primary }) },
+  async getPhone(e: WechatMiniprogram.ButtonGetPhoneNumber) {
+    if (!e.detail.code || this.data.busy) return
+    this.setData({ busy: true })
+    try {
+      const user = await authApi.bindWxPhone(e.detail.code)
+      if (user.phone) this.setData({ 'draft.phone': user.phone, canGetPhone: false })
+    } catch { /* 仍可手动填写 */ }
+    finally { this.setData({ busy: false }) }
+  },
   async importHouse() {
     try {
       const homes = await houseApi.listMyHouses()
@@ -90,9 +108,16 @@ Page({
     }
     this.setData({ busy: true })
     try {
+      const existing = new Set(this.data.list.map(row => String(row.id)))
       await personalApi.save(d)
       this.setData({ editing: false, homes: [] })
       await this.load()
+      if (this.data.choosing && !this.data.error) {
+        const saved = this.data.list.find(row => d.id != null ? String(row.id) === String(d.id)
+          : !existing.has(String(row.id)) && row.phone === d.phone && row.detail.trim() === d.detail.trim()
+            && row.recipient.trim() === d.recipient.trim())
+        if (saved) this.choose(saved)
+      }
     } catch { this.setData({ busy: false }) }
   },
   async removeSelected() {

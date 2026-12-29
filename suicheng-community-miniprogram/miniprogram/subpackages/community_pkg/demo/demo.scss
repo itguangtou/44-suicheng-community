@@ -1,13 +1,226 @@
-.demo { padding: 54rpx 32rpx; color:#173734; line-height:1.6; font-size:28rpx; }
-.caption,.demo-consent { color:#087960; font-size:26rpx; }
-.title { font-weight:700; font-size:48rpx; margin:10rpx 0 20rpx; }
-.panel { margin-top:32rpx; padding:32rpx; background:white; border-radius:26rpx; }
-.note,.hint { color:#526765; font-size:26rpx; }
-.hint { margin-top:24rpx; }
-.error { color:#ba3526; margin:20rpx 0; }
-input { padding:20rpx 24rpx; height:54rpx; background:#f1f6f5; margin-bottom:24rpx; border-radius:16rpx; }
-button.primary { background:#087960; color:white; margin-top:32rpx; width:100%; }
-button.reset { background:white; color:#815539; font-size:26rpx; margin-top:24rpx; }
-.grid { display:grid; grid-template-columns:1fr 1fr; gap:16rpx; margin-top:30rpx; }
-.persona { text-align:center; padding:19rpx 0; border:2rpx solid #dbe5e4; border-radius:14rpx; }
-.active { background:#daf6eb; color:#046750; border-color:#198565; }
+@import '../../../assets/styles/variables.scss';
+
+$ink: #142e50;
+$muted: #60748c;
+
+page { background: #f5f8fc; }
+
+.demo {
+  min-height: 100vh;
+  background: linear-gradient(#eaf7ff 0, #eaf7ff 300rpx, #f5f8fc 670rpx);
+  color: $ink;
+  padding: 0 36rpx calc(44rpx + env(safe-area-inset-bottom));
+}
+
+.masthead {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 -36rpx;
+  padding: 46rpx 24rpx 54rpx;
+  text-align: center;
+}
+
+.community {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 300rpx;
+  pointer-events: none;
+}
+
+.brand {
+  position: relative;
+  width: 112rpx;
+  height: 112rpx;
+  margin-bottom: 24rpx;
+  border-radius: 28rpx;
+  box-shadow: 0 10rpx 24rpx rgba(14, 94, 171, .16);
+}
+
+.heading {
+  position: relative;
+  font-weight: 700;
+  font-size: 46rpx;
+  line-height: 1.35;
+  letter-spacing: 2rpx;
+}
+
+.subtitle {
+  position: relative;
+  color: $muted;
+  font-size: 27rpx;
+  margin-top: 12rpx;
+  max-width: 78%;
+  overflow-wrap: anywhere;
+}
+
+.panel {
+  position: relative;
+  margin-top: -8rpx;
+  padding: 44rpx 36rpx 34rpx;
+  background: #fff;
+  border-radius: 34rpx;
+  box-shadow: 0 14rpx 48rpx rgba(43, 89, 145, .08);
+}
+
+.field-label {
+  font-size: 29rpx;
+  font-weight: 600;
+}
+
+.password-label { margin-top: 32rpx; }
+
+.field {
+  display: flex;
+  align-items: center;
+  margin-top: 14rpx;
+  height: 98rpx;
+  padding-left: 26rpx;
+  background: #f6f9fd;
+  border: 2rpx solid #e3ebf4;
+  border-radius: 18rpx;
+}
+
+.focused {
+  border-color: $owner-primary;
+  background: white;
+  box-shadow: 0 0 0 6rpx rgba(22, 119, 255, .08);
+}
+
+// 由外框负责留白，原生输入框和占位文字共用完整的行高。
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 54rpx;
+  line-height: 54rpx;
+  padding: 0;
+  margin: 0 0 0 18rpx;
+  font-size: 30rpx;
+  color: $ink;
+}
+
+.placeholder { color: #8495a9; }
+
+.field-action,
+.tick,
+.agreement,
+.demo-consent,
+.safety,
+.help,
+.persona,
+.session-header {
+  display: flex;
+  align-items: center;
+}
+
+.field-action {
+  justify-content: center;
+  width: 90rpx;
+  height: 100%;
+}
+
+.agreement {
+  color: #4e6279;
+  font-size: 26rpx;
+  margin: 22rpx 0;
+  flex-wrap: wrap;
+}
+
+.demo-consent,
+.terms { line-height: 76rpx; }
+
+.tick {
+  width: 34rpx;
+  height: 34rpx;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2rpx solid #b6c6d7;
+  margin-right: 12rpx;
+}
+
+.checked {
+  border-color: $owner-primary;
+  background: $owner-primary;
+}
+
+.link { color: #1168d9; }
+
+.error {
+  color: $status-danger;
+  font-size: 26rpx;
+  margin: 0 0 24rpx;
+}
+
+button.primary {
+  width: 100%;
+  padding: 0;
+  line-height: 96rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: white;
+  background: linear-gradient(110deg, $owner-primary, #148bf5);
+  border-radius: 20rpx;
+  box-shadow: 0 10rpx 22rpx rgba(22, 119, 255, .17);
+}
+
+button.primary::after,
+button.reset::after { border: 0; }
+button.primary[disabled], .pressed { opacity: .78; }
+
+.safety, .help {
+  justify-content: center;
+  gap: 10rpx;
+  color: $muted;
+  font-size: 24rpx;
+}
+
+.safety { margin-top: 34rpx; }
+.help {
+  margin-top: 18rpx;
+  padding: 24rpx 0;
+  font-size: 26rpx;
+  color: #496989;
+}
+
+.signed-in .masthead { padding-top: 40rpx; }
+.session-header { justify-content: space-between; margin-bottom: 12rpx; }
+.session-info { font-size: 25rpx; color: $muted; line-height: 1.65; overflow-wrap: anywhere; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16rpx;
+  margin: 32rpx 0;
+}
+
+.persona {
+  justify-content: center;
+  gap: 8rpx;
+  min-height: 88rpx;
+  border: 2rpx solid #e3ebf4;
+  border-radius: 18rpx;
+  font-size: 27rpx;
+}
+
+.active {
+  background: $owner-primary-soft;
+  color: $owner-primary-dark;
+  border-color: $owner-primary;
+}
+
+button.reset {
+  width: 100%;
+  margin-top: 24rpx;
+  background: white;
+  color: #985316;
+  font-size: 26rpx;
+}
+
+@media (max-width: 340px) {
+  .demo { padding-left: 24rpx; padding-right: 24rpx; }
+  .masthead { margin: 0 -24rpx; }
+  .panel { padding: 36rpx 28rpx 28rpx; }
+}

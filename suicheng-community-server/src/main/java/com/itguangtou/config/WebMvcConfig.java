@@ -30,6 +30,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns(
+                        "/",
                         "/auth/wx-login",
                         "/public/catalog/products", "/public/care/items",
                         "/public/operations/storefront/{shop}", "/public/notices",

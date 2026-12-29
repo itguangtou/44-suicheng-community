@@ -19,7 +19,7 @@
         from tb_shop_application a left join tb_shop_contract c on c.shop_id=a.id
         left join tb_shop_profile p on p.shop_id=a.id
         where a.community_id=#{community}
-        <if test="owner != null">and a.user_id=#{owner} and a.status='approved'</if>
+        <if test="shopId != null">and a.id=#{shopId} and a.status='approved'</if>
         order by a.id
     </select>
     <select id="items" resultType="com.itguangtou.mapper.SettlementQueryMapper$Item">
@@ -31,7 +31,7 @@
         left join tb_settlement s on s.id=l.settlement_id and s.shop_id=a.id
         where a.community_id=#{community} and a.status='approved' and t.state='paid'
         and o.state='completed' and o.completed_at is not null
-        <if test="owner != null">and a.user_id=#{owner}</if>
+        <if test="shopId != null">and a.id=#{shopId}</if>
         <if test="summary">and (l.order_id is null or s.state='pending')</if>
         union all
         select a.id,v.id,v.confirmed_at,0,p.amount,p.commission,s.id,s.created_at,s.state,s.rate_bps
@@ -39,7 +39,7 @@
         join tb_shop_application a on a.id=p.shop_id and v.community_id=a.community_id
         left join tb_settlement s on s.id=p.settlement_id
         where a.community_id=#{community} and a.status='approved' and v.status='completed' and v.confirmed_at is not null
-        <if test="owner != null">and a.user_id=#{owner}</if>
+        <if test="shopId != null">and a.id=#{shopId}</if>
         <if test="summary">and (p.settlement_id is null or s.state='pending')</if>
         order by completed desc,id
     </select>

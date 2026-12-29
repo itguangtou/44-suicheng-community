@@ -1,0 +1,22 @@
+page { background: #f5f6f8; color: #192536; font-size: 28rpx; }
+.tabs { position: sticky; top: 0; z-index: 2; display: flex; background: white; }
+.tabs view { flex: 1; text-align: center; line-height: 94rpx; color: #647388; }
+.tabs .active { color: #1677ff; font-weight: 600; }
+.active::after { content: ''; display: block; width: 68rpx; height: 6rpx; margin: -6rpx auto 0; border-radius: 6rpx; background: #1677ff; }
+.notice { margin: 22rpx 30rpx; font-size: 24rpx; color: #98551e; }
+.skip, .ticket { margin: 22rpx 24rpx; padding: 26rpx; border: 2rpx solid transparent; border-radius: 22rpx; background: white; }
+.ticket { position: relative; display: flex; align-items: center; padding-left: 0; min-height: 132rpx; }
+.hit { position: absolute; inset: 0; }
+.face { width: 208rpx; text-align: center; color: #d93326; font-size: 22rpx; }
+.money { font-size: 43rpx; font-weight: 700; line-height: 1.35; }
+.money text { font-size: 27rpx; margin-right: 4rpx; }
+.description { border-left: 2rpx dashed #dbe1e9; padding: 8rpx 22rpx; font-size: 23rpx; color: #69778b; line-height: 1.55; word-break: break-all; }
+.name { font-size: 29rpx; font-weight: 600; color: #182535; margin-bottom: 8rpx; }
+.circle { width: 36rpx; height: 36rpx; border: 2rpx solid #c2cbd8; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.picked { border-color: #75acff; background: #f6faff; }
+.picked .circle { background: #1677ff; border-color: #1677ff; }
+.disabled .face, .disabled .name { color: #788395; }
+.reason { color: #a34e24; margin-top: 8rpx; }
+.empty { text-align: center; color: #718096; padding: 90rpx 0; }
+.price { font-size: 36rpx; }
+.confirm { background: #1677ff; color: white; border-radius: 44rpx; width: 250rpx; text-align: center; line-height: 80rpx; font-weight: 600; }

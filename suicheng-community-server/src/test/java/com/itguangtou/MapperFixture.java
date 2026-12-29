@@ -27,6 +27,7 @@ public final class MapperFixture {
             var constructor = type.getConstructors()[0];
             var args = Arrays.stream(constructor.getParameterTypes()).map(param ->
                 Arrays.stream(dependencies).filter(param::isInstance).findFirst().orElseGet(() -> {
+                    if (param == org.springframework.core.env.Environment.class) return new org.springframework.mock.env.MockEnvironment();
                     if (!config.hasMapper(param)) config.addMapper(param);
                     return session.getMapper(param);
                 })

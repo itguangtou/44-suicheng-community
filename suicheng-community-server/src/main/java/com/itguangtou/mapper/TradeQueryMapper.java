@@ -8,7 +8,7 @@ import java.util.List;
 
 @Mapper
 public interface TradeQueryMapper {
-    List<LockProductRow> lockProduct(@Param("product") Long product, @Param("community") Long community);
+    List<LockProductRow> lockProduct(@Param("product") Long product, @Param("community") Long community, @Param("simulation") boolean simulation);
 
     List<Long> lockDiscount(@Param("voucher") Long voucher,
             @Param("user") Long user,
@@ -16,11 +16,11 @@ public interface TradeQueryMapper {
             @Param("community") Long community,
             @Param("total") Long total);
 
-    List<OrdersRow> orders(@Param("user") Long user, @Param("merchantCommunity") Long merchantCommunity);
+    List<OrdersRow> orders(@Param("user") Long user, @Param("merchantShopId") Long merchantShopId);
 
     List<String> lockOrder(@Param("order") String order,
             @Param("user") Long user,
-            @Param("merchantCommunity") Long merchantCommunity);
+            @Param("merchantShopId") Long merchantShopId);
 
     @lombok.Data
     class LockProductRow {
@@ -46,6 +46,7 @@ public interface TradeQueryMapper {
         private String expiresAt;
         private Long total;
         private String delivery;
+        private String shopLocation;
         private String recipient;
         private String phone;
         private String address;

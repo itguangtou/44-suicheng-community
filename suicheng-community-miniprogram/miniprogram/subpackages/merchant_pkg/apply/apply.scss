@@ -1,13 +1,54 @@
-@import '../../../assets/styles/personal.scss';
-
-@import '../../../assets/styles/account-page.scss';
-
-.field-name { width: 124rpx; }
-.personal.account-page .upload {
-  padding: 20rpx;
-  text-align: center;
-  margin: 22rpx 0 6rpx;
-  border-radius: 16rpx;
-  border: 2rpx dashed #b8d5ff;
-  background: #f5f9ff;
+.enrol {
+  padding: 0 24rpx calc(32rpx + env(safe-area-inset-bottom));
+  color: #192538;
+  font-size: 27rpx;
 }
+.enrol.editing { padding-top: 20rpx; padding-bottom: calc(206rpx + env(safe-area-inset-bottom)); }
+.back-to-list, .add-shop, .refresh, .store-top, .address, .community, .field,
+.license-row, .document, .agreement { display: flex; align-items: center; }
+.back-to-list { height: 44px; width: 64rpx; }
+.list-actions { display: flex; align-items: center; gap: 32rpx; }
+.add-shop { height: 80rpx; font-size: 26rpx; font-weight: 500; color: #126bea; }
+.panel { background: white; border-radius: 22rpx; margin-bottom: 18rpx; padding: 0 28rpx; }
+.state { margin-top: 24rpx; padding: 60rpx 0; text-align: center; color: #627189; }
+.list-head { height: 102rpx; padding: 0 6rpx; font-size: 30rpx; font-weight: 600; }
+.total { margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 18rpx; font-size: 23rpx; color: #526681; background: #e6ebf2; vertical-align: 2rpx; }
+.refresh { font-size: 25rpx; gap: 8rpx; height: 80rpx; color: #526681; font-weight: 400; }
+.store-panel { padding: 28rpx 26rpx 22rpx; box-shadow: 0 4rpx 16rpx rgba(29,49,84,.035); }
+.store-top { gap: 20rpx; }
+.store-icon { flex: none; width: 76rpx; height: 76rpx; }
+.store-name, .section-label { font-weight: 600; font-size: 30rpx; }
+.store-name { min-width: 0; overflow-wrap: anywhere; }
+.store-info, .note, .terms { color: #65748a; font-size: 24rpx; font-weight: 400; }
+.store-info, .note { margin-top: 6rpx; }
+.status { flex: none; border-radius: 9rpx; font-size: 22rpx; line-height: 36rpx; padding: 0 12rpx; margin-left: 12rpx; }
+.approved { background: #e6f8f1; color: #087751; }
+.pending { background: #fff4df; color: #a35600; }
+.rejected { background: #ffefef; color: #bb3232; }
+.address { border-top: 1rpx solid #eef1f5; margin-top: 22rpx; padding-top: 19rpx; font-size: 25rpx; gap: 10rpx; color: #47576e; word-break: break-all; }
+.rejection, .reason { font-size: 25rpx; color: #ad392c; background: #fff5f1; border-radius: 14rpx; padding: 18rpx; }
+.rejection { margin-top: 18rpx; }
+.reason { margin-bottom: 18rpx; }
+.revise { width: fit-content; margin: 16rpx 0 0 auto; border: 1rpx solid #efb5a7; border-radius: 36rpx; padding: 9rpx 18rpx; }
+.community { min-height: 92rpx; gap: 10rpx; text-align: right; font-weight: 500; }
+.community-label { font-weight: 400; }
+.section-label { padding: 24rpx 0 6rpx; }
+.field { min-height: 86rpx; }
+.field + .field, .category, picker + .field { border-top: 1rpx solid #eff2f6; }
+.field text { color: #354258; width: 152rpx; }
+.field input { flex: 1; min-width: 0; height: 70rpx; font-size: 27rpx; font-weight: 400; }
+.muted { color: #97a2b3; font-weight: 400; }
+.license-row { padding: 14rpx 0 26rpx; gap: 24rpx; }
+.document { width: 142rpx; height: 104rpx; background: #f3f7fd; justify-content: center; border-radius: 14rpx; overflow: hidden; }
+.document image { width: 100%; height: 100%; }
+.upload { border: 2rpx dashed #b6d3ff; }
+.upload-action { color: #126bea; font-weight: 500; padding-top: 4rpx; }
+.terms { margin: 24rpx 8rpx 0; line-height: 1.65; }
+.terms-title { color: #354258; font-size: 26rpx; font-weight: 600; margin-bottom: 6rpx; }
+.submit-bar { position: fixed; z-index: 12; bottom: 0; left: 0; right: 0; background: white; box-shadow: 0 -4rpx 20rpx rgba(28,49,74,.045); padding: 0 32rpx calc(18rpx + env(safe-area-inset-bottom)); }
+.agreement { height: 76rpx; gap: 12rpx; font-size: 25rpx; color: #445268; }
+.send { background: #1677ff; color: white; font-size: 29rpx; font-weight: 600; line-height: 80rpx; height: 80rpx; width: 100%; border-radius: 42rpx; padding: 0; }
+.send::after { border: none; }
+.send[disabled] { color: white; background: #8dbbff; }
+.bind-phone { padding: 0 16rpx; margin: 0; line-height: 54rpx; color: #1677ff; background: #edf5ff; font-size: 24rpx; border-radius: 30rpx; }
+.bind-phone::after { border: none; }

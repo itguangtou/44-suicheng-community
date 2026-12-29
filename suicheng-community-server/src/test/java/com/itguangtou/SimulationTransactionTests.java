@@ -30,7 +30,7 @@ class SimulationTransactionTests {
         db.execute("create table tb_user(id bigint,phone varchar,status int,deleted int)");
         db.execute("create table tb_house_member(house_id bigint,user_id bigint,community_id bigint,relation int,auth_status int,deleted int,valid_until date)");
         db.update("insert into tb_house_member values(1,2,1,2,2,0,null)");
-        db.update("insert into tb_shop_application(user_id,community_id,shop,contact,phone,location,license,status) values(7,1,'服务商','甲','13800000000','一栋','','approved')");
+        db.update("insert into tb_shop_application(user_id,community_id,shop,contact,phone,location,license,status,pay_state) values(7,1,'服务商','甲','13800000000','一栋','','approved','simulated')");
         db.update("insert into tb_visit_service(community_id,category,name,price,duration_minutes,capacity,levels,risky,enabled) values(1,'助餐','早餐',800,30,1,'自理',0,1)");
         db.update("insert into tb_care_profile(community_id,user_id,house_id,name,birth,ability,emergency_name,emergency_phone) values(1,1,1,'甲','1950-01-01','自理','乙','13800000000')");
         db.update("insert into tb_care_grant values(1,2,'booking_pay',1)");

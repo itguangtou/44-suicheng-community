@@ -9,7 +9,9 @@
   <block wx:if="{{editing}}">
     <view class="card">
       <view class="line"><text class="field-name">收货人</text><input data-key="recipient" value="{{draft.recipient}}" bindinput="input" maxlength="30" placeholder="姓名" /></view>
-      <view class="line"><text class="field-name">手机号</text><input data-key="phone" value="{{draft.phone}}" bindinput="input" type="number" maxlength="11" placeholder="收货联系电话" /></view>
+      <view class="line"><text class="field-name">手机号</text><input data-key="phone" value="{{draft.phone}}" bindinput="input" type="number" maxlength="11" placeholder="收货联系电话" />
+        <button wx:if="{{canGetPhone && !draft.phone}}" class="get-phone" open-type="getPhoneNumber" bindgetphonenumber="getPhone">微信获取</button>
+      </view>
       <view class="between detail-head">
         <text>详细地址</text>
         <view class="row link" bindtap="importHouse"><t-icon name="location" size="28rpx" />从认证房屋导入</view>
@@ -23,7 +25,7 @@
     </view>
     <view class="address-dock">
       <button class="cancel" disabled="{{busy}}" bindtap="cancel">取消</button>
-      <button class="primary" bindtap="save" loading="{{busy}}" disabled="{{busy}}">保存地址</button>
+      <button class="primary" bindtap="save" loading="{{busy}}" disabled="{{busy}}">{{choosing ? '保存并使用' : '保存地址'}}</button>
     </view>
   </block>
   <view wx:elif="{{error}}" class="empty link" bindtap="load">地址加载失败，点击重试</view>

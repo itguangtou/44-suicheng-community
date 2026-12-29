@@ -1,0 +1,76 @@
+<app-navbar title="{{title}}" theme="storefront" />
+<view class="collection material" wx:if="{{index >= 0}}">
+  <view wx:if="{{slots.length}}" class="panel photos">
+    <view wx:for="{{slots}}" wx:key="*this" class="file">
+      <image wx:if="{{previews[item] && !errors[item]}}" class="thumbnail" src="{{previews[item]}}" mode="aspectFit"
+        data-key="{{item}}" binderror="imageError" bindtap="preview" aria-label="预览{{labels[item]}}"/>
+      <view wx:else class="thumbnail blank" bindtap="upload" data-key="{{item}}">
+        <t-icon name="camera" size="46rpx" color="#de5716"/>
+      </view>
+      <view class="file-info">
+        <view class="file-name">{{labels[item]}}</view>
+        <view class="caption">{{errors[item] ? '图片加载失败，请重新上传' : previews[item] ? (item==='license' && !fields.license ? '已沿用入驻执照，点击图片预览' : '点击图片预览') : '支持拍照或从相册选择'}}</view>
+        <view class="file-actions">
+          <button class="upload-btn" data-key="{{item}}" bindtap="upload" disabled="{{!!uploading}}">
+            <t-icon name="camera" size="28rpx"/>{{uploading===item?'上传中…':previews[item] || fields[item]?'重新上传':'上传图片'}}
+          </button>
+          <text class="restore" wx:if="{{item==='license' && fields.license && license}}" bindtap="restore">恢复入驻执照</text>
+        </view>
+      </view>
+    </view>
+  </view>
+  <view class="panel details" wx:if="{{index!==4}}">
+    <block wx:if="{{index === 2}}">
+      <view class="entry">账户类型<text class="value">{{company ? '对公账户' : '个人账户'}}</text></view>
+      <view class="entry">开户名称<text class="value">{{(company ? fields.business : fields.owner) || '随主体资料自动更新'}}</text></view>
+    </block>
+    <block wx:for="{{keys}}" wx:key="*this">
+      <view wx:if="{{item==='same'}}" class="entry">
+        <text>同{{company ? '法定代表人' : '经营者'}}本人</text>
+        <switch color="#ed601b" data-key="same" checked="{{fields.same==='yes'}}" bindchange="toggle"/>
+      </view>
+      <view wx:elif="{{item==='expiry' || item==='valid'}}" class="entry validity">
+        <view class="validity-head">
+          <text>{{labels[item]}}</text>
+          <view class="term-options">
+            <view class="term {{fields[item]!=='长期'?'selected':''}}" data-key="{{item}}" data-mode="fixed"
+              bindtap="chooseTerm" aria-role="radio" aria-checked="{{fields[item]!=='长期'}}">固定期限</view>
+            <view class="term {{fields[item]==='长期'?'selected':''}}" data-key="{{item}}" data-mode="long"
+              bindtap="chooseTerm" aria-role="radio" aria-checked="{{fields[item]==='长期'}}">长期有效</view>
+          </view>
+        </view>
+        <view class="validity-range">
+          <picker class="range-side" mode="date" start="1900-01-01" end="{{today}}"
+            value="{{fields[termStarts[item]] || today}}" data-key="{{termStarts[item]}}" bindchange="date" aria-label="{{labels[item]}}起始日期">
+            <view class="range-date">
+              <text class="{{fields[termStarts[item]]?'':'placeholder'}}">{{fields[termStarts[item]] || '起始日期'}}</text>
+              <t-icon name="calendar" size="30rpx" color="#69778c"/>
+            </view>
+          </picker>
+          <text class="range-to">至</text>
+          <view wx:if="{{fields[item]==='长期'}}" class="range-side range-date permanent">长期</view>
+          <picker wx:else class="range-side" mode="date" start="{{today}}" end="2099-12-31"
+            value="{{fields[item] && fields[item]>=today ? fields[item] : today}}" data-key="{{item}}" bindchange="date" aria-label="{{labels[item]}}到期日期">
+            <view class="range-date">
+              <text class="{{fields[item]?'':'placeholder'}}">{{fields[item] || '到期日期'}}</text>
+              <t-icon name="calendar" size="30rpx" color="#69778c"/>
+            </view>
+          </picker>
+        </view>
+      </view>
+      <view wx:elif="{{placeholders[item]}}" class="entry {{index===0?'stacked':''}}">
+        <text>{{labels[item]}}</text>
+        <text wx:if="{{item==='mobile' && fields.mobile==='contact'}}" class="value">{{phone}}</text>
+        <input wx:else class="value" value="{{fields[item] || ''}}" data-key="{{item}}" bindinput="edit"
+          type="{{item==='account'||item==='mobile'?'number':'text'}}"
+          maxlength="{{item==='document'||item==='credit'?18:item==='account'?(company?32:19):item==='mobile'?11:item==='email'?254:item==='business'?80:item==='bank'?40:item==='branch'?60:item==='address'?100:30}}"
+          placeholder="{{placeholders[item]}}" placeholder-class="placeholder" />
+      </view>
+    </block>
+    <view wx:if="{{index===3}}" class="entry" data-key="mobile" bindtap="toggle">
+      <text>使用{{contact || '入驻联系人'}}的电话</text><t-icon name="{{fields.mobile==='contact'?'check-circle-filled':'circle'}}" size="36rpx" color="#df5516"/>
+    </view>
+  </view>
+  <view class="hint">{{hint}}</view>
+  <button class="submit" disabled="{{!!uploading}}" bindtap="finish">完成</button>
+</view>

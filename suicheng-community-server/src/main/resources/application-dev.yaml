@@ -34,6 +34,7 @@ logging:
     root: info
     com.itguangtou: debug
     com.itguangtou.mapper: debug
+    com.itguangtou.mapper.ShopApplymentMaterialMapper: warn
     org.springframework.web: info
   pattern:
     console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"

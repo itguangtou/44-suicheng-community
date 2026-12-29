@@ -13,10 +13,12 @@ import com.itguangtou.pojo.entity.StockEvent;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
 public class CatalogService {
+    private final org.springframework.core.env.Environment environment;
     private final ShopApplicationMapper shopApplicationMapper;
     private final ShopProductMapper shopProductMapper;
     private final StockEventMapper stockEventMapper;
@@ -25,23 +27,23 @@ public class CatalogService {
     public record Product(String id,String merchantId,String shop,String name,String cat,String desc,long price,
                           String spec,String unit,int stock,int sales,String cover,String status,String reason) {}
 
-    public List<Product> products(long community, Long owner, boolean published) {
-        return queries.products(community, owner, published).stream().map(r -> new Product(r.getId(),r.getShopId(),r.getShop(),r.getName(),
+    public List<Product> products(long community, Long shopId, boolean published) {
+        return queries.products(community, shopId, published, ShopCollectionService.simulation(environment)).stream().map(r -> new Product(r.getId(),r.getShopId(),r.getShop(),r.getName(),
                 r.getCategory(),r.getDescription(),r.getPrice().longValue(),r.getSpec(),
                 r.getUnit(),r.getStock(),r.getSales(),r.getCover(),r.getStatus(),
                 published ? "" : r.getReason())).toList();
     }
 
-    private long shop(long community,long owner) {
+    private long shop(long community,long owner,long shopId) {
         return shopApplicationMapper.selectList(Wrappers.<ShopApplication>lambdaQuery()
                 .select(ShopApplication::getId).eq(ShopApplication::getCommunityId, community)
-                .eq(ShopApplication::getUserId, owner).eq(ShopApplication::getStatus, "approved")
+                .eq(ShopApplication::getId, shopId).eq(ShopApplication::getUserId, owner).eq(ShopApplication::getStatus, "approved")
                 .last("FOR UPDATE")).stream().map(ShopApplication::getId).findFirst().orElseThrow(()->new BusinessException("尚未通过入驻审核"));
     }
 
     @Transactional
-    public void save(long community,long user,Product p) {
-        long shop = shop(community,user);
+    public void save(long community,long user,long shopId,Product p) {
+        long shop = shop(community,user,shopId);
         // 兼容旧版小程序的预设封面，库中只保存相对接口路径。
         String cover = p.cover == null ? "" : p.cover.replaceFirst("^/assets/images/goods_", "/api/uploads/goods/goods_");
         if (p.name==null || p.name.isBlank() || p.name.length()>80 || p.stock<0 || p.price<1 || p.price>100000000 ||
@@ -52,7 +54,7 @@ public class CatalogService {
         long id;
         int prev=0;
         if (p.id==null || p.id.isBlank()) {
-            var product = new ShopProduct().setShopId(shop).setName(p.name.strip())
+            var product = new ShopProduct().setSubmittedAt(LocalDateTime.now()).setShopId(shop).setName(p.name.strip())
                     .setCategory(p.cat).setDescription(p.desc).setPrice(p.price).setSpec(p.spec)
                     .setUnit(p.unit).setStock(p.stock).setCover(cover);
             shopProductMapper.insert(product);
@@ -68,6 +70,7 @@ public class CatalogService {
                     .set(ShopProduct::getSpec, p.spec).set(ShopProduct::getUnit, p.unit)
                     .set(ShopProduct::getStock, p.stock).set(ShopProduct::getCover, cover)
                     .set(ShopProduct::getStatus, "pending").set(ShopProduct::getReviewer, null)
+                    .set(ShopProduct::getSubmittedAt, LocalDateTime.now())
                     .set(ShopProduct::getReviewedAt, null).set(ShopProduct::getReason, "")
                     .eq(ShopProduct::getId, id).eq(ShopProduct::getShopId, shop));
         }
@@ -76,8 +79,8 @@ public class CatalogService {
     }
 
     @Transactional
-    public void change(long community,long owner,long id,String target) {
-        long shop=shop(community,owner);
+    public void change(long community,long owner,long shopId,long id,String target) {
+        long shop=shop(community,owner,shopId);
         var change = Wrappers.<ShopProduct>lambdaUpdate()
                 .eq(ShopProduct::getShopId, shop).eq(ShopProduct::getId, id)
                 .set(ShopProduct::getStatus, target);

@@ -20,7 +20,7 @@ const ENV_MAP: Record<EnvType, EnvConfig> = {
   },
 }
 
-const CURRENT_ENV: EnvType = 'DEV'
+const CURRENT_ENV: EnvType = 'PROD'
 
 export const envConfig: EnvConfig = ENV_MAP[CURRENT_ENV]
 

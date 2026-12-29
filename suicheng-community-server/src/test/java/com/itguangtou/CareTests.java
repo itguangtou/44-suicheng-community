@@ -98,6 +98,23 @@ class CareTests {
         assertThrows(BusinessException.class,()->visits.action(1,9,true,id,follow));
     }
 
+    @Test void inboxShowsLatestCollectionOnlyForOwningShopAndDev() throws Exception {
+        for(String file:new String[]{"03_personal","04_fee","05_repair","07_trade","08_operations"})
+            db.execute(Files.readString(Path.of("../doc/sql/"+file+".sql")));
+        var env = new org.springframework.mock.env.MockEnvironment();
+        env.setActiveProfiles("dev");
+        var inbox=MapperFixture.service(db,PersonalService.class,env);
+        db.update("insert into tb_shop_application(id,user_id,community_id,shop,contact,phone,location,license,status) values(777,7,1,'门店','甲','00000000000','一栋','','approved')");
+        for (String stage:java.util.List.of("verifying","auditing","signing"))
+            db.update("insert into tb_shop_applyment_log(shop_id,stage,detail,created_at) values(777,?,?,current_timestamp)",stage,stage);
+        assertEquals(1,inbox.inbox(1,7).size());
+        assertEquals("门店 · signing",inbox.inbox(1,7).get(0).getTitle());
+        assertTrue(inbox.inbox(2,7).isEmpty());
+        assertTrue(inbox.inbox(1,8).isEmpty());
+        env.setActiveProfiles("prod");
+        assertTrue(inbox.inbox(1,7).isEmpty());
+    }
+
     @Test void inboxChecksRevokedHealthAccess() throws Exception {
         for(String file:new String[]{"03_personal","04_fee","05_repair","07_trade","08_operations"})
             db.execute(Files.readString(Path.of("../doc/sql/"+file+".sql")));
@@ -271,7 +288,7 @@ class CareTests {
     @Test void serviceRefundIsScopedPausesConfirmationAndRestoresRemainingTime() throws Exception {
         db.execute(Files.readString(Path.of("../doc/sql/03_personal.sql")));
         db.execute(Files.readString(Path.of("../doc/sql/09_marketing.sql")));
-        db.update("insert into tb_shop_application(user_id,community_id,shop,contact,phone,location,license,status) values(7,1,'服务商','甲','13800000000','一栋','','approved')");
+        db.update("insert into tb_shop_application(user_id,community_id,shop,contact,phone,location,license,status,pay_state) values(7,1,'服务商','甲','13800000000','一栋','','approved','simulated')");
         visits.save(1,new Item(null,"上门服务","家电清洗",3000,90,2,"自理",false,true));
         var request=new Booking(1,null,1L,LocalDate.now().plusDays(1).atTime(9,0),"",false,3000,"甲","13800000000",null);
         var id=visits.book(1,2,request);
@@ -283,24 +300,24 @@ class CareTests {
         visits.action(1,2,false,id,refund);
         var ops=MapperFixture.service(db,OperationsService.class);
         assertTrue(ops.visitCases(1,9L).isEmpty());
-        var key=ops.visitCases(1,7L).get(0).id();
-        assertThrows(BusinessException.class,()->ops.acceptVisitRefund(1,8,key));
-        assertThrows(BusinessException.class,()->ops.acceptVisitRefund(2,7,key));
+        var key=ops.visitCases(1,1L).get(0).id();
+        assertThrows(BusinessException.class,()->ops.acceptVisitRefund(1,8,1,key));
+        assertThrows(BusinessException.class,()->ops.acceptVisitRefund(2,7,1,key));
         db.update("update tb_visit_dispute set deadline='2001-01-01'");
         db.update("update tb_visit set finished_at='2001-01-01'");
         visits.expire();
         visits.expire();
         assertEquals("arbitrating",visits.detail(1,2L,id).state());
-        assertThrows(BusinessException.class,()->ops.acceptVisitRefund(1,7,key));
+        assertThrows(BusinessException.class,()->ops.acceptVisitRefund(1,7,1,key));
         ops.arbitrate(1,9,key,new OperationsService.Decision(false,"恢复服务"));
         visits.expire();
         assertEquals("delivered",visits.detail(1,2L,id).state());
         long hours=Duration.between(LocalDateTime.now(),db.queryForObject("select resume_until from tb_visit_dispute",LocalDateTime.class)).toHours();
         assertTrue(hours>=5 && hours<=6);
         visits.action(1,2,false,id,refund);
-        ops.acceptVisitRefund(1,7,key);
+        ops.acceptVisitRefund(1,7,1,key);
         assertEquals("refunded",visits.detail(1,2L,id).state());
-        assertThrows(BusinessException.class,()->ops.acceptVisitRefund(1,7,key));
+        assertThrows(BusinessException.class,()->ops.acceptVisitRefund(1,7,1,key));
         assertEquals(0,db.queryForObject("select count(*) from tb_sim_visit where settlement_id is not null",Integer.class));
         String second=visits.book(1,2,request);
         db.update("update tb_visit set status='serving' where id=?",second);

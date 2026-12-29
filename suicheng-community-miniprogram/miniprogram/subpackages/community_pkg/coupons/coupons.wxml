@@ -11,20 +11,30 @@
     </view>
   </view>
 
-  <!-- 3. 优惠券卡片 -->
-  <view class="cp-card {{item.status}}" wx:for="{{list}}" wx:key="id">
-    <view class="cp-left tabular">
-      <view class="cp-amt"><text class="cp-sym">¥</text>{{item.amountText}}</view>
-      <view class="cp-cond">满 {{item.thresholdText}} 可用</view>
-    </view>
-    <view class="cp-right">
-      <view class="cp-name">{{item.name}}</view>
-      <view class="cp-type">{{item.typeText}}</view>
-      <view class="cp-note">{{item.note}}</view>
-      <view class="cp-foot">
-        <text class="cp-expire tabular">{{item.expire}} 前有效</text>
-        <text class="tag {{item.status === 'usable' ? 'tag-owner' : 'tag-gray'}}">{{item.statusText}}</text>
+  <view class="ticket {{item.type}} {{item.status}}" wx:for="{{list}}" wx:key="id">
+    <view class="ticket-main">
+      <view class="value tabular">
+        <view class="amount {{item.amountText.length > 5 ? 'compact' : ''}}"><text class="symbol">¥</text>{{item.amountText}}</view>
+        <view class="condition">{{item.threshold ? '满' + item.thresholdText + '元可用' : '无门槛'}}</view>
       </view>
+      <view class="info">
+        <view class="type">{{item.typeText}}</view>
+        <view class="name">{{item.name}}</view>
+        <view class="expiry tabular">{{item.expiry}} 前有效</view>
+      </view>
+    </view>
+    <view class="ticket-foot">
+      <view class="details" data-index="{{index}}" bindtap="toggleDetails">
+        使用说明<t-icon name="{{item.expanded ? 'chevron-up' : 'chevron-down'}}" size="24rpx"/>
+      </view>
+      <view wx:if="{{item.status === 'usable'}}" class="action" data-index="{{index}}" bindtap="useCoupon" hover-class="pressed" aria-role="button">
+        {{item.type === 'mall' ? '去逛商城' : item.type === 'fee' ? '去缴费' : '去预约'}}
+      </view>
+      <view class="closed" wx:else>{{item.statusText}}</view>
+    </view>
+    <view wx:if="{{item.expanded}}" class="note">
+      <view wx:if="{{item.note}}">{{item.note}}</view>
+      <view>有效期至 {{item.expire}}，可用范围与优惠叠加规则以结算页为准。</view>
     </view>
   </view>
 
@@ -35,7 +45,4 @@
     subText="物业发放的邻里消费券会显示在这里"
   />
 
-  <view class="note-box cp-tip">
-    优惠券由社区物业活动发放，消费或缴费结账时自动抵扣，是否可叠加请以券面使用范围为准。
-  </view>
 </view>

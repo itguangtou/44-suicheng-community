@@ -37,7 +37,7 @@ assert.equal(view(batch).groups[0].rows[0].reason,'未达起结金额')
 console.log('跨会话门店清理、金额、周期、门槛、低分暂缓、复核状态与门店去重通过')
 
 async function merchant() {
-  const branches=[{id:'1',shop:'甲',current:true},{id:'2',shop:'乙'}]
+  const branches=[{id:'1',shop:'甲',current:true,payState:'simulated'},{id:'2',shop:'乙',payState:'verifying'}]
   const rows=[{id:'order1',state:'pending',amount:1200,amountText:'12.00',created:'2026-10-01'}]
   const deps={
     dayjs:{default:()=>({format:()=> '2026-10-01'})},
@@ -64,6 +64,7 @@ async function merchant() {
     {showModal:async()=>({confirm:true}),showToast(){}})
   home.setData=data=>Object.assign(home.data,data)
   await home.onShow()
+  assert.deepEqual(home.data.reminder,[])
   assert.equal(home.data.today,'12.00')
   assert.equal(home.data.refunds[0].yuan,'1.00')
   assert.equal(branch.currentShopName(),'甲')
@@ -77,6 +78,7 @@ async function merchant() {
   assert.deepEqual(home.data.counts,[0,1,0,0])
   await home.changeShop({detail:{value:1}})
   assert.equal(home.data.shop.id,'2')
+  assert.equal(home.data.reminder[1],'去验证')
   assert.equal(home.data.refunds.length,0)
   assert.equal(branch.currentShopName(),'乙')
   const requests=[]

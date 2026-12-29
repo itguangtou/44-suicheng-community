@@ -1,0 +1,34 @@
+<app-navbar title="选择优惠券" theme="light" back="{{true}}" fallbackUrl="/subpackages/mall_pkg/cart/cart"/>
+<view class="bottom-safe" wx:if="{{ready}}">
+  <view class="tabs">
+    <view class="{{!showBlocked ? 'active' : ''}}" data-tab="available" bindtap="switchList">可用券（{{available.length}}）</view>
+    <view class="{{showBlocked ? 'active' : ''}}" data-tab="blocked" bindtap="switchList">不可用券（{{blocked.length}}）</view>
+  </view>
+  <view wx:if="{{promo && !showBlocked}}" class="notice">当前促销减 ¥{{promo}}，选择优惠券将替换该促销。</view>
+  <view wx:if="{{!showBlocked}}" class="skip between {{!selected ? 'picked' : ''}}" data-id="" bindtap="choose">
+    <text>不使用优惠券{{promo ? '，保留促销' : ''}}</text>
+    <view class="circle"><t-icon wx:if="{{!selected}}" name="check" size="25rpx" color="#fff"/></view>
+  </view>
+  <view wx:for="{{showBlocked ? blocked : available}}" wx:key="id"
+    class="ticket {{showBlocked ? 'disabled' : selected === item.id ? 'picked' : ''}}">
+    <view class="face">
+      <view class="money"><text>¥</text>{{item.amount}}</view>
+      <view>{{item.threshold}}</view>
+    </view>
+    <view class="flex1 description">
+      <view class="name">{{item.name}}</view>
+      <view wx:if="{{item.expire}}">{{item.expire}} 前有效</view>
+      <view wx:if="{{item.note}}">{{item.note}}</view>
+      <view class="reason" wx:if="{{item.reason}}">{{item.reason}}</view>
+    </view>
+    <view wx:if="{{!showBlocked}}" class="circle">
+      <t-icon wx:if="{{selected === item.id}}" name="check" size="25rpx" color="#fff"/>
+    </view>
+    <view wx:if="{{!showBlocked}}" class="hit" bindtap="choose" data-id="{{item.id}}" aria-role="button" aria-label="{{item.name}}"/>
+  </view>
+  <view wx:if="{{showBlocked ? !blocked.length : !available.length}}" class="empty">{{showBlocked ? '没有不可用的商城券' : '本单暂无可用优惠券'}}</view>
+  <view class="bottom-bar">
+    <view>本单优惠 <text class="price">¥{{saving}}</text></view>
+    <view class="confirm" bindtap="confirm">确定</view>
+  </view>
+</view>

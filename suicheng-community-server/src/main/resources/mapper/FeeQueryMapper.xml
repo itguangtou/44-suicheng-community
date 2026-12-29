@@ -25,13 +25,22 @@
         <if test="community != null">and b.community_id=#{community}</if>
 
         <if test="user != null">and h.deleted=0 and <include refid="com.itguangtou.mapper.FeeQueryMapper.paymentAccess"/></if>
-        order by b.cycle desc,b.id desc
+        <choose>
+            <when test="user == null">
+                order by case when b.active=1 and b.receipt_no is null then 0 else 1 end,
+                  case when b.active=1 and b.receipt_no is null then b.cycle end,
+                  case when b.active=1 and b.receipt_no is null then b.created_at end,
+                  case when b.active=1 and b.receipt_no is null then b.id end,
+                  coalesce(b.void_at,r.paid_at,b.created_at) desc,b.id desc
+            </when>
+            <otherwise>order by b.cycle desc,b.id desc</otherwise>
+        </choose>
     </select>
 
     <select id="followHistory" resultType="com.itguangtou.mapper.FeeQueryMapper$FollowHistoryRow">
         select h.full_room,b.item,b.cycle,f.* from tb_fee_follow f
         join tb_fee_bill b on b.id=f.bill_id join tb_house h on h.id=b.house_id
-        where b.community_id=#{community} order by f.id desc limit 200
+        where b.community_id=#{community} order by f.created_at desc,f.id desc
     </select>
 
     <select id="lockBill" resultType="com.itguangtou.mapper.FeeQueryMapper$LockBillRow">
