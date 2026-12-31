@@ -42,6 +42,9 @@
       <view class="inbox-foot">{{category ? '仅展示近期动态' : '最近 100 条提醒 · 已读状态保存在本机'}}</view>
     </block>
   </block>
+  <view wx:elif="{{kind==='reviews' && reviews.length}}" style="padding-top:20rpx">
+    <review-card wx:for="{{reviews}}" wx:key="orderId" entry="{{item}}" mine/>
+  </view>
   <view wx:elif="{{!rows.length && kind==='statement'}}" class="empty">暂无模拟付款记录</view>
   <view wx:elif="{{!rows.length}}"  class="empty">
     <image class="empty-icon" src="/assets/icons/profile_{{kind}}.png" mode="aspectFit" />

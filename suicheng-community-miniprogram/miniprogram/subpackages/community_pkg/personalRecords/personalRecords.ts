@@ -1,7 +1,7 @@
 import { categoryTitle, loadInbox, markRead, scopeKey, type Group, type Message } from './inbox'
 import { request } from '../../../api/request'
 import { care } from '../../../api/modules/care'
-import { trade } from '../../../api/modules/trade'
+import { operations, type Review } from '../../../api/modules/operations'
 import { userStore } from '../../../store/userStore'
 import { communityStore } from '../../../store/communityStore'
 import { navigateTo, redirectTo, switchTab } from '../../../utils/router'
@@ -27,18 +27,6 @@ async function loadRows(kind: Kind): Promise<Row[]> {
         e.kind==='visit'?'/subpackages/elder_pkg/records/records?id=':'/subpackages/community_pkg/feeRecord/feeRecord?bill=')+encodeURIComponent(e.reference)
     }))
   }
-  if (kind === 'reviews') {
-    const orders = await trade.list('mine')
-    return orders.filter(order => order.reviewed).map(order => ({
-      id: order.id,
-      title: order.shop,
-      detail: order.lines.map(line => line.name).join('、'),
-      label: '已评价',
-      date: order.created.slice(0, 10),
-      cover: order.lines[0]?.cover,
-      url: '/subpackages/mall_pkg/trade/trade?id=' + encodeURIComponent(order.tradeId),
-    }))
-  }
   const profiles = await care.profiles()
   const path = kind === 'health' ? 'health/health?id=' : 'records/records?profile='
   return profiles.map(profile => ({
@@ -56,7 +44,7 @@ Page({
     title: titles.health,
     loading: true,
     failed: false,
-    rows: [] as Row[],
+    rows: [] as Row[], reviews:[] as Review[],
     category: '', unread: 0,
     groups: [] as Group[], messages: [] as Message[],
   },
@@ -70,7 +58,7 @@ Page({
   },
 
   onShow() { this.load() },
-  onHide() { this.version++; this.setData({ rows:[], groups:[], messages:[], unread:0 }) },
+  onHide() { this.version++; this.setData({ rows:[], reviews:[], groups:[], messages:[], unread:0 }) },
   onUnload() { this.version++ },
 
   async load() {
@@ -94,6 +82,11 @@ Page({
         })
         return
       }
+      if (kind==='reviews') {
+        const reviews=await operations.mine()
+        if(version===this.version && token===userStore.token)this.setData({reviews,loading:false})
+        return
+      }
       const rows = await loadRows(kind)
       if (version !== this.version) return
       if (token !== userStore.token) {
@@ -101,7 +94,7 @@ Page({
         return
       }
       this.setData({ rows, loading: false })
-      if (kind!=='statement' && kind !== 'reviews' && rows.length === 1) redirectTo(rows[0].url)
+      if (kind!=='statement' && rows.length === 1) redirectTo(rows[0].url)
     } catch {
       if (version === this.version) this.setData({ failed: true, loading: false })
     }

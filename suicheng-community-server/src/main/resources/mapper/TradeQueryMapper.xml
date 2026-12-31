@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.itguangtou.mapper.TradeQueryMapper">
     <select id="lockProduct" resultType="com.itguangtou.mapper.TradeQueryMapper$LockProductRow">
-        select p.shop_id,s.shop,p.name,p.price,p.stock,p.cover from tb_product p join tb_shop_application s on s.id=p.shop_id
+        select p.shop_id,s.shop,p.name,p.price,p.stock,p.cover,p.spec from tb_product p join tb_shop_application s on s.id=p.shop_id
         where p.id=#{product} and s.community_id=#{community} and s.status='approved' and p.status='on'
         and (s.pay_state='active' <if test="simulation">or s.pay_state='simulated'</if>)
         and not exists(select 1 from tb_shop_pause x where x.shop_id=s.id) for update
@@ -15,18 +15,24 @@
     </select>
 
     <select id="orders" resultType="com.itguangtou.mapper.TradeQueryMapper$OrdersRow">
-        select o.*,exists(select 1 from tb_order_review v where v.order_id=o.id) reviewed,t.amount total,t.created_at,t.expires_at,coalesce(o.delivery,t.delivery) delivery,s.location shop_location,t.recipient,t.phone,t.address,t.remark
+        select o.id,o.trade_id,o.shop_id,o.shop,o.amount,o.fee,o.state,o.deadline,
+        <if test="merchantShopId == null and tradeId != null">
+            case when o.state='ready' and o.delivery='pickup' and t.state='paid' then o.pickup_code end pickup_code,
+        </if>
+        exists(select 1 from tb_order_review v where v.order_id=o.id and v.visibility!='rejected') reviewed,t.amount total,t.state trade_state,t.created_at,t.expires_at,coalesce(o.delivery,t.delivery) delivery,s.location shop_location,t.recipient,t.phone,t.address,t.remark
         from tb_shop_order o join tb_trade t on t.id=o.trade_id join tb_shop_application s on s.id=o.shop_id
         where
         <choose>
             <when test="merchantShopId == null">t.user_id=#{user}</when>
             <otherwise>s.user_id=#{user} and s.id=#{merchantShopId} and s.community_id=t.community_id and s.status='approved' and t.state='paid'</otherwise>
         </choose>
+        <if test="tradeId != null">and t.id=#{tradeId}</if>
         order by t.created_at desc,o.trade_id,o.shop_id
     </select>
 
-    <select id="lockOrder" resultType="String">
-        select o.state from tb_shop_order o join tb_trade t on o.trade_id=t.id
+    <select id="lockOrder" resultType="com.itguangtou.pojo.entity.ShopOrder">
+        select o.id,o.state,o.delivery,o.deadline,o.pickup_code,o.pickup_failures,o.pickup_locked_until
+        from tb_shop_order o join tb_trade t on o.trade_id=t.id
         join tb_shop_application s on o.shop_id=s.id where o.id=#{order} and t.state='paid' and
         <choose>
             <when test="merchantShopId == null">t.user_id=#{user}</when>

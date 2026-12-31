@@ -16,9 +16,9 @@ public interface TradeQueryMapper {
             @Param("community") Long community,
             @Param("total") Long total);
 
-    List<OrdersRow> orders(@Param("user") Long user, @Param("merchantShopId") Long merchantShopId);
+    List<OrdersRow> orders(@Param("user") Long user, @Param("merchantShopId") Long merchantShopId, @Param("tradeId") String tradeId);
 
-    List<String> lockOrder(@Param("order") String order,
+    List<com.itguangtou.pojo.entity.ShopOrder> lockOrder(@Param("order") String order,
             @Param("user") Long user,
             @Param("merchantShopId") Long merchantShopId);
 
@@ -30,10 +30,12 @@ public interface TradeQueryMapper {
         private Long price;
         private Integer stock;
         private String cover;
+        private String spec;
     }
 
     @lombok.Data
     class OrdersRow {
+        private String pickupCode;
         private String id;
         private String tradeId;
         private String shopId;
@@ -43,7 +45,8 @@ public interface TradeQueryMapper {
         private String state;
         private String deadline;
         private String createdAt;
-        private String expiresAt;
+        private LocalDateTime expiresAt;
+        private String tradeState;
         private Long total;
         private String delivery;
         private String shopLocation;

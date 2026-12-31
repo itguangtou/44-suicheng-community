@@ -1,0 +1,262 @@
+.dt-page {
+  min-height: 100vh;
+  background: #f5f6f8;
+  padding-bottom: calc(140rpx + env(safe-area-inset-bottom));
+}
+
+.dt-hero {
+  background: linear-gradient(135deg, #1677ff, #0958d9);
+  color: #fff;
+  padding: 28rpx 32rpx 34rpx;
+}
+
+.dt-status {
+  font-size: 38rpx;
+  font-weight: 700;
+}
+
+.dt-sub {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  opacity: 0.9;
+}
+
+.dt-card {
+  background: #fff;
+  margin: 20rpx 22rpx 0;
+  border-radius: 22rpx;
+  padding: 26rpx 28rpx;
+}
+
+.dt-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14rpx;
+}
+
+.dt-sec-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #18263b;
+  margin-bottom: 14rpx;
+}
+
+.dt-card-head .dt-sec-title {
+  margin-bottom: 0;
+}
+
+.dt-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: #eef5ff;
+  color: #1677ff;
+  font-size: 23rpx;
+  font-weight: 500;
+}
+
+.dt-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 10rpx 0;
+  font-size: 26rpx;
+
+  .k {
+    color: #7c889b;
+    flex-shrink: 0;
+  }
+
+  .v {
+    color: #1f2937;
+    text-align: right;
+  }
+}
+
+.dt-desc {
+  font-size: 27rpx;
+  color: #1f2937;
+  line-height: 1.6;
+}
+
+.dt-photos {
+  margin-top: 16rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.dt-photo {
+  width: 156rpx;
+  height: 156rpx;
+  border-radius: 14rpx;
+  background: #f3f5f8;
+}
+
+.dt-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  height: 180rpx;
+  padding: 20rpx;
+  border-radius: 14rpx;
+  background: #f6f8fa;
+  font-size: 26rpx;
+  color: #1f2937;
+}
+
+.dt-photo-head {
+  margin-top: 16rpx;
+  display: flex;
+  justify-content: space-between;
+  font-size: 23rpx;
+  color: #7c889b;
+}
+
+.dt-photo-row {
+  margin-top: 14rpx;
+  display: flex;
+  gap: 14rpx;
+  flex-wrap: wrap;
+}
+
+.dt-thumb {
+  position: relative;
+  width: 144rpx;
+  height: 144rpx;
+  border-radius: 12rpx;
+  overflow: hidden;
+
+  image {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.dt-del {
+  position: absolute;
+  top: 4rpx;
+  right: 4rpx;
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dt-add {
+  width: 144rpx;
+  height: 144rpx;
+  border-radius: 12rpx;
+  border: 1rpx dashed #b8c2cc;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  font-size: 21rpx;
+  color: #64748b;
+}
+
+.dt-submit {
+  margin-top: 24rpx;
+  height: 84rpx;
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: 14rpx;
+  background: #1677ff;
+  color: #fff;
+  font-size: 28rpx;
+  font-weight: 600;
+
+  &.disabled {
+    opacity: 0.6;
+  }
+}
+
+.tl-item {
+  position: relative;
+  padding-left: 34rpx;
+  padding-bottom: 22rpx;
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+.tl-dot {
+  position: absolute;
+  left: 0;
+  top: 10rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #d1d5db;
+
+  &.active {
+    background: #1677ff;
+    box-shadow: 0 0 0 6rpx #eef5ff;
+  }
+}
+
+.tl-line {
+  position: absolute;
+  left: 6rpx;
+  top: 28rpx;
+  bottom: 0;
+  width: 2rpx;
+  background: #e5e7eb;
+}
+
+.tl-text {
+  font-size: 26rpx;
+  color: #64748b;
+
+  &.active {
+    font-weight: 600;
+    color: #18263b;
+  }
+}
+
+.tl-time {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #94a3b8;
+}
+
+.dt-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #fff;
+  padding: 18rpx 28rpx calc(18rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid #edf0f5;
+}
+
+.dt-bar-btn {
+  height: 84rpx;
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: 14rpx;
+  background: #1677ff;
+  color: #fff;
+  font-size: 29rpx;
+  font-weight: 600;
+
+  &.disabled {
+    opacity: 0.6;
+  }
+}
+
+.dt-blank {
+  text-align: center;
+  padding: 160rpx 32rpx;
+  font-size: 26rpx;
+  color: #7c889b;
+}

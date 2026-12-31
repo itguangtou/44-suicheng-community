@@ -1,3 +1,4 @@
+import { serviceBranch } from '../../../api/modules/branch'
 import { staffCan } from '../../../utils/staff'
 interface RoleTabItem {
   key: string
@@ -13,6 +14,16 @@ const MERCHANT_TABS: RoleTabItem[] = [
   { key: 'settlement', text: '对账', icon: 'statement.svg', activeIcon: 'statement-active.svg', url: '/subpackages/merchant_pkg/settlement/settlement' },
   { key: 'reviews', text: '评价', icon: 'feedback.svg', activeIcon: 'feedback-active.svg', url: '/subpackages/merchant_pkg/reviews/reviews' },
 ]
+
+function merchantTabs(service:boolean) {
+  if(!service) return MERCHANT_TABS
+  return MERCHANT_TABS.map(tab => {
+    if(tab.key==='goods') return {...tab,text:'服务项目',url:'/subpackages/merchant_pkg/projects/projects'}
+    if(tab.key==='home') return {...tab,text:'预约'}
+    if(tab.key==='reviews') return {...tab,url:'/subpackages/merchant_pkg/projects/projects?ratings=1'}
+    return tab
+  })
+}
 
 const ADMIN_TABS: RoleTabItem[] = [
   { key: 'home', text: '工作台', icon: 'chart-bar', activeIcon: 'chart-bar-filled', url: '/subpackages/admin_pkg/home/home' },
@@ -31,6 +42,7 @@ Component({
     show() { if (this.properties.role === 'admin') this.setData({ tabs: adminTabs() }) },
   },
   properties: {
+    serviceStore:Boolean,
     role: {
       type: String,
       value: 'merchant',
@@ -45,9 +57,9 @@ Component({
     activeColor: '#d34f15',
   },
   observers: {
-    role(val: string) {
+    'role, serviceStore'(val: string) {
       this.setData({
-        tabs: val === 'admin' ? adminTabs() : MERCHANT_TABS,
+        tabs: val === 'admin' ? adminTabs() : merchantTabs(this.properties.serviceStore || serviceBranch()),
         activeColor: val === 'admin' ? '#2468d8' : '#d34f15',
       })
     },
@@ -56,7 +68,7 @@ Component({
     attached() {
       const val = this.properties.role
       this.setData({
-        tabs: val === 'admin' ? adminTabs() : MERCHANT_TABS,
+        tabs: val === 'admin' ? adminTabs() : merchantTabs(this.properties.serviceStore || serviceBranch()),
         activeColor: val === 'admin' ? '#2468d8' : '#d34f15',
       })
     },

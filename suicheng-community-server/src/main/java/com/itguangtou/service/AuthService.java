@@ -20,6 +20,11 @@ public interface AuthService {
     UserVo bindWxPhone(Long userId, AuthDto dto);
 
     /**
+     * 仅解析微信授权手机号（首次登录表单回填用，不落库）
+     */
+    String resolveWxPhone(AuthDto dto);
+
+    /**
      * PC管理后台员工账号密码登录
      */
     AuthVo adminLogin(AuthDto dto);

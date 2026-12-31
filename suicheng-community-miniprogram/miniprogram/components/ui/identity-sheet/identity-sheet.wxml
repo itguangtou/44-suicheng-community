@@ -7,6 +7,18 @@
       <view wx:if="{{current === 'owner'}}" class="selected"><t-icon name="check-circle-filled" size="30rpx"/>当前身份</view>
       <t-icon wx:else name="chevron-right" color="#93a2b7" size="34rpx"/>
     </view>
+    <view wx:if="{{repairTitle}}" class="row repair {{current === 'repair' ? 'active' : ''}}" hover-class="pressed" hover-stay-time="80" aria-role="button" data-key="repair" bindtap="choose">
+      <view class="icon-badge repair-badge"><t-icon name="tools" size="42rpx" color="#1d4ed8"/></view>
+      <view class="info">{{repairTitle}}<view class="sub">{{repairSub}}</view></view>
+      <view wx:if="{{current === 'repair'}}" class="selected"><t-icon name="check-circle-filled" size="30rpx"/>当前身份</view>
+      <t-icon wx:else name="chevron-right" color="#93a2b7" size="34rpx"/>
+    </view>
+    <view wx:if="{{serviceTitle}}" class="row service {{current === 'service' ? 'active' : ''}}" hover-class="pressed" hover-stay-time="80" aria-role="button" data-key="service" bindtap="choose">
+      <view class="icon-badge service-badge"><t-icon name="user-checked" size="42rpx" color="#0f766e"/></view>
+      <view class="info">{{serviceTitle}}<view class="sub">{{serviceSub}}</view></view>
+      <view wx:if="{{current === 'service'}}" class="selected"><t-icon name="check-circle-filled" size="30rpx"/>当前身份</view>
+      <t-icon wx:else name="chevron-right" color="#93a2b7" size="34rpx"/>
+    </view>
     <view wx:if="{{shop}}" class="row merchant {{current === 'merchant' ? 'active' : ''}}" hover-class="pressed" hover-stay-time="80" aria-role="button" data-key="merchant" bindtap="choose">
       <image class="icon" mode="aspectFit" src="/components/ui/identity-sheet/merchant.svg"/>
       <view class="info">商家端<view class="sub">{{shop}}</view></view>
@@ -21,6 +33,6 @@
     </view>
     <view wx:if="{{loading}}" class="note">正在核验身份…</view>
     <view wx:elif="{{failed}}" class="note" bindtap="open">身份加载失败，点击重试</view>
-    <view wx:elif="{{!property && !shop}}" class="note">当前账号仅可使用业主端</view>
+    <view wx:elif="{{!property && !shop && !repairTitle && !serviceTitle}}" class="note">当前账号仅可使用业主端</view>
   </view>
 </view>

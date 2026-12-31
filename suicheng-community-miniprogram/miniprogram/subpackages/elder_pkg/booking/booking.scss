@@ -49,3 +49,15 @@
 .status { padding: 50rpx 20rpx; text-align: center; }
 .status button { width: 380rpx; margin: 30rpx auto 0; }
 .explanation { padding: 24rpx 28rpx; font-size: 27rpx; line-height: 1.65; color: #526070; }
+.choice-panel {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 1001;
+  padding: 18rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
+  background: white; border-radius: 32rpx 32rpx 0 0;
+}
+.choice-title { font-size: 32rpx; font-weight: 600; }
+.choice-close { padding: 12rpx 0 12rpx 32rpx; color: $text-secondary; font-size: 40rpx; }
+.choice-list { margin-top: 26rpx; max-height: 54vh; overflow-y: auto; }
+.choice-row { display: flex; align-items: center; justify-content: space-between; padding: 24rpx 0; }
+.choice-row .muted { margin-top: 8rpx; font-weight: normal; }
+.picked { color: $elder-primary; font-weight: 600; }
+.booking .sheet-mask { position: fixed; inset: 0; z-index: 1000; background: rgba(20,30,44,.42); }

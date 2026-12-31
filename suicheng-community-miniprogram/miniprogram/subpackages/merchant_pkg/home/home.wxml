@@ -20,7 +20,7 @@
         </view>
         <view class="m-right">
           <view class="identity" bindtap="switchIdentity"><t-icon name="swap" size="26rpx"/>切换身份</view>
-          <navigator class="m-score" url="/subpackages/merchant_pkg/reviews/reviews">
+          <navigator class="m-score" url="{{shop.serviceStore?'/subpackages/merchant_pkg/projects/projects?ratings=1':'/subpackages/merchant_pkg/reviews/reviews'}}">
             <t-icon name="star-filled" color="#df7609" size="27rpx"/>{{score}} 分
           </navigator>
         </view>
@@ -34,7 +34,7 @@
     <navigator wx:if="{{reminder.length}}" class="card between pay-entry" url="/subpackages/merchant_pkg/collection/collection?id={{shop.id}}">
       <view class="flex1">
         <view class="pay-title">{{reminder[0]}}</view>
-        <view class="pay-note">{{shop.payState === 'frozen' ? '请联系物业核实收款情况' : '可先准备商品，开通收款后再对外销售'}}</view>
+        <view class="pay-note">{{shop.payState === 'frozen' ? '请联系物业核实收款情况' : shop.serviceStore ? '开通后可承接付费预约' : '可先准备商品，开通收款后再对外销售'}}</view>
       </view>
       <text>{{reminder[1]}} ›</text>
     </navigator>
@@ -47,6 +47,16 @@
         <view class="btn-mini btn-merchant" data-id="{{item.id}}" bindtap="refundVisit">同意退款</view>
       </view>
     </view>
+    <block wx:if="{{shop.serviceStore}}">
+      <view class="between order-head">服务预约<text>{{visits.length}} 笔</text></view>
+      <view class="card no-orders" wx:if="{{!visits.length}}">暂无服务预约</view>
+      <view class="card m-card" wx:for="{{visits}}" wx:key="id">
+        <view class="between"><text>{{item.name}}</text><text class="pay-title">{{item.label}}</text></view>
+        <view class="mc-info-row">{{item.time}}</view>
+        <view class="between"><text>{{item.people}}</text><text>实付 ¥{{item.yuan}}</text></view>
+      </view>
+    </block>
+    <block wx:else>
     <view class="m-tabs">
       <view wx:for="{{tabs}}" wx:key="name" data-index="{{index}}" bindtap="select" class="m-tab {{active===index?'active':''}}">{{item.name}}<text class="m-tab-num" wx:if="{{counts[index]}}">{{counts[index]}}</text></view>
     </view>
@@ -70,10 +80,14 @@
       <view class="between mc-foot">
         <text class="flex1">实付 <text class="mc-total">¥{{item.amountText}}</text></text>
         <navigator class="btn-mini btn-line" url="/subpackages/mall_pkg/trade/trade?scope=shop&id={{item.tradeId}}">详情</navigator>
-        <view wx:if="{{item.state==='pending'}}" class="btn-mini btn-merchant" bindtap="accept" data-id="{{item.id}}">接单</view>
+        <view wx:if="{{item.state==='pending'}}" class="btn-mini btn-merchant" bindtap="handleOrder" data-id="{{item.id}}">接单</view>
+        <view wx:elif="{{item.delivery==='pickup' && item.state==='preparing'}}" class="btn-mini btn-merchant" bindtap="handleOrder" data-id="{{item.id}}">备货完成</view>
+        <view wx:elif="{{item.delivery==='pickup' && item.state==='ready'}}" class="btn-mini btn-merchant" bindtap="verifyPickup" data-id="{{item.id}}">核销取货</view>
       </view>
     </view>
+    </block>
   </block>
 </view>
 <identity-sheet id="identities" current="merchant" active-shop="{{shop ? shop.shop : ''}}"/>
-<role-tabbar role="merchant" active="home"/>
+<role-tabbar role="merchant" active="home" service-store="{{shop && shop.serviceStore}}"/>
+<pickup-verifier id="pickupVerifier" bind:verified="onShow"/>

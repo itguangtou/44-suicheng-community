@@ -166,18 +166,14 @@ Page({
   },
 
   async ensureAuth(): Promise<boolean> {
-    const wasLoggedIn = userStore.isLoggedIn
-    try {
-      if (!await authApi.ensureLogin()) {
-        this.setData({ showAuthModal: true })
-        return false
-      }
-      if (!wasLoggedIn) this.refresh()
-      return true
-    } catch {
-      wx.showToast({ title: '登录失败，请重试', icon: 'none' })
-      return false
-    }
+    if (userStore.isLoggedIn && !userStore.needCompleteProfile) return true
+    wx.switchTab({
+      url: '/pages/profile/profile',
+      complete: () => {
+        wx.showToast({ title: '请先登录', icon: 'none' })
+      },
+    })
+    return false
   },
 
   async onHeaderTap() {

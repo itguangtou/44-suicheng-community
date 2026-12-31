@@ -22,6 +22,11 @@ public class ShopOrder {
     private String state;
     private LocalDateTime deadline;
     private LocalDateTime completedAt;
+    @com.baomidou.mybatisplus.annotation.TableField(select = false)
+    @lombok.ToString.Exclude
+    private String pickupCode;
+    private Integer pickupFailures;
+    private LocalDateTime pickupLockedUntil;
     private String priorState;
     private Long remainingSeconds;
 }

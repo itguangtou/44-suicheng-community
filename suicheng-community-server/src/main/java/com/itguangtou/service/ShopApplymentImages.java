@@ -31,26 +31,38 @@ public class ShopApplymentImages {
                 .resolve(String.valueOf(shop)).resolve(slot);
     }
 
+    private static final Set<String> ALLOWED_FORMATS = Set.of("jpeg", "jpg", "png", "webp", "gif", "bmp", "tif", "tiff");
+
     String save(long shop, long user, String slot, MultipartFile file) {
         Path dir = directory(shop,user,slot);
         if (file.isEmpty() || file.getSize() > 5 * 1024 * 1024) throw new BusinessException("请上传 5 MB 以内的图片");
         try (var stream = file.getInputStream(); var input = new MemoryCacheImageInputStream(stream)) {
             var readers = ImageIO.getImageReaders(input);
-            if (!readers.hasNext()) throw new BusinessException("请上传 JPG 或 PNG 图片");
+            if (!readers.hasNext()) throw new BusinessException("仅支持 JPG、PNG、WebP、GIF、BMP 等常见图片格式");
             var reader = readers.next();
             try {
                 String format = reader.getFormatName().toLowerCase(java.util.Locale.ROOT);
-                if (!Set.of("jpeg","png").contains(format)) throw new BusinessException("请上传 JPG 或 PNG 图片");
+                if (!ALLOWED_FORMATS.contains(format)) throw new BusinessException("仅支持 JPG、PNG、WebP、GIF、BMP 等常见图片格式");
                 reader.setInput(input);
                 int width = reader.getWidth(0), height = reader.getHeight(0);
                 if (width <= 0 || height <= 0 || (long)width*height > 20000000)
                     throw new BusinessException("图片尺寸不合适，请压缩后重新上传");
+                boolean keepPng = "png".equals(format);
+                String outFormat = keepPng ? "png" : "jpg";
                 String name = (Math.min(width,height)<300 ? "small-" : "") +
-                        UUID.randomUUID().toString().replace("-","") + (format.equals("jpeg") ? ".jpg" : ".png");
-                var image = reader.read(0);
+                        UUID.randomUUID().toString().replace("-","") + "." + outFormat;
+                var raw = reader.read(0);
+                var image = raw;
+                if (!keepPng && raw.getType() != java.awt.image.BufferedImage.TYPE_INT_RGB) {
+                    image = new java.awt.image.BufferedImage(raw.getWidth(), raw.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+                    var g = image.createGraphics();
+                    try {
+                        g.drawImage(raw, 0, 0, java.awt.Color.WHITE, null);
+                    } finally { g.dispose(); }
+                }
                 Files.createDirectories(dir);
                 try (var out = Files.newOutputStream(dir.resolve(name), StandardOpenOption.CREATE_NEW)) {
-                    if (!ImageIO.write(image,format,out)) throw new IOException();
+                    if (!ImageIO.write(image, outFormat, out)) throw new IOException();
                 }
                 return name;
             } finally { reader.dispose(); }

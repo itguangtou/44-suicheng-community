@@ -14,11 +14,12 @@ CREATE TABLE IF NOT EXISTS tb_shop_order (
  id VARCHAR(32) PRIMARY KEY, trade_id VARCHAR(32) NOT NULL, shop_id BIGINT NOT NULL, shop VARCHAR(80) NOT NULL,
  amount BIGINT NOT NULL, fee BIGINT NOT NULL, state VARCHAR(20) NOT NULL,
  deadline TIMESTAMP NULL, completed_at TIMESTAMP NULL, prior_state VARCHAR(20), remaining_seconds BIGINT,
+ pickup_code CHAR(6) UNIQUE, pickup_failures INT NOT NULL DEFAULT 0, pickup_locked_until TIMESTAMP NULL,
  UNIQUE(trade_id,shop_id), FOREIGN KEY(trade_id) REFERENCES tb_trade(id)
 );
 CREATE TABLE IF NOT EXISTS tb_trade_line (
  order_id VARCHAR(32) NOT NULL, product_id BIGINT NOT NULL, name VARCHAR(80) NOT NULL,
- price BIGINT NOT NULL, qty INT NOT NULL, cover VARCHAR(255) NOT NULL,
+ price BIGINT NOT NULL, qty INT NOT NULL, cover VARCHAR(255) NOT NULL, spec VARCHAR(60) NULL,
  PRIMARY KEY(order_id,product_id), FOREIGN KEY(order_id) REFERENCES tb_shop_order(id)
 );
 CREATE TABLE IF NOT EXISTS tb_trade_event (

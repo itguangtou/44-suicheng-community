@@ -3,6 +3,7 @@ package com.itguangtou.pojo.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
@@ -16,4 +17,8 @@ public class RepairWorker {
     private String name;
     private String skill;
     private String phone;
+    private Long userId;
+    private Boolean enabled;
+    private Long boundBy;
+    private LocalDateTime boundAt;
 }

@@ -4,7 +4,7 @@ import KpiStrip, { type KpiItem } from '@/components/business/KpiStrip.vue'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
 import { useTablePagination } from '@/composables/web/useTablePagination'
-import { fenToYuan } from '@/store/modules/adminData'
+import { fenToYuan } from '@/utils/format'
 import { fetchLedger, type BillRow } from './ledger'
 
 const bills = ref<BillRow[]>([])

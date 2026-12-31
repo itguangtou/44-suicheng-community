@@ -3,8 +3,14 @@
 <view class="detail bottom-safe" wx:if="{{goods}}">
   <!-- 1. 商品主图区 -->
   <view class="hero">
-    <image class="media-cover hero-img" src="{{goods.cover || defaultCover}}" mode="aspectFill" />
+    <swiper wx:if="{{pictures.length > 1}}" class="hero-slider" current="{{pictureIndex}}" circular autoplay interval="4000" bindchange="onPictureChange">
+      <swiper-item wx:for="{{pictures}}" wx:key="*this">
+        <image class="media-cover hero-img" src="{{item}}" data-src="{{item}}" mode="aspectFill" bindtap="previewPicture" aria-label="预览商品图片{{index + 1}}" />
+      </swiper-item>
+    </swiper>
+    <image wx:else class="media-cover hero-img" src="{{pictures[0]}}" data-src="{{pictures[0]}}" mode="aspectFill" bindtap="previewPicture" aria-label="预览商品主图" />
     <view class="hero-cat">{{goods.cat}}</view>
+    <view wx:if="{{pictures.length > 1}}" class="hero-counter tabular">{{pictureIndex + 1}} / {{pictures.length}}</view>
   </view>
 
   <!-- 2. 价格与规格卡 -->
@@ -25,7 +31,7 @@
   </view>
 
   <!-- 3. 商家卡片 -->
-  <view class="card merchant-card" bindtap="seeAllReview">
+  <view class="card merchant-card" bindtap="seeStoreReviews">
     <view class="m-badge-icon">
       <t-icon name="{{merchant.icon || 'store'}}" size="44rpx" color="#b45309" />
     </view>
@@ -59,37 +65,21 @@
     </view>
   </view>
 
-  <!-- 5. 业主评价 -->
-  <view class="section-head" wx:if="{{reviews.length}}">
-    <view class="section-title">业主评价</view>
-    <view class="section-more row" bindtap="seeAllReview">
+  <!-- 5. 商品评价 -->
+  <view class="section-head review-head">
+    <view class="review-head-left">
+      <text class="section-title">商品评价</text>
+      <text class="review-count tabular">({{reviewTotal}})</text>
+      <text class="review-rate tabular" wx:if="{{reviewTotal > 0}}">好评率 {{goodRate}}</text>
+    </view>
+    <view class="section-more row" wx:if="{{reviewTotal > 0}}" bindtap="seeAllReview">
       <text>全部</text>
       <t-icon name="chevron-right" size="28rpx" color="#6b7280" />
     </view>
   </view>
 
-  <view class="card review-card" wx:for="{{reviews}}" wx:key="id">
-    <view class="between">
-      <view class="r-user">{{item.user}}</view>
-      <view class="r-time tabular">{{item.time}}</view>
-    </view>
-    <view class="r-stars">
-      <t-icon
-        wx:for="{{[1,2,3,4,5]}}"
-        wx:for-item="n"
-        wx:key="*this"
-        name="{{n <= item.score ? 'star-filled' : 'star'}}"
-        size="26rpx"
-        color="{{n <= item.score ? '#d97706' : '#d1d5db'}}"
-      />
-    </view>
-    <view class="r-content">{{item.content}}</view>
-    <view class="r-tags" wx:if="{{item.tags.length}}">
-      <text class="tag tag-gray" wx:for="{{item.tags}}" wx:for-item="t" wx:key="*this">{{t}}</text>
-    </view>
-  </view>
-
-  <!-- 6. 底部购买栏 -->
+  <review-card wx:for="{{reviews}}" wx:key="reviewId" entry="{{item}}" compact />
+  <view class="card review-empty" wx:if="{{!reviews.length}}">暂无该商品评价</view>
   <view class="bottom-bar">
     <view class="bar-cart" bindtap="goCart">
       <image class="bar-cart-img" src="/assets/icons/cart_dark.png" mode="aspectFit" />

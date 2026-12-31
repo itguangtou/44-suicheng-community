@@ -11,7 +11,9 @@
         union all
         select 'repair',trim(cast(r.id as char(40))),concat(r.category,' · 报修进度已更新'),max(e.created_at)
         from tb_repair r join tb_repair_event e on e.repair_id=r.id
-        where r.community_id=#{community} and r.user_id=#{user} group by r.id,r.category
+        where r.community_id=#{community} and r.user_id=#{user}
+          and <include refid="com.itguangtou.mapper.RepairQueryMapper.visibleEvent"/>
+        group by r.id,r.category
         union all
         select 'mall',trim(cast(t.id as char(40))),concat(o.shop,' · 订单进度已更新'),max(e.created_at)
         from tb_trade t join tb_shop_order o on o.trade_id=t.id join tb_trade_event e on e.order_id=o.id

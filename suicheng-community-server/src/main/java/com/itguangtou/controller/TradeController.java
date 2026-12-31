@@ -63,7 +63,9 @@ public class TradeController {
     }
 
     @GetMapping("/mine")
-    public Result<List<Order>> mine() { return Result.ok(trade.list(requireMpUserId(),null)); }
+    public Result<List<Order>> mine(@RequestParam(required=false) String tradeId) {
+        return Result.ok(trade.list(requireMpUserId(),null,tradeId));
+    }
 
     @GetMapping("/shop")
     public Result<List<Order>> shop(@RequestParam(required=false) Long branch) { return Result.ok(trade.list(requireMpUserId(),branches.resolve(branch,requireMpUserId(),currentCommunityId()).shopId())); }

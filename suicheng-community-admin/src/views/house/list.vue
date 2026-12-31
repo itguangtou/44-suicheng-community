@@ -5,7 +5,7 @@ import { ElMessage } from 'element-plus'
 import { houseApi, type HouseImportReport, type HouseVo } from '@/api/modules/house'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
-import { fenToYuan } from '@/store/modules/adminData'
+import { fenToYuan } from '@/utils/format'
 
 const route = useRoute()
 const loading = ref(false)

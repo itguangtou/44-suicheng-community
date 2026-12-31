@@ -1,84 +1,43 @@
-<app-navbar title="订单评价" back="{{true}}" theme="light" fallbackUrl="/subpackages/mall_pkg/orders/orders" />
-
-<view class="review-page bottom-safe" wx:if="{{real}}">
-  <!-- 1. 商家与商品概览 -->
-  <view class="card shop">
-    <view class="shop-icon">
-      <t-icon name="{{merchant.icon || 'store'}}" size="44rpx" color="#b45309" />
-    </view>
-    <view class="flex1">
-      <view class="shop-name">{{merchant.name}}</view>
-      <view class="shop-items">
-        <text wx:if="{{real}}">{{names}}</text>
-      </view>
-    </view>
-  </view>
-
-  <!-- 2. 星级打分 -->
-  <view class="card score-card">
-    <view class="star-title">{{scoreText}}</view>
-    <view class="stars">
-      <view
-        class="star-btn"
-        wx:for="{{[1,2,3,4,5]}}"
-        wx:for-item="n"
-        wx:key="*this"
-        data-n="{{n}}"
-        bindtap="onStar"
-      >
-        <t-icon
-          name="{{score >= n ? 'star-filled' : 'star'}}"
-          size="56rpx"
-          color="{{score >= n ? '#d97706' : '#d1d5db'}}"
-        />
-      </view>
-    </view>
-    <view class="star-tip">您的评价将作为社区商户服务质量考评参考</view>
-  </view>
-
-  <!-- 3. 评价标签 -->
-  <view class="card">
-    <view class="t-sm strong">印象标签</view>
-    <view class="chips mt-18">
-      <view
-        class="chip {{item.on ? 'on' : ''}}"
-        wx:for="{{tags}}"
-        wx:key="name"
-        data-tag="{{item.name}}"
-        bindtap="onTag"
-      >{{item.name}}</view>
-    </view>
-  </view>
-
-  <!-- 4. 文字内容 -->
-  <view class="card">
-    <view class="t-sm strong">补充说明</view>
-    <textarea
-      class="form-textarea mt-16"
-      placeholder="商品质量、配送时效或服务体验（选填）"
-      placeholder-class="ph"
-      maxlength="200"
-      value="{{content}}"
-      bindinput="onContent"
-    ></textarea>
-    <view class="counter tabular">{{content.length}}/200</view>
-  </view>
-
-  <!-- 5. 匿名开关 -->
-  <view class="card between">
-    <view>
-      <view class="t-sm strong">匿名提交</view>
-      <view class="t-xs dim mt-6">开启后公开评价列表将隐藏您的房号和称呼</view>
-    </view>
-    <switch checked="{{anonymous}}" color="#1677ff" bindchange="toggleAnon" />
-  </view>
-
-  <!-- 6. 底部提交栏 -->
-  <view class="bottom-bar">
-    <view class="flex1"></view>
-    <view class="submit-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">
-      {{submitting ? '提交中…' : '提交评价'}}
-    </view>
-  </view>
+<app-navbar title="{{order.visibility==='rejected'?'修改评价':order.stars?'评价详情':'发表评价'}}" back="{{true}}" theme="light" fallbackUrl="/subpackages/mall_pkg/orders/orders"/>
+<view wx:if="{{busy || failed || !order}}" class="empty" bindtap="load">{{busy?'加载中…':failed?'加载失败，点击重试':'暂无可评价的订单'}}</view>
+<view wx:elif="{{order.stars && order.visibility!=='rejected'}}" class="reviewed">
+  <review-card entry="{{order}}" mine detail/>
 </view>
-<view wx:else class="card">{{busy?"加载中…":"暂无可评价订单，请返回订单列表核对"}}</view>
+<view wx:else class="editor">
+  <view class="note" wx:if="{{order.visibility==='rejected'}}">上次提交的图片未通过安全检测，请重新选图或直接提交文字评价。</view>
+  <view class="paper">
+    <view class="shop"><t-icon name="store" size="34rpx"/>{{order.shop}}</view>
+    <view class="items">
+      <block wx:for="{{order.products}}" wx:key="index">
+        <image wx:if="{{index<3}}" src="{{item.cover}}" mode="aspectFill"/>
+      </block>
+      <view class="description"><view class="name">{{order.products[0].name}}{{order.products.length>1?' 等':''}}</view>共 {{qty}} 件 · {{order.delivery==='pickup'?'到店自提':'配送到家'}}</view>
+    </view>
+    <view class="rating">
+      <text>整体评分</text>
+      <view class="stars">
+        <view wx:for="{{[1,2,3,4,5]}}" wx:key="*this" data-score="{{item}}" bindtap="onStar" aria-role="button" aria-label="{{item}}星">
+          <t-icon name="star-filled" size="52rpx" color="{{item<=score?'#ff991a':'#dfe4ec'}}"/>
+        </view>
+      </view>
+      <text class="verdict {{score?'selected':''}}">{{scoreText}}</text>
+    </view>
+    <view class="chips" wx:if="{{tags.length}}">
+      <text wx:for="{{tags}}" wx:key="name" data-index="{{index}}" bindtap="onTag" class="{{item.on?'chosen':''}}">{{item.name}}</text>
+    </view>
+    <view class="field">
+      <textarea value="{{content}}" disabled="{{submitting}}" maxlength="200" placeholder="分享商品质量、使用感受或服务体验（选填）" bindinput="onContent" cursor-spacing="110"/>
+      <view class="counter">{{content.length}}/200</view>
+    </view>
+    <view class="grid">
+      <view class="tile" wx:for="{{photos}}" wx:key="index">
+        <image mode="aspectFill" src="{{item}}" data-src="{{item}}" bindtap="preview"/>
+        <view class="delete" catchtap="remove" data-index="{{index}}" aria-label="删除图片"><t-icon name="close" size="26rpx" color="#fff"/></view>
+      </view>
+      <view class="add tile" wx:if="{{photos.length<9}}" bindtap="add"><t-icon name="camera" size="46rpx"/>添加图片 {{photos.length}}/9</view>
+    </view>
+    <view class="privacy">匿名评价<switch checked="{{anonymous}}" disabled="{{submitting}}" color="#1677ff" bindchange="toggleAnon"/></view>
+  </view>
+  <view class="note">评价会公开展示，请勿上传含有个人隐私的照片。</view>
+  <view class="footer"><button disabled="{{submitting || !score}}" loading="{{submitting}}" bindtap="submit">{{submitting?'正在提交':'发布评价'}}</button></view>
+</view>

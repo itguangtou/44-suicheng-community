@@ -1,0 +1,16 @@
+@import '../../../assets/styles/variables.scss';
+
+page { background: #fff; }
+.back { width: 72rpx; height: 44px; display: flex; align-items: center; }
+.result { padding: 116rpx 56rpx 60rpx; text-align: center; color: #18253b; }
+.title { margin-top: 18rpx; font-size: 36rpx; font-weight: 600; }
+.amount { font-size: 72rpx; font-weight: 700; margin-top: 22rpx; }
+.amount text { font-size: 42rpx; margin-right: 8rpx; }
+.note { margin-top: 10rpx; color: #64748b; font-size: 27rpx; }
+.buttons { display: flex; gap: 26rpx; margin-top: 72rpx; }
+.buttons button {
+  flex: 1; background: white; color: $owner-primary; border: 2rpx solid $owner-primary;
+  border-radius: $radius-full; font-size: 29rpx; font-weight: 600; line-height: 84rpx; padding: 0;
+  &::after { border: none; }
+  &.primary { background: $owner-primary; color: white; }
+}

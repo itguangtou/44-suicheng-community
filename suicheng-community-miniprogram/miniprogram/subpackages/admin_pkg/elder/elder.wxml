@@ -15,6 +15,7 @@
     <view class="card">
       <view class="between"><text class="heading">{{item.name}}</text><text class="badge">{{item.reviewDue?'待复核':item.label}}</text></view>
       <view>{{item.person || item.contact || '便民服务'}} {{item.phone}} · {{item.room}}</view>
+      <view class="hint" wx:if="{{item.providerName}}">服务机构　{{item.providerName}}</view>
       <view class="hint">{{item.scheduled}} · {{item.staff || '待派单'}}</view>
       <view>{{item.remark}}</view>
       <view wx:if="{{item.preferredGender}}" class="hint">助浴偏好 · {{item.preferredGender}} · {{item.pairRequired?'须双人上门':'单人上门'}}</view>

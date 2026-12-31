@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.itguangtou.mapper.OperationsQueryMapper">
     <select id="ledger" resultType="com.itguangtou.mapper.OperationsQueryMapper$LedgerRow">
-        select o.*,t.created_at,
+        select o.id,o.shop_id,o.shop,o.delivery,o.state,o.amount,o.fee,o.completed_at,o.trade_id,t.created_at,
             coalesce((select max(e.created_at) from tb_trade_event e where e.order_id=o.id),
                      o.completed_at,t.created_at) state_time,(select max(e.note) from tb_trade_event e where e.order_id=o.id and e.action_name='refund') reason
         from tb_shop_order o join tb_trade t on t.id=o.trade_id join tb_shop_application s on s.id=o.shop_id
@@ -12,7 +12,7 @@
     </select>
 
     <select id="lockDispute" resultType="com.itguangtou.mapper.OperationsQueryMapper$LockDisputeRow">
-        select o.prior_state,o.remaining_seconds from tb_shop_order o join tb_trade t on t.id=o.trade_id
+        select o.delivery,o.prior_state,o.remaining_seconds from tb_shop_order o join tb_trade t on t.id=o.trade_id
         where t.community_id=#{community} and o.id=#{order} and o.state='arbitrating' for update
     </select>
 
@@ -54,20 +54,129 @@
         where o.id=#{order} and o.state='completed' and t.user_id=#{user} for update
     </select>
 
-    <select id="storeReviews" resultType="com.itguangtou.mapper.OperationsQueryMapper$StoreReviewsRow">
-        select r.stars,r.content,r.tags,r.reply,r.created_at from tb_order_review r
-        join tb_shop_order o on o.id=r.order_id join tb_shop_application a on a.id=o.shop_id
-        where a.community_id=#{community} and a.status='approved' and a.id=#{shop} order by r.created_at desc
+    <select id="reviewItems" resultType="com.itguangtou.mapper.OperationsQueryMapper$ReviewItem">
+        select l.order_id,l.name,l.cover,l.qty,p.category
+        from tb_trade_line l left join tb_product p on p.id=l.product_id
+        where l.order_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        order by l.product_id
     </select>
 
+    <select id="ownerReviews" resultType="com.itguangtou.mapper.OperationsQueryMapper$ReviewsRow">
+        select o.id order_id,o.shop,o.trade_id,o.delivery,r.stars,r.content,r.tags,r.anonymous,
+               r.created_at,r.photos,r.media_id,r.visibility,
+               case when r.reply_visibility='approved' then r.reply end reply
+        from tb_shop_order o join tb_trade t on t.id=o.trade_id
+        left join tb_order_review r on r.order_id=o.id
+        where t.user_id=#{user} and o.state='completed'
+        <choose>
+            <when test="order != null">and o.id=#{order}</when>
+            <otherwise>and r.order_id is not null</otherwise>
+        </choose>
+        order by r.created_at desc,o.id desc
+    </select>
+
+    <select id="reviewScope" resultType="com.itguangtou.mapper.OperationsQueryMapper$ReviewsRow">
+        select r.order_id,r.photos,r.visibility,r.reply_visibility,r.reply,r.reply_version
+        from tb_order_review r join tb_shop_order o on o.id=r.order_id
+        join tb_trade t on t.id=o.trade_id join tb_shop_application a on a.id=o.shop_id
+        <choose>
+            <when test="media != null">where r.media_id=#{media} and r.visibility='approved' and a.status='approved'</when>
+            <when test="user != null">where r.order_id=#{order} and t.user_id=#{user}</when>
+            <otherwise>where r.order_id=#{order} and a.community_id=#{community}</otherwise>
+        </choose>
+    </select>
+
+    <select id="storeReviewSummary" resultType="com.itguangtou.mapper.OperationsQueryMapper$StoreReviewSummaryRow">
+        select a.shop,
+               avg(rv.stars) shop_avg_stars,
+               count(rv.matched_order_id) total,
+               avg(rv.matched_stars) avg_stars,
+               coalesce(sum(case when rv.matched_order_id is not null and rv.photos is not null and rv.photos &lt;&gt; '' then 1 else 0 end), 0) with_images,
+               coalesce(sum(case when rv.matched_stars &gt;= 4 then 1 else 0 end), 0) good_count,
+               coalesce(sum(case when rv.matched_stars = 3 then 1 else 0 end), 0) mid_count,
+               coalesce(sum(case when rv.matched_stars &lt;= 2 then 1 else 0 end), 0) bad_count
+        from tb_shop_application a
+        left join (
+            select o.shop_id,
+                   r.stars,
+                   r.photos,
+                   <choose>
+                       <when test="productId != null">
+                           case when exists (select 1 from tb_trade_line l where l.order_id = r.order_id and l.product_id = #{productId}) then r.order_id end matched_order_id,
+                           case when exists (select 1 from tb_trade_line l where l.order_id = r.order_id and l.product_id = #{productId}) then r.stars end matched_stars
+                       </when>
+                       <otherwise>
+                           r.order_id matched_order_id,
+                           r.stars matched_stars
+                       </otherwise>
+                   </choose>
+            from tb_order_review r
+            join tb_shop_order o on o.id = r.order_id
+            where o.shop_id = #{shop} and r.visibility = 'approved'
+        ) rv on rv.shop_id = a.id
+        where a.community_id = #{community} and a.status = 'approved' and a.id = #{shop}
+        group by a.id, a.shop
+    </select>
+
+    <select id="storeReviews" resultType="com.itguangtou.mapper.OperationsQueryMapper$ReviewsRow">
+        select o.shop,r.visibility,r.order_id,r.stars,r.content,r.tags,r.anonymous,r.created_at,r.photos,r.media_id,
+               case when r.reply_visibility='approved' then r.reply end reply
+        from tb_order_review r join tb_shop_order o on o.id=r.order_id
+        join tb_shop_application a on a.id=o.shop_id
+        where a.community_id=#{community} and a.status='approved' and a.id=#{shop} and r.visibility='approved'
+        <if test="productId != null">
+            and exists (select 1 from tb_trade_line l where l.order_id=r.order_id and l.product_id=#{productId})
+        </if>
+        <choose>
+            <when test="filter == 'image'">and r.photos is not null and r.photos &lt;&gt; ''</when>
+            <when test="filter == 'good'">and r.stars &gt;= 4</when>
+            <when test="filter == 'mid'">and r.stars = 3</when>
+            <when test="filter == 'bad'">and r.stars &lt;= 2</when>
+        </choose>
+        order by r.created_at desc,r.order_id desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <update id="resubmit">
+        update tb_order_review set stars=#{stars},content=#{content},anonymous=#{anonymous},tags=#{tags},
+            visibility=#{visibility},photos=#{photos},media_id=#{mediaId},created_at=now(),handling=null,handled_at=null
+        where order_id=#{orderId} and visibility='rejected'
+    </update>
+    <insert id="report">
+        insert ignore into tb_review_report(order_id,reporter,reason)
+        select r.order_id,#{user},#{reason} from tb_order_review r join tb_shop_order o on o.id=r.order_id
+        join tb_shop_application a on a.id=o.shop_id where a.community_id=#{community} and a.status='approved'
+          and r.media_id=#{media} and r.visibility='approved'
+    </insert>
+    <update id="resolveReports">
+        update tb_review_report set resolved_by=#{staff},resolved_at=now()
+        where order_id=#{order} and id &lt;= #{through} and resolved_at is null and exists
+          (select 1 from tb_shop_order o join tb_shop_application a on a.id=o.shop_id
+            where o.id=#{order} and a.community_id=#{community})
+    </update>
+
+    <sql id="reviewTodo">
+        flags.report_through is not null or
+        (r.visibility='approved' and r.stars &lt;= 3 and coalesce(r.handling,'')='') or r.visibility='pending'
+        or (r.visibility='approved' and r.reply_visibility='pending')
+    </sql>
+
     <select id="reviews" resultType="com.itguangtou.mapper.OperationsQueryMapper$ReviewsRow">
-        select o.shop,r.* from tb_order_review r join tb_shop_order o on o.id=r.order_id
-        join tb_shop_application a on a.id=o.shop_id where a.community_id=#{community}
-        <if test="shopId != null">and a.id=#{shopId}</if>
+        select o.shop,r.*
+        <if test="shopId == null">,flags.reports,flags.report_through</if>
+        from tb_order_review r join tb_shop_order o on o.id=r.order_id
+        join tb_shop_application a on a.id=o.shop_id
         <if test="shopId == null">
-            order by case when r.stars &lt;= 3 and coalesce(r.handling,'')='' then 0 else 1 end,
-              case when r.stars &lt;= 3 and coalesce(r.handling,'')='' then r.created_at end,
-              case when r.stars &lt;= 3 and coalesce(r.handling,'')='' then r.order_id end,
+            left join (select order_id,group_concat(distinct reason separator '、') reports,max(id) report_through
+                       from tb_review_report where resolved_at is null group by order_id) flags on flags.order_id=r.order_id
+        </if>
+        where a.community_id=#{community}
+        <if test="shopId != null">and a.id=#{shopId} and r.visibility='approved'</if>
+        <if test="shopId == null">
+            order by case when <include refid="reviewTodo"/> then 0 else 1 end,
+              case when <include refid="reviewTodo"/> then r.created_at end,
+              case when <include refid="reviewTodo"/> then r.order_id end,
               coalesce(r.handled_at,r.created_at) desc,r.order_id desc
         </if>
         <if test="shopId != null">order by r.created_at desc,r.order_id desc</if>
@@ -77,9 +186,11 @@
         update tb_order_review set
         <choose>
             <when test="shopId == null">handled_at=current_timestamp,handling</when>
-            <otherwise>reply</otherwise>
+            <otherwise>reply_version=reply_version+1,reply_visibility=#{status},reply_moderator_id=null,reply_moderated_at=null,reply</otherwise>
         </choose>
-        = #{text} where order_id=#{id} and order_id in (select o.id from tb_shop_order o join tb_shop_application s on s.id=o.shop_id where s.community_id=#{community}
+        = #{text} where order_id=#{id}
+        <if test="shopId != null">and visibility='approved'</if>
+        and order_id in (select o.id from tb_shop_order o join tb_shop_application s on s.id=o.shop_id where s.community_id=#{community}
         <if test="shopId != null">and s.id=#{shopId}</if>
         )
     </update>

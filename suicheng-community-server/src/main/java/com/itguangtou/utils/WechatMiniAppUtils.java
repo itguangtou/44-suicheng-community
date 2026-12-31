@@ -80,6 +80,24 @@ public class WechatMiniAppUtils {
         return phoneInfo.getStr("purePhoneNumber");
     }
 
+    /** 微信小程序内容安全 v2，scene=2 对应评论。非明确通过的结果交人工复核。 */
+    public String checkReview(String openid, String content) {
+        var body = Map.of("openid",openid,"scene",2,"version",2,"content",content);
+        String url = "https://api.weixin.qq.com/wxa/msg_sec_check?access_token=" + getAccessToken();
+        JSONObject result = JSONUtil.parseObj(HttpUtil.post(url,JSONUtil.toJsonStr(body),5000));
+        if (result.getInt("errcode",-1)==87014) return "risky";
+        if (result.getInt("errcode",-1) != 0 || result.getJSONObject("result") == null) return "review";
+        return result.getJSONObject("result").getStr("suggest","review");
+    }
+
+    public String submitReviewPhoto(String openid, String ticket) {
+        String image = wechatProperties.getReviewBaseUrl().replaceAll("/+$","") + "/public/review-check/" + ticket + ".jpg";
+        var body = Map.of("openid",openid,"scene",2,"version",2,"media_type",2,"media_url",image);
+        String url = "https://api.weixin.qq.com/wxa/media_check_async?access_token=" + getAccessToken();
+        var response = JSONUtil.parseObj(HttpUtil.post(url,JSONUtil.toJsonStr(body),5000));
+        return response.getInt("errcode",-1)==0 ? response.getStr("trace_id") : null;
+    }
+
     private synchronized String getAccessToken() {
         long now = System.currentTimeMillis();
         if (StrUtil.isNotBlank(cachedAccessToken) && now < tokenExpireAtMillis) {

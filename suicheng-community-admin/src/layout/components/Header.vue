@@ -2,11 +2,10 @@
 import { changeDemo, demoEnabled, exitDemo } from '@/api/modules/demo'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { Expand, Fold, ArrowDown } from '@element-plus/icons-vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import { useMerchantTodos } from '@/store/modules/merchantTodos'
-import { useAdminDataStore } from '@/store/modules/adminData'
 import { useAppStore } from '@/store/modules/app'
 import { useUserStore } from '@/store/modules/user'
 
@@ -14,28 +13,15 @@ const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
 const userStore = useUserStore()
-const adminData = useAdminDataStore()
 
 const communities = ['荷香东苑', '绥城锦园', '翠微华庭']
 
 const merchantTodos = useMerchantTodos()
-const totalTodos = computed(() => {
-  const b = adminData.badges
-  return b.verify + b.repairs + merchantTodos.count + b.orders + b.elderHealth
-})
+const totalTodos = computed(() => merchantTodos.count)
 
 function onCommand(cmd: string) {
   if (cmd === 'settings') {
     router.push('/system/settings')
-  } else if (cmd === 'reset') {
-    ElMessageBox.confirm('重置后所有审核、催缴、工单与配置将恢复到初始演示数据，是否继续？', '重置演示数据', {
-      type: 'warning',
-    })
-      .then(() => {
-        adminData.resetDemoData()
-        ElMessage.success('已恢复初始演示数据')
-      })
-      .catch(() => {})
   } else if (cmd === 'logout') {
     if (demoEnabled) { void exitDemo(); return }
     userStore.logout()
@@ -109,7 +95,6 @@ function onCommand(cmd: string) {
           <el-dropdown-menu>
             <el-dropdown-item command="settings">账号与权限管理</el-dropdown-item>
             <el-dropdown-item v-if="demoEnabled" @click="exitDemo(true)">退出并管理测试账号</el-dropdown-item>
-            <el-dropdown-item v-else command="reset">重置本地演示数据</el-dropdown-item>
             <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
           </el-dropdown-menu>
         </template>

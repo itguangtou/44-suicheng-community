@@ -1,0 +1,95 @@
+<app-navbar title="服务单详情" back="{{true}}" theme="elder" fallbackUrl="/subpackages/worker_pkg/service/service" />
+
+<view class="sd-page" wx:if="{{detail}}">
+  <view class="sd-hero">
+    <view class="sd-status">{{detail.stateText}}</view>
+    <view class="sd-sub">{{detail.visit.serviceType === 'ELDER' ? '居家养老' : '便民上门'}} · {{detail.visit.name}}（{{detail.visit.minutes}}分钟）</view>
+  </view>
+
+  <view class="sd-card">
+    <view class="sd-card-head">
+      <text class="sd-sec-title">上门信息</text>
+      <view
+        wx:if="{{detail.visit.serviceType === 'ELDER' ? (detail.emergencyPhone || detail.visit.phone) : detail.visit.phone}}"
+        class="sd-call"
+        data-phone="{{detail.visit.serviceType === 'ELDER' ? (detail.emergencyPhone || detail.visit.phone) : detail.visit.phone}}"
+        bindtap="callPhone"
+      >
+        <t-icon name="call" size="26rpx" color="#0f766e" />
+        <text>{{detail.visit.serviceType === 'ELDER' ? '联系家属' : '联系业主'}}</text>
+      </view>
+    </view>
+    <view class="sd-kv"><text class="k">服务单号</text><text class="v tabular">{{detail.visit.id}}</text></view>
+    <view class="sd-kv"><text class="k">上门地址</text><text class="v">{{detail.visit.room}}</text></view>
+    <view class="sd-kv"><text class="k">预约时间</text><text class="v tabular">{{detail.visit.scheduled}}</text></view>
+    <view class="sd-kv"><text class="k">执行人员</text><text class="v">{{detail.visit.staff || '本人'}}{{detail.visit.pairRequired ? '（双人协同）' : ''}}</text></view>
+    <view class="sd-kv" wx:if="{{detail.visit.serviceType === 'NORMAL' && detail.visit.contact}}">
+      <text class="k">联系人</text><text class="v">{{detail.visit.contact}}</text>
+    </view>
+    <block wx:if="{{detail.visit.serviceType === 'ELDER'}}">
+      <view class="sd-kv"><text class="k">服务长者</text><text class="v">{{detail.visit.person || '长者'}}{{detail.ability ? ' · ' + detail.ability : ''}}</text></view>
+      <view class="sd-kv" wx:if="{{detail.emergencyName}}"><text class="k">紧急联系人</text><text class="v">{{detail.emergencyName}} {{detail.emergencyPhone || ''}}</text></view>
+    </block>
+    <view class="sd-remark" wx:if="{{detail.visit.remark}}">
+      <text class="r-lbl">服务备注 / 注意事项：</text>{{detail.visit.remark}}
+    </view>
+    <view class="sd-warn" wx:if="{{detail.visit.risky}}">
+      高风险照护项目：签退后需本人与紧急联系人双确认（或授权家属代确认）方可正式完成。
+    </view>
+  </view>
+
+  <!-- 现场操作区（待上门 / 服务中） -->
+  <view class="sd-card" wx:if="{{detail.visit.state === 'assigned' || detail.visit.state === 'serving'}}">
+    <view class="sd-sec-title">{{detail.visit.state === 'assigned' ? '到场签到' : '过程留痕与签退完工'}}</view>
+    <textarea
+      class="sd-textarea"
+      placeholder="{{detail.visit.state === 'assigned' ? '可选填写到场说明，如已入户并核对服务内容' : '填写过程记录或签退服务总结（不超过 180 字）'}}"
+      maxlength="180"
+      value="{{note}}"
+      bindinput="onNote"
+    />
+    <view class="sd-photo-row">
+      <view wx:if="{{photoUrl}}" class="sd-thumb">
+        <image src="{{photoUrl}}" mode="aspectFill" data-src="{{photoUrl}}" bindtap="previewPhoto" />
+        <view class="sd-del" catchtap="clearPhoto"><t-icon name="close" size="20rpx" color="#fff" /></view>
+      </view>
+      <view wx:else class="sd-add" bindtap="pickPhoto">
+        <t-icon name="camera" size="38rpx" color="#59636e" />
+        <text>现场拍照</text>
+      </view>
+      <text class="sd-photo-tip">签到 / 签退支持附带现场留痕照片与大致定位，服务人员签退后由业主确认完成。</text>
+    </view>
+
+    <view class="sd-btn-group" wx:if="{{detail.visit.state === 'assigned'}}">
+      <view class="sd-btn danger-line" bindtap="reportAbnormal">异常中止</view>
+      <view class="sd-btn primary {{submitting ? 'disabled' : ''}}" bindtap="signIn">到场签到</view>
+    </view>
+    <view class="sd-btn-group" wx:else>
+      <view class="sd-btn danger-line" bindtap="reportAbnormal">异常中止</view>
+      <view class="sd-btn ghost {{submitting ? 'disabled' : ''}}" bindtap="addProgress">记过程</view>
+      <view class="sd-btn primary {{submitting ? 'disabled' : ''}}" bindtap="signOut">签退完工</view>
+    </view>
+  </view>
+
+  <!-- 履约记录时间轴（最新在最上方） -->
+  <view class="sd-card">
+    <view class="sd-sec-title">服务进度记录</view>
+    <view class="tl-item" wx:for="{{detail.visit.events}}" wx:key="index">
+      <view class="tl-dot {{index === 0 ? 'active' : ''}}"></view>
+      <view class="tl-line" wx:if="{{index < detail.visit.events.length - 1}}"></view>
+      <view class="tl-body">
+        <view class="tl-text {{index === 0 ? 'active' : ''}}">{{item.note}}</view>
+        <view class="tl-time tabular">{{item.time}}</view>
+        <image
+          wx:if="{{item.photo}}"
+          class="tl-photo"
+          src="{{item.photo}}"
+          mode="aspectFill"
+          data-src="{{item.photo}}"
+          bindtap="previewPhoto"
+        />
+      </view>
+    </view>
+  </view>
+</view>
+<view wx:else class="sd-blank">{{loading ? '加载中…' : '服务单不存在或未指派给您'}}</view>

@@ -16,6 +16,7 @@
         "orders/orders",
         "order/order",
         "trade/trade",
+        "paymentResult/paymentResult",
         "review/review"
       ]
     },
@@ -49,6 +50,7 @@
     {
       "root": "subpackages/merchant_pkg",
       "pages": [
+        "projects/projects",
         "login/login",
         "apply/apply",
         "collection/collection",
@@ -71,6 +73,15 @@
         "notices/notices",
         "marketing/marketing",
         "elder/elder"
+      ]
+    },
+    {
+      "root": "subpackages/worker_pkg",
+      "pages": [
+        "repair/repair",
+        "repairDetail/repairDetail",
+        "service/service",
+        "serviceDetail/serviceDetail"
       ]
     }
   ],

@@ -8,7 +8,7 @@ import { fetchLedger, emptyStandard, loadPricing, scopeText, useScopeHomes, type
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
 import { useTablePagination } from '@/composables/web/useTablePagination'
-import { fenToYuan } from '@/store/modules/adminData'
+import { fenToYuan } from '@/utils/format'
 import { http } from '@/utils/http'
 
 const route = useRoute()

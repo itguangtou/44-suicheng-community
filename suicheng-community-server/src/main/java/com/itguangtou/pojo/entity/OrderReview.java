@@ -20,4 +20,13 @@ public class OrderReview {
     private String reply;
     private String handling;
     private LocalDateTime createdAt;
+    private String visibility;
+    private String replyVisibility;
+    private Integer replyVersion;
+    private String mediaId;
+    private String photos;
+    private Long moderatorId;
+    private LocalDateTime moderatedAt;
+    private Long replyModeratorId;
+    private LocalDateTime replyModeratedAt;
 }

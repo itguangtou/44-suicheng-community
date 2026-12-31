@@ -1,0 +1,19 @@
+<app-navbar title="支付结果" back="{{false}}" theme="light">
+  <view slot="left" class="back" bindtap="goMall" aria-role="button" aria-label="返回商城">
+    <t-icon name="chevron-left" size="44rpx" color="#181c20"/>
+  </view>
+</app-navbar>
+<view class="result">
+  <view wx:if="{{checking}}" class="note">正在确认支付结果…</view>
+  <block wx:else>
+    <t-icon name="{{paid ? 'check-circle-filled' : 'time'}}" size="112rpx" color="{{paid ? '#10ad70' : '#e69522'}}"/>
+    <view class="title">{{paid ? '支付成功' : '暂未确认支付结果'}}</view>
+    <view wx:if="{{paid}}" class="amount tabular"><text>¥</text>{{total}}</view>
+    <view class="note">{{note}}</view>
+    <view class="buttons">
+      <button wx:if="{{paid}}" bindtap="viewOrder">查看订单</button>
+      <button wx:else bindtap="verify">重新查询</button>
+      <button class="primary" bindtap="goMall">继续购物</button>
+    </view>
+  </block>
+</view>

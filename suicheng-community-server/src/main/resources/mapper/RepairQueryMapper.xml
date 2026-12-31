@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.itguangtou.mapper.RepairQueryMapper">
+    <sql id="visibleEvent">
+        e.action_name not in ('visit', 'resolve')
+    </sql>
+
     <select id="communities" resultType="Long">
         select h.community_id from tb_house h join tb_house_member m on m.house_id=h.id and m.community_id=h.community_id
         where h.id=#{house} and h.deleted=0 and m.user_id=#{user} and m.auth_status=2 and m.deleted=0
@@ -8,8 +12,32 @@
     </select>
 
     <select id="workers" resultType="com.itguangtou.mapper.RepairQueryMapper$WorkersRow">
-        select w.*, (select count(*) from tb_repair r where r.worker_id=w.id and r.status&lt;>'completed') workload
-        from tb_repair_worker w where community_id=#{community} order by workload,id
+        select w.id, w.name, w.phone, w.skill, w.user_id, w.enabled,
+               (select count(*) from tb_repair r where r.worker_id=w.id and r.status&lt;>'completed') workload
+        from tb_repair_worker w where w.community_id=#{community} and w.enabled=1 order by workload,w.id
+    </select>
+
+    <select id="workersPage" resultType="com.itguangtou.mapper.RepairQueryMapper$WorkersRow">
+        select w.id, w.name, w.phone, w.skill, w.user_id, w.enabled,
+               (select count(*) from tb_repair r where r.worker_id=w.id and r.status&lt;>'completed') workload
+        from tb_repair_worker w
+        where w.community_id=#{community}
+        <if test="keyword != null">
+            and (locate(#{keyword}, w.name) > 0 or locate(#{keyword}, w.phone) > 0)
+        </if>
+        <if test="skill != null">
+            and locate(#{skill}, w.skill) > 0
+        </if>
+        <if test="bound != null">
+            <choose>
+                <when test="bound">and w.user_id is not null</when>
+                <otherwise>and w.user_id is null</otherwise>
+            </choose>
+        </if>
+        <if test="enabled != null">
+            and w.enabled = #{enabled}
+        </if>
+        order by w.enabled desc, w.id desc
     </select>
 
     <select id="events" resultType="com.itguangtou.mapper.RepairQueryMapper$EventsRow">
@@ -21,9 +49,21 @@
         order by e.id
     </select>
 
+    <select id="eventsByIds" resultType="com.itguangtou.mapper.RepairQueryMapper$EventsRow">
+        select e.* from tb_repair_event e
+        where e.repair_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        order by e.id
+    </select>
+
     <select id="tickets" resultType="com.itguangtou.mapper.RepairQueryMapper$TicketsRow">
-        select r.*,h.full_room,w.name,w.phone from tb_repair r join tb_house h on h.id=r.house_id
-        left join tb_repair_worker w on w.id=r.worker_id where
+        select r.*,h.full_room,w.name,w.phone,
+               coalesce(nullif(u.real_name,''), nullif(u.nickname,''), '业主') owner_name,
+               u.phone owner_phone
+        from tb_repair r join tb_house h on h.id=r.house_id
+        left join tb_repair_worker w on w.id=r.worker_id
+        left join tb_user u on u.id=r.user_id
+        where
         <choose>
             <when test="staff">r.community_id=#{scope}</when>
             <otherwise>r.user_id=#{scope}</otherwise>
@@ -39,5 +79,61 @@
             </when>
             <otherwise>order by r.id desc</otherwise>
         </choose>
+    </select>
+
+    <select id="ownerSummary" resultType="com.itguangtou.mapper.RepairQueryMapper$SummaryRow">
+        select count(*) total,
+               coalesce(sum(case when r.status &lt;&gt; 'completed' then 1 else 0 end), 0) processing,
+               coalesce(sum(case when r.status = 'completed' then 1 else 0 end), 0) completed
+        from tb_repair r join tb_house h on h.id=r.house_id
+        where r.user_id = #{user}
+    </select>
+
+    <select id="ownerTicketsPage" resultType="com.itguangtou.mapper.RepairQueryMapper$TicketsRow">
+        select r.*,h.full_room,w.name,w.phone from tb_repair r join tb_house h on h.id=r.house_id
+        left join tb_repair_worker w on w.id=r.worker_id
+        where r.user_id = #{user}
+        <choose>
+            <when test="status == 'processing'">and r.status &lt;&gt; 'completed'</when>
+            <when test="status == 'completed'">and r.status = 'completed'</when>
+        </choose>
+        order by r.id desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="workerSummary" resultType="com.itguangtou.mapper.RepairQueryMapper$WorkerSummaryRow">
+        select coalesce(sum(case when status = 'assigned' then 1 else 0 end), 0) assigned,
+               coalesce(sum(case when status = 'serving' then 1 else 0 end), 0) serving,
+               coalesce(sum(case when status = 'completed' and finished_at >= date_format(current_date, '%Y-%m-01') then 1 else 0 end), 0) month_completed,
+               avg(case when score is not null then score end) avg_score
+        from tb_repair
+        where worker_id = #{workerId}
+    </select>
+
+    <select id="workerTicketsPage" resultType="com.itguangtou.mapper.RepairQueryMapper$TicketsRow">
+        select r.*,h.full_room,w.name,w.phone,
+               coalesce(nullif(u.real_name,''), nullif(u.nickname,''), '业主') owner_name,
+               u.phone owner_phone
+        from tb_repair r join tb_house h on h.id=r.house_id
+        left join tb_repair_worker w on w.id=r.worker_id
+        left join tb_user u on u.id=r.user_id
+        where r.worker_id = #{workerId}
+        <choose>
+            <when test="status == 'assigned'">and r.status = 'assigned'</when>
+            <when test="status == 'serving'">and r.status = 'serving'</when>
+            <when test="status == 'completed'">and r.status = 'completed'</when>
+        </choose>
+        order by case r.status when 'assigned' then 0 when 'serving' then 1 else 2 end, r.id desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="workerTicketDetail" resultType="com.itguangtou.mapper.RepairQueryMapper$TicketsRow">
+        select r.*,h.full_room,w.name,w.phone,
+               coalesce(nullif(u.real_name,''), nullif(u.nickname,''), '业主') owner_name,
+               u.phone owner_phone
+        from tb_repair r join tb_house h on h.id=r.house_id
+        left join tb_repair_worker w on w.id=r.worker_id
+        left join tb_user u on u.id=r.user_id
+        where r.worker_id = #{workerId} and r.id = #{id}
     </select>
 </mapper>

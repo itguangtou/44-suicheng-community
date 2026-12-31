@@ -47,6 +47,9 @@ logging:
 # 微信小程序配置
 wechat:
   miniapp:
+    review-base-url: ${SC_REVIEW_BASE_URL:}
+    review-token: ${SC_REVIEW_TOKEN:}
+    review-aes-key: ${SC_REVIEW_AES_KEY:}
     app-id: wxa0069ed2c27d3441
     app-secret: a88f86d8209530959832ec2c8544ea4f
 

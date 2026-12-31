@@ -55,7 +55,7 @@ Page({
     this.setData({ active: e.currentTarget.dataset.key as 'pending' | 'serving' | 'completed' }, () => this.refresh())
   },
 
-  async action(id: string, action: string, data: object = {}) {
+  async action(id: string, action: 'assign' | 'urge' | 'finish', data: {workerId?: string} = {}) {
     try {
       await repairsApi.act('desk', id, action, data)
       await this.refresh()
@@ -78,11 +78,10 @@ Page({
   },
   process(e: WechatMiniprogram.BaseEvent) {
     const { id, action, title } = e.currentTarget.dataset
-    const editable = action !== 'urge' && action !== 'arrive'
     wx.showModal({
-      title, editable, placeholderText: '填写处理记录',
+      title,
       success: res => {
-        if (res.confirm && (!editable || res.content?.trim())) this.action(id, action, { note: res.content })
+        if (res.confirm) this.action(id, action)
       },
     })
   },
@@ -91,7 +90,7 @@ Page({
     const id = String(e.currentTarget.dataset.id)
     const r = this.data.list.find((x) => x.id === id)
     if (!r) return
-    const trace = r.timeline.map((t) => `${t.time}  ${t.text}`).join('\n')
+    const trace = [...r.timeline].reverse().map((t) => `${t.time}  ${t.text}`).join('\n')
     wx.showModal({
       title: `${r.type} · 处理记录`,
       content: trace || '暂无处理记录',

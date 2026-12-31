@@ -54,7 +54,7 @@ Page({
       status.history = (status.history || []).map((e,index)=>({...e,key:String(index),time:e.time.replace('T',' ').slice(0,19)}))
       this.setData({status, subject, fields, issue:null, issueIndex:-1, title:titles[status.state], stage:stages[status.state],
         sections:groups(fields,subject==='company',status.permit,!!status.license), agreed:false, dirty:false,
-        admin:admin ? admin.slice(0,1)+'**' : '门店管理员'})
+        admin:admin || '门店管理员'})
       if (status.state==='auditing' && this.visible)
         this.timer = setTimeout(()=>void this.load(),4000)
     } catch { this.setData({failed:true,status:null}) }

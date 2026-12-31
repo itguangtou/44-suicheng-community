@@ -50,7 +50,7 @@ async function reverse(row:Entry){
 }
 async function bind(s:Provider,id:string){
   const shop=props.shops?.find(r=>String(r.id)===id)
-  if(!shop||!await ElMessageBox.confirm(s.name+' 后续付款将归入「'+shop.shop+'」，已付款订单保持原收款方。','设置服务收款方').catch(()=>false))return
+  if(!shop||!await ElMessageBox.confirm(s.name+' 旧版未指定机构的预约付款将归入「'+shop.shop+'」，已付款订单保持原收款方。','设置服务收款方').catch(()=>false))return
   await http.put('/simulation/providers/'+s.id+'/'+id)
   s.shopId=id
   ElMessage.success('收款方已保存')
@@ -87,7 +87,7 @@ function download(){
           </el-table>
         </el-tab-pane>
         <el-tab-pane v-if="!property" label="服务收款方">
-          <p class="mb-3">选择实际提供服务的已入驻商家或机构。未绑定项目无法模拟付款，补贴部分另行对账。</p>
+          <p class="mb-3">仅适用于旧版未选机构的预约。新预约按业主选择的机构收款，请在服务项目中审核承接申请。</p>
           <el-table :data="services" border>
             <el-table-column prop="category" label="类别"/>
             <el-table-column prop="name" label="服务项目"/>

@@ -28,8 +28,8 @@ public interface SimulationQueryMapper {
 
     record Payee(String id,String shop) {}
     @Select("""
-        select a.id,a.shop from tb_visit v join tb_service_provider p on p.service_id=v.service_id
-        join tb_shop_application a on a.id=p.shop_id and a.community_id=v.community_id
+        select a.id,a.shop from tb_visit v left join tb_service_provider p on p.service_id=v.service_id
+        join tb_shop_application a on a.id=coalesce(v.provider_shop_id,p.shop_id) and a.community_id=v.community_id
         where v.id=#{visit} and v.community_id=#{community} and v.booked_by=#{user} and v.status='unpaid'
           and a.status='approved' and a.pay_state in ('active','simulated') and not exists(select 1 from tb_shop_pause paused where paused.shop_id=a.id)
         """)
@@ -46,12 +46,25 @@ public interface SimulationQueryMapper {
     void bind(long service,long shop,long staff);
     @Select("select p.shop_id from tb_service_provider p join tb_shop_application a on a.id=p.shop_id where p.service_id=#{service} and a.community_id=#{community} and a.status='approved' and a.pay_state in ('active','simulated') and not exists(select 1 from tb_shop_pause where shop_id=a.id) for update")
     Long provider(long service,long community);
+    @Select("""
+        select a.id from tb_shop_application a join tb_visit_agency p on p.shop_id=a.id
+        join tb_care_staff w on w.shop_id=a.id and w.community_id=a.community_id
+        where a.id=#{shop} and a.community_id=#{community} and p.service_id=#{service}
+          and a.status='approved' and a.pay_state in ('active','simulated') and p.state='approved'
+          and w.id=#{staff} and w.enabled=1 and w.user_id is not null
+          and not exists(select 1 from tb_shop_pause where shop_id=a.id)
+          and not exists(select 1 from tb_visit_partner t join tb_care_staff z on z.id=t.staff_id
+              where t.visit_id=#{visit} and (z.enabled=0 or z.user_id is null or z.shop_id is null or z.shop_id!=a.id))
+        for update
+        """)
+    Long selectedShop(long community,long service,long shop,long staff,String visit);
+
     @Select("select shop_id from tb_sim_visit where visit_id=#{id} and payer_id=#{user} and amount=#{amount}")
     Long paid(String id,long user,long amount);
     @Insert("insert into tb_sim_visit(visit_id,payer_id,shop_id,amount) values(#{id},#{user},#{shop},#{amount})")
     void pay(String id,long user,long shop,long amount);
-    @Insert("insert into tb_visit_event(visit_id,actor,action_name,note) values(#{id},#{user},'paid','模拟付款成功，等待派单')")
-    void event(String id,long user);
+    @Insert("insert into tb_visit_event(visit_id,actor,action_name,note) values(#{id},#{user},'paid',#{message})")
+    void event(String id,long user,String message);
     @Update("update tb_user_voucher set state='used' where trade_id=#{id} and state='locked'")
     int consume(String id);
     @Select("select p.visit_id id,p.amount,0 fee from tb_sim_visit p join tb_visit v on v.id=p.visit_id where p.shop_id=#{shop} and p.settlement_id is null and v.status='completed' and v.confirmed_at<=#{cutoff} order by p.visit_id for update")

@@ -53,6 +53,7 @@ public interface OrderCenterQueryMapper {
 
     @lombok.Data
     class MallLinesRow {
+        private String tradeState;
         private String id;
         private String tradeId;
         private String shop;

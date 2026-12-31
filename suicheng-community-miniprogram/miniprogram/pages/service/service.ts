@@ -17,12 +17,61 @@ import { care, homeServices, type Profile } from '../../api/modules/care'
 import { communityStore, yuan } from '../../store/communityStore'
 import { navigateTo } from '../../utils/router'
 
-const REPAIR_TYPES = ['水电', '门窗', '公共照明', '电梯', '管道疏通', '其他']
-const EXPECT_OPTIONS = ['2小时内上门', '今天下午 14:00—18:00', '明天上午 09:00—12:00', '周末任意时段']
+const INDOOR_TYPES = ['水电维修', '门窗五金', '管道疏通', '墙面渗漏', '厨卫设施', '其他问题']
+const PUBLIC_TYPES = ['公共照明', '电梯故障', '门禁道闸', '公共管道', '设施破损', '其他问题']
+const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+const DEFAULT_EXPECT = '越快越好'
+const TIME_SLOTS = [
+  { label: '上午', range: '09:00-12:00', cutoff: 11 * 60 },
+  { label: '下午', range: '14:00-18:00', cutoff: 17 * 60 },
+  { label: '傍晚', range: '18:30-20:30', cutoff: 19 * 60 + 30 },
+  { label: '全天', range: '任意时段', cutoff: 17 * 60 },
+]
+
+function buildExpectDays(now = new Date()) {
+  const minutes = now.getHours() * 60 + now.getMinutes()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)
+    const date = `${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+    const key = `${day.getFullYear()}-${date}`
+    const label = ['今天', '明天', '后天'][i] || WEEKDAYS[day.getDay()]
+    const slots = TIME_SLOTS.map(({ label, range, cutoff }) => ({
+      label, range, disabled: i === 0 && minutes >= cutoff,
+      value: `${key} ${label === '全天' ? '全天任意时段' : range}`,
+    }))
+    return { key, label, date, slots }
+  }).filter(day => day.slots.some(slot => !slot.disabled))
+}
+
+// 只存绝对日期，避免“今天 / 明天”随跨天失效。
+function availableTime(value: string, days = buildExpectDays()) {
+  return value === DEFAULT_EXPECT || days.some(day =>
+    day.slots.some(slot => !slot.disabled && slot.value === value))
+}
+
+// 日期只用于浏览，选定具体时段后才更新上门时间。
+function timePickerData(selected: string) {
+  const expectDays = buildExpectDays()
+  const dayIndex = expectDays.findIndex(day => day.key === selected.slice(0, 10))
+  const customSelected = dayIndex >= 0 && availableTime(selected, expectDays)
+  return { expectDays, customSelected, expectDayIndex: Math.max(0, dayIndex) }
+}
+
 type ServiceCardItem = Awaited<ReturnType<typeof homeServices>>[number]
 
 Page({
-  openLogin() { this.setData({ showAuthModal: true }) },
+  async ensureAuth(): Promise<boolean> {
+    if (userStore.isLoggedIn && !userStore.needCompleteProfile) return true
+    wx.switchTab({
+      url: '/pages/profile/profile',
+      complete: () => {
+        wx.showToast({ title: '请先登录', icon: 'none' })
+      },
+    })
+    return false
+  },
+  async openLogin() { await this.ensureAuth() },
   closeLogin() { this.setData({ showAuthModal: false }) },
   afterLogin() {
     this.closeLogin()
@@ -50,14 +99,22 @@ Page({
     showPay: false,
     payIds: [] as string[],
     submittingRepair: false,
-    repairTypes: REPAIR_TYPES,
+    repairHouses: [] as Array<{ id: string; fullRoom: string }>,
+    repairHouseLabels: [] as string[],
+    repairHouseIndex: 0,
+    repairTypes: INDOOR_TYPES,
     repairArea: 'indoor' as 'indoor' | 'public',
-    repairType: '水电',
+    repairType: INDOOR_TYPES[0],
     repairDesc: '',
-    expects: EXPECT_OPTIONS,
-    expectIndex: 0,
+    asapLabel: DEFAULT_EXPECT,
+    expectText: DEFAULT_EXPECT,
+    expectValue: DEFAULT_EXPECT,
+    showExpectSheet: false,
+    pickingDate: false,
+    ...timePickerData(DEFAULT_EXPECT),
     photoUrls: [] as string[],
-    repairs: [] as Array<{ id: string; areaText: string; type: string; desc: string; statusText: string; createTime: string }>,
+    repairs: [] as Array<{ id: string; room: string; areaText: string; type: string; desc: string; status: string; statusText: string; createTime: string }>,
+    repairTotal: 0,
     reviewing: false,
   },
 
@@ -82,10 +139,24 @@ Page({
     await authApi.restoreSession()
     if (show !== this.showVersion) return
     this.refresh()
-    this.setData({ house: { name: '' } })
-    if (this.data.tab !== 'fee') myResidence().then(result => {
-      this.setData({ house: { name: result?.main?.fullRoom || '' } })
-    }).catch(() => {})
+    this.setData({ house: { name: '' }, repairHouses: [], repairHouseLabels: [], repairHouseIndex: 0 })
+    if (this.data.tab !== 'fee') void this.loadRepairHouses()
+  },
+
+  async loadRepairHouses() {
+    if (!userStore.token) return
+    try {
+      const result = await myResidence()
+      const houses = (result?.houses || []).map(h => ({ id: String(h.id), fullRoom: h.fullRoom }))
+      const mainId = String(result?.main?.id || '')
+      const idx = Math.max(0, houses.findIndex(h => h.id === mainId))
+      this.setData({
+        house: { name: result?.main?.fullRoom || '' },
+        repairHouses: houses,
+        repairHouseLabels: houses.map(h => h.fullRoom),
+        repairHouseIndex: idx,
+      })
+    } catch { /* ignore */ }
   },
 
   showVersion: 0,
@@ -94,6 +165,7 @@ Page({
     this.requestVersion++
     this.clearProfile()
     this.feeVersion = (this.feeVersion || 0) + 1
+    if (this.data.showExpectSheet) this.setData({ showExpectSheet: false })
     this.syncTabBar(false)
   },
 
@@ -106,6 +178,7 @@ Page({
       allChecked: false,
       checkedTotal: '0.00',
       showPay: false,
+      showExpectSheet: false,
       payIds: [],
     })
   },
@@ -115,10 +188,11 @@ Page({
     if (tab === this.data.tab) return
     if (tab !== 'fee') this.feeVersion = (this.feeVersion || 0) + 1
     communityStore.setServiceTab(tab, this.data.group)
-    this.setData({ tab })
+    this.setData({ tab, showExpectSheet: false })
     if (tab !== 'homeService') this.clearProfile()
     else if (this.data.group) void this.loadProfiles()
     if (tab === 'fee') this.loadFees()
+    if (tab === 'repair' && !this.data.repairHouses.length) void this.loadRepairHouses()
   },
 
   catalogue: [] as ServiceCardItem[],
@@ -238,7 +312,7 @@ Page({
   async book(e: WechatMiniprogram.TouchEvent) {
     const svc = this.data.services.find(s => s.id === e.currentTarget.dataset.id)
     if (!svc) return
-    if (!userStore.token) return this.setData({ showAuthModal: true })
+    if (!await this.ensureAuth()) return
     if (svc.serviceType === 'ELDER') {
       if (this.data.profileBusy || this.data.profileError) return
       return openElderBooking(svc.id, this.data.profile?.id)
@@ -479,28 +553,77 @@ Page({
     navigateTo('/subpackages/community_pkg/feeRecord/feeRecord?house=' + this.data.feeHouseId)
   },
 
-  goServiceOrders() {
-    if (!userStore.token) {
-      this.setData({ showAuthModal: true })
-      return
-    }
+  async goServiceOrders() {
+    if (!await this.ensureAuth()) return
     navigateTo('/subpackages/mall_pkg/orders/orders?module=' + (this.data.group ? 'elder' : 'normal'))
   },
 
+  onRepairHouseChange(e: WechatMiniprogram.PickerChange) {
+    this.setData({ repairHouseIndex: Number(e.detail.value) })
+  },
+
+  async goCertifyHouse() {
+    if (!await this.ensureAuth()) return
+    navigateTo('/subpackages/community_pkg/house/house')
+  },
+
   setArea(e: WechatMiniprogram.TouchEvent) {
-    this.setData({ repairArea: e.currentTarget.dataset.area as 'indoor' | 'public' })
+    const repairArea = e.currentTarget.dataset.area as 'indoor' | 'public'
+    if (repairArea === this.data.repairArea) return
+    const repairTypes = repairArea === 'indoor' ? INDOOR_TYPES : PUBLIC_TYPES
+    this.setData({ repairArea, repairTypes, repairType: repairTypes[0] })
   },
 
   setType(e: WechatMiniprogram.TouchEvent) {
     this.setData({ repairType: e.currentTarget.dataset.type as string })
   },
 
-  setExpect(e: WechatMiniprogram.TouchEvent) {
-    this.setData({ expectIndex: Number(e.currentTarget.dataset.index) })
+  openExpectSheet() {
+    this.syncTabBar(true)
+    this.setData({
+      ...timePickerData(this.data.expectValue),
+      pickingDate: false,
+      showExpectSheet: true,
+    })
+  },
+
+  closeExpectSheet() {
+    this.setData({ showExpectSheet: false })
+    this.syncTabBar(false)
+  },
+
+  showExpectDates() {
+    this.setData({ pickingDate: true })
+  },
+
+  backToTimeOptions() {
+    this.setData({ pickingDate: false })
+  },
+
+  chooseExpectDay(e: WechatMiniprogram.TouchEvent) {
+    const index = Number(e.currentTarget.dataset.index)
+    if (this.data.expectDays[index]) this.setData({ expectDayIndex: index })
+  },
+
+  chooseExpectSlot(e: WechatMiniprogram.TouchEvent) {
+    const value = e.currentTarget.dataset.value as string
+    if (!this.data.showExpectSheet || !availableTime(value, this.data.expectDays)) return
+    if (!availableTime(value)) {
+      this.openExpectSheet()
+      wx.showToast({ title: '时段已过，请重新选择', icon: 'none' })
+      return
+    }
+    const expectText = value === DEFAULT_EXPECT ? value : value.slice(5)
+    this.setData({ expectValue: value, expectText })
+    this.closeExpectSheet()
   },
 
   onDesc(e: WechatMiniprogram.Input) {
     this.setData({ repairDesc: e.detail.value })
+  },
+
+  previewPhoto(e: WechatMiniprogram.TouchEvent) {
+    wx.previewImage({ current: e.currentTarget.dataset.src, urls: this.data.photoUrls })
   },
 
   async onPhoto() {
@@ -531,25 +654,36 @@ Page({
 
   async loadRepairs() {
     const token = userStore.token
-    this.setData({ repairs: [] })
+    this.setData({ repairs: [], repairTotal: 0 })
     if (!token) return
     try {
-      const repairs = await repairsApi.list('mine')
-      if (token === userStore.token) this.setData({ repairs })
+      const res = await repairsApi.page({ status: 'all', page: 1, size: 3 })
+      if (token === userStore.token) {
+        this.setData({ repairs: res.rows, repairTotal: res.summary.total })
+      }
     } catch { /* 请求层提示 */ }
   },
 
   async submitRepair() {
-    if (!userStore.token) return this.setData({ showAuthModal: true })
+    if (!await this.ensureAuth()) return
     if (this.data.submittingRepair) return
     if (!this.data.repairDesc.trim()) {
       wx.showToast({ title: '请填写故障描述', icon: 'none' })
       return
     }
+    if (!availableTime(this.data.expectValue)) {
+      this.openExpectSheet()
+      wx.showToast({ title: '时段已过，请重新选择', icon: 'none' })
+      return
+    }
     this.setData({ submittingRepair: true })
     try {
-      const residence = await myResidence()
-      if (!residence?.main) {
+      let houseId = this.data.repairHouses[this.data.repairHouseIndex]?.id
+      if (!houseId) {
+        const residence = await myResidence()
+        houseId = residence?.main?.id ? String(residence.main.id) : ''
+      }
+      if (!houseId) {
         wx.showToast({ title: '请先认证报修房屋', icon: 'none' })
         return
       }
@@ -559,14 +693,23 @@ Page({
         photoUrls.push(photo.url)
       }
       await repairsApi.submit({
-        houseId: residence.main.id, area: this.data.repairArea, type: this.data.repairType,
-        desc: this.data.repairDesc.trim(), expect: this.data.expects[this.data.expectIndex], photoUrls,
+        houseId,
+        area: this.data.repairArea,
+        type: this.data.repairType,
+        desc: this.data.repairDesc.trim(),
+        expect: this.data.expectValue,
+        photoUrls,
       })
-      this.setData({ repairDesc: '', photoUrls: [] })
+      this.setData({ repairDesc: '', photoUrls: [], expectValue: DEFAULT_EXPECT, expectText: DEFAULT_EXPECT })
       await this.loadRepairs()
       wx.showToast({ title: '报修已提交', icon: 'success' })
     } catch { wx.showToast({ title: '未能提交，请重试', icon: 'none' }) }
     finally { this.setData({ submittingRepair: false }) }
+  },
+
+  async openAllRepairs() {
+    if (!await this.ensureAuth()) return
+    navigateTo('/subpackages/community_pkg/repairRecords/repairRecords')
   },
 
   openRepair(e: WechatMiniprogram.TouchEvent) {

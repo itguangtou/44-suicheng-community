@@ -7,7 +7,7 @@ import * as echarts from 'echarts'
 import AppIcon from '@/components/common/AppIcon.vue'
 import KpiStrip, { type KpiItem } from '@/components/business/KpiStrip.vue'
 import NoticeBanner from '@/components/business/NoticeBanner.vue'
-import { fenToYuan } from '@/store/modules/adminData'
+import { fenToYuan } from '@/utils/format'
 
 const router = useRouter()
 const todos = useMerchantTodos()

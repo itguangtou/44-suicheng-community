@@ -102,6 +102,11 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    public String resolveWxPhone(AuthDto dto) {
+        return wechatMiniAppUtils.getPhoneNumber(dto.getPhoneCode());
+    }
+
+    @Override
     public AuthVo adminLogin(AuthDto dto) {
         if (StrUtil.isBlank(dto.getUsername()) || StrUtil.isBlank(dto.getPassword())) {
             throw new BusinessException("请输入管理员账号与密码");
@@ -148,6 +153,28 @@ public class AuthServiceImpl implements AuthService {
                 userVo.setStaffRole(current.getRole());
                 userVo.setStaffLabel(current.staffRole().getLabel());
                 userVo.setStaffPermissions(current.getPermKeys());
+            }
+            var repairWorker = Db.lambdaQuery(com.itguangtou.pojo.entity.RepairWorker.class)
+                    .eq(com.itguangtou.pojo.entity.RepairWorker::getCommunityId, user.getCommunityId())
+                    .eq(com.itguangtou.pojo.entity.RepairWorker::getUserId, user.getId())
+                    .eq(com.itguangtou.pojo.entity.RepairWorker::getEnabled, true)
+                    .last("LIMIT 1").one();
+            if (repairWorker != null) {
+                userVo.setRepairWorker(new UserVo.WorkerIdentity(
+                        String.valueOf(repairWorker.getId()), repairWorker.getName(), repairWorker.getSkill()));
+            }
+            var careStaff = Db.lambdaQuery(com.itguangtou.pojo.entity.CareStaff.class)
+                    .eq(com.itguangtou.pojo.entity.CareStaff::getCommunityId, user.getCommunityId())
+                    .eq(com.itguangtou.pojo.entity.CareStaff::getUserId, user.getId())
+                    .eq(com.itguangtou.pojo.entity.CareStaff::getEnabled, true)
+                    .last("LIMIT 1").one();
+            if (careStaff != null) {
+                String scope = StrUtil.blankToDefault(careStaff.getServiceScope(), "BOTH");
+                var agency = careStaff.getShopId()==null ? null : Db.lambdaQuery(com.itguangtou.pojo.entity.ShopApplication.class)
+                        .eq(com.itguangtou.pojo.entity.ShopApplication::getCommunityId,user.getCommunityId())
+                        .eq(com.itguangtou.pojo.entity.ShopApplication::getId,careStaff.getShopId()).one();
+                userVo.setCareStaff(new UserVo.CareIdentity(
+                        String.valueOf(careStaff.getId()), careStaff.getName(), scope, careStaff.getSkills(),agency==null?null:agency.getShop()));
             }
             vo.setMpUser(userVo);
             vo.setNeedCompleteProfile(!Boolean.TRUE.equals(userVo.getProfileCompleted()));

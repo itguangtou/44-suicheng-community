@@ -14,4 +14,5 @@ public class TradeLine {
     private Long price;
     private Integer qty;
     private String cover;
+    private String spec;
 }

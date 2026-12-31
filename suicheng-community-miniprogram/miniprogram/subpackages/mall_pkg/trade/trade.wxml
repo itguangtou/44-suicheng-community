@@ -1,14 +1,41 @@
-<app-navbar title="{{scope === 'mine' ? '合付订单详情' : '门店订单'}}" back="{{true}}" theme="light" fallbackUrl="/pages/profile/profile" />
-<view class="personal {{scope === 'mine' ? 'account-page' : ''}}">
-  <view class="card empty link" wx:if="{{failed}}" bindtap="onShow">加载失败，点击重试</view>
-  <view class="card empty" wx:elif="{{!rows.length}}">{{busy ? '加载中…' : '暂无订单'}}</view>
-  <view class="card" wx:elif="{{scope === 'mine'}}">
-    <view class="heading">合计 ¥{{rows[0].totalText}}</view>
-    <view class="hint">订单号 {{rows[0].tradeId}}</view>
-    <view class="hint">{{rows[0].created}} · {{rows.length}} 家商户</view>
-    <view class="hint" wx:if="{{rows[0].state === 'unpaid'}}">付款截止 {{rows[0].expires}}。超时自动关单，未接入真实支付。</view>
-    <button wx:if="{{simulation && rows[0].state === 'unpaid'}}" type="primary" disabled="{{busy}}" bindtap="simulate">模拟付款 ¥{{rows[0].totalText}}</button>
+<template name="fulfillment">
+  <view class="fulfillment">
+    <view wx:if="{{shop.pickup && shop.state === 'ready' && shop.pickupCode}}" class="pickup-ticket">
+      <view>取货码</view>
+      <view class="pickup-code tabular">{{shop.pickupCode}}</view>
+      <view class="pickup-note">到店取货时向商家出示</view>
+    </view>
+    <view class="row destination">
+      <t-icon name="{{shop.pickup ? 'store' : 'location'}}" size="34rpx" color="#1677ff"/>
+      <text class="strong">{{shop.pickup ? '到店自提' : '配送到家'}}</text>
+    </view>
+    <view wx:if="{{shop.pickup && !multi}}" class="place">{{shop.shop}}</view>
+    <view class="{{shop.pickup ? 'address' : 'place'}}" wx:if="{{shop.pickup ? shop.shopLocation : shop.address}}">{{shop.pickup ? shop.shopLocation : shop.address}}</view>
+    <view class="contact">{{shop.pickup ? '提货人' : '收货人'}}　{{shop.recipient}}　{{shop.contact}}</view>
   </view>
+</template>
+
+<template name="shop-actions">
+  <button wx:if="{{shop.refund}}" class="pill" disabled="{{busy}}" bindtap="act" data-id="{{shop.id}}" data-action="refund" data-label="申请售后">申请售后</button>
+  <button wx:if="{{shop.confirm}}" class="pill blue" disabled="{{busy}}" bindtap="act" data-id="{{shop.id}}" data-action="confirm" data-label="确认收货">确认收货</button>
+  <navigator wx:if="{{shop.review}}" class="pill blue" url="/subpackages/mall_pkg/review/review?id={{shop.id}}">去评价</navigator>
+  <navigator wx:if="{{shop.viewed}}" class="pill" url="/subpackages/mall_pkg/review/review?id={{shop.id}}">查看评价</navigator>
+  <button wx:if="{{shop.progressLink}}" class="pill blue" data-id="{{shop.id}}" bindtap="openProgress">查看售后进度</button>
+</template>
+
+<template name="fees">
+  <view class="costs tabular">
+    <view class="between">商品金额<text>¥{{bill.goodsText}}</text></view>
+    <view wx:if="{{bill.shipping}}" class="between">配送费<text>{{bill.feeText === '0.00' ? '免运费' : '¥' + bill.feeText}}</text></view>
+    <view wx:if="{{bill.discount > 0}}" class="between">优惠金额<text class="discount">-¥{{bill.discountText}}</text></view>
+    <view class="sum">{{bill.amountLabel}}<text>¥{{bill.totalText}}</text></view>
+  </view>
+</template>
+
+<app-navbar title="{{scope === 'mine' ? '订单详情' : '门店订单'}}" back="{{true}}" theme="{{scope === 'mine' ? 'workbench' : 'light'}}" fallbackUrl="/pages/profile/profile" />
+<view wx:if="{{failed}}" class="empty-state" bindtap="onShow">加载失败，点击重试</view>
+<view wx:elif="{{!rows.length}}" class="empty-state">{{busy ? '加载中…' : '暂无订单'}}</view>
+<view wx:elif="{{scope === 'shop'}}" class="personal">
   <view class="card" wx:for="{{rows}}" wx:key="id">
     <view class="between"><text class="heading">{{item.shop}}</text><text class="badge">{{item.label}}</text></view>
     <view class="hint">
@@ -22,17 +49,103 @@
     <view class="between line">配送费 ¥{{item.feeText}}<text>小计 ¥{{item.amountText}}</text></view>
     <view class="hint" wx:for="{{item.events}}" wx:for-item="event" wx:key="index">{{event.time}}　{{event.text}}</view>
     <view class="hint" wx:if="{{item.deadline}}">处理截止 {{item.deadline}}</view>
-    <view class="actions" wx:if="{{scope === 'mine'}}">
-      <navigator class="link" wx:if="{{item.state === 'completed' && !item.reviewed}}" url="/subpackages/mall_pkg/review/review?real=1&id={{item.id}}">去评价</navigator>
-      <text class="link" wx:if="{{item.state === 'delivering' || item.state === 'delivered'}}" bindtap="act" data-id="{{item.id}}" data-action="refund" data-label="申请售后">申请售后</text>
-      <text class="link" wx:if="{{item.state === 'delivered'}}" bindtap="act" data-id="{{item.id}}" data-action="confirm" data-label="确认收货">确认收货</text>
-    </view>
-    <view class="actions" wx:else>
+    <view class="actions">
       <text class="link" wx:if="{{item.phone && item.state!=='completed' && item.state!=='refunded'}}" data-id="{{item.id}}" bindtap="contact">联系业主</text>
       <text class="link" wx:if="{{item.state === 'pending'}}" bindtap="act" data-id="{{item.id}}" data-action="accept" data-label="确认接单">接单</text>
-      <text class="link" wx:if="{{item.state === 'accepted'}}" bindtap="act" data-id="{{item.id}}" data-action="start" data-label="开始履约">开始履约</text>
-      <text class="link" wx:if="{{item.state === 'delivering'}}" bindtap="act" data-id="{{item.id}}" data-action="deliver" data-label="标记已交付">标记已交付</text>
+      <text class="link" wx:if="{{item.pickup && item.state === 'preparing'}}" bindtap="act" data-id="{{item.id}}" data-action="ready" data-label="确认备货完成">备货完成</text>
+      <text class="link" wx:if="{{item.pickup && item.state === 'ready'}}" bindtap="verifyPickup" data-id="{{item.id}}">核销取货</text>
+      <text class="link" wx:if="{{!item.pickup && item.state === 'accepted'}}" bindtap="act" data-id="{{item.id}}" data-action="start" data-label="开始配送">开始配送</text>
+      <text class="link" wx:if="{{!item.pickup && item.state === 'delivering'}}" bindtap="act" data-id="{{item.id}}" data-action="deliver" data-label="标记已交付">标记已交付</text>
       <text class="link" wx:if="{{item.state === 'refunding'}}" bindtap="act" data-id="{{item.id}}" data-action="agree" data-label="同意退款">同意退款</text>
     </view>
   </view>
 </view>
+<view wx:else class="detail {{summary.showBar ? 'with-bar' : ''}}">
+  <view class="hero" bindtap="openProgress" aria-role="button" aria-label="查看订单进度">
+    <view class="flex1">
+      <view class="row state">
+        {{summary.unpaid && !remaining && !busy ? '付款时间已到' : summary.title}}
+        <t-icon name="chevron-right" size="38rpx" color="#244670"/>
+      </view>
+      <view wx:if="{{summary.unpaid && remaining}}" class="subtitle tabular">请在 {{remaining}} 内付款，超时订单将关闭</view>
+      <view wx:elif="{{summary.unpaid && !busy}}" class="subtitle">请刷新订单状态</view>
+      <view wx:else class="subtitle">{{summary.subtitle}}</view>
+    </view>
+    <image class="parcel" src="./parcel.svg" mode="aspectFit"/>
+  </view>
+
+  <view class="panel" wx:if="{{!summary.multi}}">
+    <template is="fulfillment" data="{{shop: rows[0], multi: false}}"/>
+  </view>
+
+  <view class="panel" id="shop-{{shop.id}}" wx:for="{{rows}}" wx:key="id" wx:for-item="shop">
+    <view class="row store">
+      <t-icon name="store" size="32rpx" color="#24334a"/>
+      <text class="strong flex1">{{shop.shop}}</text>
+      <view wx:if="{{summary.multi}}" class="shop-progress" data-id="{{shop.id}}" bindtap="openProgress">{{shop.title}} ›</view>
+    </view>
+    <view wx:if="{{summary.multi}}" class="branch">
+      <template is="fulfillment" data="{{shop: shop, multi: true}}"/>
+    </view>
+    <view class="product" wx:for="{{shop.lines}}" wx:for-item="line" wx:key="id">
+      <image class="media-cover product-image" src="{{line.cover}}" mode="aspectFill"/>
+      <view class="flex1">
+        <view class="strong">{{line.name}}</view>
+        <view wx:if="{{line.spec}}" class="secondary">{{line.spec}}</view>
+      </view>
+      <view class="price tabular">¥{{line.priceText}}<view class="secondary">×{{line.qty}}</view></view>
+    </view>
+    <view wx:if="{{shop.deadline}}" class="deadline">处理截止 {{shop.deadline}}</view>
+    <block wx:if="{{summary.multi}}">
+      <view class="costs tabular">
+        <view wx:if="{{!shop.pickup || shop.fee}}" class="between">配送费<text>{{shop.fee ? '¥' + shop.feeText : '免运费'}}</text></view>
+        <view wx:if="{{shop.discount > 0}}" class="between">优惠金额<text class="discount">-¥{{shop.discountText}}</text></view>
+        <view class="subtotal">小计　¥{{shop.amountText}}</view>
+      </view>
+      <view class="branch-actions" wx:if="{{shop.actionable}}">
+        <template is="shop-actions" data="{{shop: shop, busy: busy}}"/>
+      </view>
+    </block>
+    <template wx:else is="fees" data="{{bill: summary}}"/>
+  </view>
+  <view wx:if="{{summary.multi}}" class="panel totals">
+    <view class="strong">费用明细</view>
+    <template is="fees" data="{{bill: summary}}"/>
+  </view>
+
+  <view class="panel meta">
+    <view class="strong">订单信息</view>
+    <view class="info" bindtap="copyNumber">
+      <text>订单编号</text><view class="row">{{summary.shortNumber}}<text class="copy">复制</text></view>
+    </view>
+    <view class="info"><text>下单时间</text>{{rows[0].created}}</view>
+    <view class="info" wx:if="{{summary.paidAt}}"><text>支付时间</text>{{summary.paidAt}}</view>
+    <view class="info" wx:if="{{rows[0].remark}}"><text>订单备注</text><view class="flex1">{{rows[0].remark}}</view></view>
+  </view>
+
+  <view class="bar" wx:if="{{summary.showBar}}">
+    <block wx:if="{{summary.unpaid || summary.verifying}}">
+      <view class="flex1 due">应付 <text>¥{{summary.totalText}}</text></view>
+      <button wx:if="{{summary.verifying || !remaining}}" class="pill" disabled="{{busy}}" bindtap="onShow">刷新状态</button>
+      <button wx:elif="{{simulation}}" class="pill blue" disabled="{{busy}}" bindtap="simulate">立即付款</button>
+      <text wx:else class="address">在线支付暂未开通</text>
+    </block>
+    <template wx:else is="shop-actions" data="{{shop: rows[0], busy: busy}}"/>
+  </view>
+
+  <t-popup visible="{{progress.length > 0}}" placement="bottom" bind:visible-change="closeProgress" using-custom-navbar="{{true}}">
+    <view class="timeline">
+      <view class="between title">订单进度<view class="close" bindtap="closeProgress" aria-label="关闭"><t-icon name="close" size="34rpx"/></view></view>
+      <scroll-view scroll-y class="history" wx:if="{{progress.length}}">
+        <view class="history-shop" wx:for="{{progress}}" wx:key="id" wx:for-item="entry">
+          <view wx:if="{{summary.multi}}" class="strong">{{entry.shop}}</view>
+          <view wx:if="{{!entry.events.length}}" class="address">暂无进度记录</view>
+          <view wx:for="{{entry.events}}" wx:for-item="event" wx:key="key" class="event {{index === 0 ? 'latest' : ''}}">
+            <view>{{event.text}}</view><view class="stamp">{{event.time}}</view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </t-popup>
+</view>
+<pickup-verifier id="pickupVerifier" bind:verified="onShow"/>

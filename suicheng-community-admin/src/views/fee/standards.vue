@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { http } from '@/utils/http'
-import { fenToYuan } from '@/store/modules/adminData'
+import { fenToYuan } from '@/utils/format'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
 import { useFilteredTable } from '@/composables/web/useFilteredTable'

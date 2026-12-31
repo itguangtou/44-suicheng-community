@@ -14,6 +14,11 @@ public class UserVo {
     private String staffRole;
     private String staffLabel;
     private java.util.List<String> staffPermissions;
+    private WorkerIdentity repairWorker;
+    private CareIdentity careStaff;
+
+    public record WorkerIdentity(String id, String name, String skill) {}
+    public record CareIdentity(String id, String name, String serviceScope, String skills, String shopName) {}
 
     /**
      * 用户ID

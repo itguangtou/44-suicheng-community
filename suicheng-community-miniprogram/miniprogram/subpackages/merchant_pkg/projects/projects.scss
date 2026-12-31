@@ -1,0 +1,8 @@
+@import '../surface.scss';
+.title {padding:28rpx;font-size:30rpx;font-weight:600}
+.tabs {display:flex;background:white;margin-bottom:20rpx}
+.tabs text {flex:1;text-align:center;padding:24rpx;color:#667085}
+.tabs .selected {color:#c1410a;font-weight:600;border-bottom:4rpx solid #ee6418}
+.score {color:#c1410a;font-weight:600}
+.note {margin:18rpx 0;color:#667085;font-size:26rpx}
+.projects .card + .empty {display:none}

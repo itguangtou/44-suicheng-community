@@ -8,5 +8,5 @@ export async function myResidence() {
   if (token !== userStore.token) return
   const main = rows.find(h => h.isMain) || rows[0]
   const local = rows.filter(h => String(h.communityId) === String(userStore.communityId))
-  return { main, localMain: local.find(h => h.isMain) || local[0], count: rows.length }
+  return { main, localMain: local.find(h => h.isMain) || local[0], count: rows.length, houses: rows }
 }

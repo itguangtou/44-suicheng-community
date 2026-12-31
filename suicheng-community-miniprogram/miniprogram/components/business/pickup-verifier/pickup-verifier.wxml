@@ -1,0 +1,15 @@
+<view wx:if="{{visible}}" class="mask" catchtouchmove="true">
+  <view class="dialog" aria-role="dialog" aria-label="核销取货">
+    <view class="title">核销取货</view>
+    <view class="hint">请输入顾客订单详情中的 6 位取货码</view>
+    <view class="digits">
+      <view wx:for="{{slots}}" wx:key="*this" class="slot {{code.length === item ? 'active' : ''}}">{{code[item] || ''}}</view>
+      <input type="number" focus="{{visible}}" maxlength="6" value="{{code}}" disabled="{{busy}}" bindinput="onInput" adjust-position="{{true}}" cursor-spacing="90" aria-label="六位取货码"/>
+    </view>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <view class="buttons">
+      <button disabled="{{busy}}" bindtap="close">取消</button>
+      <button class="confirm" disabled="{{busy || code.length !== 6}}" loading="{{busy}}" bindtap="submit">确认核销</button>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,230 @@
+.sheet {
+  background: #fff;
+  padding: 28rpx 30rpx;
+  margin: 0 22rpx 18rpx;
+  border-radius: 24rpx;
+  color: #192536;
+  font-size: 27rpx;
+}
+
+.header,
+.header-right,
+.score,
+.identity,
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.header,
+.foot {
+  justify-content: space-between;
+}
+
+.identity {
+  min-width: 0;
+  flex: 1;
+}
+
+.name {
+  font-weight: 600;
+  font-size: 28rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.header-right {
+  flex-shrink: 0;
+  gap: 8rpx;
+}
+
+.date,
+.goods {
+  font-size: 23rpx;
+  color: #7c889b;
+}
+
+.more-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10rpx 0 10rpx 12rpx;
+  margin: -10rpx 0;
+}
+
+.score {
+  gap: 4rpx;
+  margin-top: 10rpx;
+}
+
+.flag {
+  font-size: 23rpx;
+  color: #956016;
+  margin-left: 12rpx;
+}
+
+.body-wrap {
+  position: relative;
+  margin-top: 14rpx;
+}
+
+.body,
+.reply {
+  line-height: 1.62;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  font-size: 28rpx;
+  color: #1f2937;
+}
+
+.body-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.body-measure {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.expand-btn {
+  display: inline-block;
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: #1677ff;
+  line-height: 1.4;
+}
+
+.photos {
+  display: grid;
+  gap: 12rpx;
+  margin-top: 18rpx;
+}
+
+.photo-item {
+  position: relative;
+  width: 100%;
+  border-radius: 14rpx;
+  overflow: hidden;
+  background: #f3f5f8;
+}
+
+.photo-item image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 商品详情紧凑模式：统一 3 列正方形缩略图（约 206rpx） */
+.photos.layout-compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.photos.layout-compact .photo-item {
+  height: 206rpx;
+}
+
+/* 全部评价：单张适当放大 */
+.photos.layout-one {
+  grid-template-columns: 280rpx;
+}
+
+.photos.layout-one .photo-item {
+  height: 280rpx;
+}
+
+/* 全部评价：2 张并排 / 4 张 2x2 */
+.photos.layout-two {
+  grid-template-columns: repeat(2, 224rpx);
+}
+
+.photos.layout-two .photo-item {
+  height: 224rpx;
+}
+
+/* 全部评价：3 张一行 / 5-9 张九宫格 */
+.photos.layout-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.photos.layout-grid .photo-item {
+  height: 206rpx;
+}
+
+.photo-more {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.52);
+  color: #ffffff;
+  font-size: 34rpx;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.retry-photo {
+  margin-top: 10rpx;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 16rpx;
+}
+
+.tags text {
+  border-radius: 8rpx;
+  background: #fff4e7;
+  color: #98500e;
+  font-size: 22rpx;
+  line-height: 38rpx;
+  padding: 0 12rpx;
+}
+
+.goods {
+  margin-top: 16rpx;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.reply {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  background: #f5f7fa;
+  color: #46546a;
+  border-radius: 14rpx;
+  padding: 16rpx 20rpx;
+}
+
+.reply-title {
+  font-weight: 600;
+  color: #2b394d;
+}
+
+.foot {
+  margin-top: 20rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #eff1f5;
+}
+
+.order {
+  border: 1rpx solid #ccd5df;
+  border-radius: 40rpx;
+  padding: 10rpx 26rpx;
+  font-size: 25rpx;
+}

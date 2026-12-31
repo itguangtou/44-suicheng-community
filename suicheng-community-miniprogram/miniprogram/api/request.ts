@@ -164,8 +164,16 @@ export function request<T = unknown>(options: RequestOptions, retried = false): 
 }
 
 // 游客只访问独立的公开读接口，登录后仍由服务端根据会话确定小区。
-export function browse<T>(url: string): Promise<T> {
+export function browse<T>(url: string, data?: Record<string, unknown>): Promise<T> {
+  const clean: Record<string, unknown> = {}
+  if (data) {
+    Object.keys(data).forEach((k) => {
+      const v = data[k]
+      if (v !== undefined && v !== null && v !== '') clean[k] = v
+    })
+  }
+  const hasParams = Object.keys(clean).length > 0
   return userStore.token
-    ? request<T>({ url })
-    : request<T>({ url: '/public' + url, data: { communityId: userStore.communityId } })
+    ? request<T>({ url, data: hasParams ? clean : undefined })
+    : request<T>({ url: '/public' + url, data: { communityId: userStore.communityId, ...clean } })
 }

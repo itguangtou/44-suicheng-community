@@ -66,7 +66,10 @@ Page({
     let note='', workerId='', photo='', partnerId=''
     if (action==='assign') {
       const row=this.orders.find(v=>v.id===id)
-      const workers=this.data.workers.filter(w=>w.skills.split(',').includes(category))
+      const workers=this.data.workers.filter(w=>w.skills.split(',').includes(category)
+        && (!row?.providerShopId || (w.shopId===row.providerShopId && w.userId &&
+          (!row.preferredGender || row.preferredGender==='不限' || w.gender===row.preferredGender)))
+        && (!w.serviceScope || w.serviceScope==='BOTH' || w.serviceScope===row?.serviceType))
         .sort((a,b)=>Number(b.gender===row?.preferredGender)-Number(a.gender===row?.preferredGender))
       if (!workers.length) { wx.showToast({title:'请在后台录入对应资质人员',icon:'none'}); return }
       let start=0

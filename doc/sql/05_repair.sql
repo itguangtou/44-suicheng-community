@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS tb_repair (
  description VARCHAR(500) NOT NULL, expected VARCHAR(60) NOT NULL, images VARCHAR(900) NOT NULL,
  status VARCHAR(20) NOT NULL DEFAULT 'pending', worker_id BIGINT,
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, finished_at TIMESTAMP NULL,
- score INT, disputed TINYINT NOT NULL DEFAULT 0, visited TINYINT NOT NULL DEFAULT 0,
+ score INT,
  FOREIGN KEY(worker_id) REFERENCES tb_repair_worker(id)
 );
 CREATE TABLE IF NOT EXISTS tb_repair_event (

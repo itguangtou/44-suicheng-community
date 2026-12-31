@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itguangtou.mapper.ReviewScanMapper">
+    <insert id="enqueue">
+        insert into tb_review_scan(media_id,slot,ticket) values(#{mediaId},#{slot},#{ticket})
+    </insert>
+    <select id="queued" resultType="com.itguangtou.mapper.ReviewScanMapper$Job">
+        select s.ticket,s.media_id,s.slot,t.user_id from tb_review_scan s
+        join tb_order_review r on r.media_id=s.media_id
+        join tb_shop_order o on o.id=r.order_id join tb_trade t on t.id=o.trade_id
+        where s.verdict='queued' and r.visibility='checking'
+        order by s.created_at,s.slot limit 10
+    </select>
+    <update id="claim">
+        update tb_review_scan set verdict='sending' where ticket=#{ticket} and verdict='queued'
+    </update>
+    <update id="submitted">
+        update tb_review_scan set trace_id=#{trace},verdict='waiting'
+        where ticket=#{ticket} and verdict='sending'
+    </update>
+    <select id="photo" resultType="com.itguangtou.mapper.ReviewScanMapper$Photo">
+        select r.order_id,r.photos,s.slot from tb_review_scan s join tb_order_review r on r.media_id=s.media_id
+        where s.ticket=#{ticket} and r.visibility='checking' and s.verdict in ('sending','waiting')
+          and s.created_at > timestampadd(minute,-10,current_timestamp)
+    </select>
+    <select id="mediaForTrace" resultType="string">
+        select media_id from tb_review_scan where trace_id=#{trace}
+    </select>
+    <select id="lockChecking" resultType="string">
+        select photos from tb_order_review where media_id=#{mediaId} and visibility='checking' for update
+    </select>
+    <update id="verdict">
+        update tb_review_scan set verdict=#{verdict}
+        where media_id=#{mediaId} and trace_id=#{trace} and verdict='waiting'
+    </update>
+    <select id="results" resultType="string">
+        select verdict from tb_review_scan where media_id=#{mediaId} for update
+    </select>
+    <update id="finish">
+        update tb_order_review set visibility=#{status} where media_id=#{mediaId} and visibility='checking'
+    </update>
+    <update id="expire">
+        update tb_order_review set visibility='pending'
+        where visibility='checking' and created_at &lt;= timestampadd(minute,-10,current_timestamp)
+    </update>
+    <delete id="purge">
+        delete from tb_review_scan where created_at &lt; timestampadd(day,-1,current_timestamp) limit 500
+    </delete>
+</mapper>

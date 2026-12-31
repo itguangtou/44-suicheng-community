@@ -68,7 +68,7 @@ public class PropertyShopController {
     public Result<List<Review>> reviews() { return Result.ok(ops.reviews(community(),null)); }
     @PutMapping("/review/{id}")
     public Result<Void> reply(@PathVariable String id,@RequestBody Decision decision) {
-        ops.reply(community(),null,id,decision.note());
+        ops.reply(community(),null,id,decision.note(),requireMpUserId());
         return Result.ok();
     }
     @GetMapping("/settle")

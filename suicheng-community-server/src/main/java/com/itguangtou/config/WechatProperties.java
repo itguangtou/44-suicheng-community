@@ -21,4 +21,14 @@ public class WechatProperties {
      * 小程序密钥 AppSecret
      */
     private String appSecret;
+    private String reviewBaseUrl;
+    private String reviewToken;
+    private String reviewAesKey;
+
+    public boolean reviewPushReady() {
+        return reviewBaseUrl != null && reviewBaseUrl.matches("https://[^?# ]+")
+            && reviewToken != null && !reviewToken.isBlank()
+            && reviewAesKey != null && reviewAesKey.matches("[a-zA-Z0-9+/]{43}")
+            && appId != null && !appId.isBlank();
+    }
 }

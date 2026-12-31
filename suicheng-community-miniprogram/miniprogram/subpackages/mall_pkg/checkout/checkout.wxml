@@ -95,7 +95,7 @@
     <view wx:if="{{promoNames.length > 1 && voucherCount > 0}}" class="secondary right">促销和优惠券不可叠加</view>
   </view>
 
-  <view class="tip">提交后在订单详情付款，30 分钟未付款将自动关闭。</view>
+  <view class="tip">订单提交后请在 30 分钟内付款，超时将自动关闭。</view>
   <view class="bottom-bar">
     <view>
       <view>共 {{checkedCount}} 件　合计 <text class="price amount">¥{{payAmount}}</text></view>

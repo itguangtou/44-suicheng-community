@@ -49,22 +49,37 @@
     </view>
   </view>
 
-  <!-- 4. 处理时间轴 -->
+  <!-- 3.5 维修完工照片 -->
+  <view class="card" wx:if="{{repair.finishPhotos && repair.finishPhotos.length}}">
+    <view class="rp-label">维修完工照片</view>
+    <view class="rp-photos">
+      <image
+        class="rp-photo"
+        wx:for="{{repair.finishPhotos}}"
+        wx:key="*this"
+        src="{{item}}"
+        mode="aspectFill"
+        data-src="{{item}}"
+        bindtap="previewFinishPhoto"
+      />
+    </view>
+  </view>
+
+  <!-- 4. 处理时间轴（最新进度在最上方） -->
   <view class="card">
     <view class="tl-head">处理进度</view>
-    <view class="tl-item" wx:for="{{repair.timeline}}" wx:key="time">
-      <view class="tl-dot {{index === repair.timeline.length - 1 ? 'active' : ''}}"></view>
+    <view class="tl-item" wx:for="{{repair.timeline}}" wx:key="index">
+      <view class="tl-dot {{index === 0 ? 'active' : ''}}"></view>
       <view class="tl-line" wx:if="{{index < repair.timeline.length - 1}}"></view>
       <view class="tl-body">
-        <view class="tl-text">{{item.text}}</view>
+        <view class="tl-text {{index === 0 ? 'active' : ''}}">{{item.text}}</view>
         <view class="tl-time tabular">{{item.time}}</view>
       </view>
     </view>
   </view>
 
   <!-- 5. 底部操作栏 -->
-  <view class="bottom-bar">
-    <view class="btn-mini btn-line rp-btn" wx:if="{{!repair.disputed}}" bindtap="dispute">提交争议</view>
+  <view class="bottom-bar" wx:if="{{repair.status !== 'completed' || !repair.score}}">
     <view class="btn-mini btn-line rp-btn" wx:if="{{repair.status !== 'completed'}}" bindtap="urge">催办工单</view>
     <view class="btn-mini btn-primary rp-btn" wx:if="{{repair.status === 'completed' && !repair.score}}" bindtap="rate">服务评价</view>
   </view>

@@ -123,34 +123,28 @@ INSERT INTO tb_delivery_address (`id`,`user_id`,`recipient`,`phone`,`detail`,`ta
   (860001,@uid,'演示住户','13800000000','【模拟】社区服务中心一楼代收点','其他',NULL);
 INSERT INTO tb_repair_worker (`id`,`community_id`,`name`,`skill`,`phone`) VALUES
   (860001,1,'陈师傅（演示）','管道疏通','00000000001');
-INSERT INTO tb_repair (`id`,`community_id`,`user_id`,`house_id`,`area`,`category`,`description`,`expected`,`images`,`status`,`worker_id`,`created_at`,`finished_at`,`score`,`visited`) VALUES
-  (860001,1,@uid,@hid,'indoor','管道疏通','【模拟】厨房下水缓慢','工作日上午','','pending',NULL,@ts - INTERVAL 20 MINUTE,NULL,NULL,0);
+INSERT INTO tb_repair (`id`,`community_id`,`user_id`,`house_id`,`area`,`category`,`description`,`expected`,`images`,`status`,`worker_id`,`created_at`,`finished_at`,`score`) VALUES
+  (860001,1,@uid,@hid,'indoor','管道疏通','【模拟】厨房下水缓慢','工作日上午','','pending',NULL,@ts - INTERVAL 20 MINUTE,NULL,NULL);
 INSERT INTO tb_repair_event (`id`,`repair_id`,`actor`,`actor_type`,`action_name`,`note`,`created_at`) VALUES
   (860010,860001,@uid,'MP','submit','住户提交报修',@ts - INTERVAL 20 MINUTE);
 INSERT INTO tb_repair_worker (`id`,`community_id`,`name`,`skill`,`phone`) VALUES
   (860002,1,'林师傅（演示）','公共照明','00000000002');
-INSERT INTO tb_repair (`id`,`community_id`,`user_id`,`house_id`,`area`,`category`,`description`,`expected`,`images`,`status`,`worker_id`,`created_at`,`finished_at`,`score`,`visited`) VALUES
-  (860002,1,@uid,@hid,'public','公共照明','【模拟】单元门口的感应灯不亮','工作日上午','','serving',860002,@ts - INTERVAL 80 MINUTE,NULL,NULL,0);
+INSERT INTO tb_repair (`id`,`community_id`,`user_id`,`house_id`,`area`,`category`,`description`,`expected`,`images`,`status`,`worker_id`,`created_at`,`finished_at`,`score`) VALUES
+  (860002,1,@uid,@hid,'public','公共照明','【模拟】单元门口的感应灯不亮','工作日上午','','serving',860002,@ts - INTERVAL 80 MINUTE,NULL,NULL);
 INSERT INTO tb_repair_event (`id`,`repair_id`,`actor`,`actor_type`,`action_name`,`note`,`created_at`) VALUES
   (860020,860002,@uid,'MP','submit','住户提交报修',@ts - INTERVAL 80 MINUTE);
 INSERT INTO tb_repair_event (`id`,`repair_id`,`actor`,`actor_type`,`action_name`,`note`,`created_at`) VALUES
   (860021,860002,@staff,'PC','assign','物业已派单',@ts - INTERVAL 60 MINUTE);
-INSERT INTO tb_repair_event (`id`,`repair_id`,`actor`,`actor_type`,`action_name`,`note`,`created_at`) VALUES
-  (860022,860002,@staff,'PC','arrive','维修人员到场',@ts - INTERVAL 40 MINUTE);
 INSERT INTO tb_repair_worker (`id`,`community_id`,`name`,`skill`,`phone`) VALUES
   (860003,1,'王师傅（演示）','门窗维修','00000000003');
-INSERT INTO tb_repair (`id`,`community_id`,`user_id`,`house_id`,`area`,`category`,`description`,`expected`,`images`,`status`,`worker_id`,`created_at`,`finished_at`,`score`,`visited`) VALUES
-  (860003,1,@uid,@hid,'indoor','门窗维修','【模拟】阳台窗把手松动','工作日上午','','completed',860003,@ts - INTERVAL 4320 MINUTE,@ts - INTERVAL 4260 MINUTE,5,1);
+INSERT INTO tb_repair (`id`,`community_id`,`user_id`,`house_id`,`area`,`category`,`description`,`expected`,`images`,`status`,`worker_id`,`created_at`,`finished_at`,`score`) VALUES
+  (860003,1,@uid,@hid,'indoor','门窗维修','【模拟】阳台窗把手松动','工作日上午','','completed',860003,@ts - INTERVAL 4320 MINUTE,@ts - INTERVAL 4260 MINUTE,5);
 INSERT INTO tb_repair_event (`id`,`repair_id`,`actor`,`actor_type`,`action_name`,`note`,`created_at`) VALUES
   (860030,860003,@uid,'MP','submit','住户提交报修',@ts - INTERVAL 4320 MINUTE);
 INSERT INTO tb_repair_event (`id`,`repair_id`,`actor`,`actor_type`,`action_name`,`note`,`created_at`) VALUES
   (860031,860003,@staff,'PC','assign','物业已派单',@ts - INTERVAL 4300 MINUTE);
 INSERT INTO tb_repair_event (`id`,`repair_id`,`actor`,`actor_type`,`action_name`,`note`,`created_at`) VALUES
-  (860032,860003,@staff,'PC','arrive','维修人员到场',@ts - INTERVAL 4280 MINUTE);
-INSERT INTO tb_repair_event (`id`,`repair_id`,`actor`,`actor_type`,`action_name`,`note`,`created_at`) VALUES
   (860033,860003,@staff,'PC','finish','维修完成',@ts - INTERVAL 4260 MINUTE);
-INSERT INTO tb_repair_event (`id`,`repair_id`,`actor`,`actor_type`,`action_name`,`note`,`created_at`) VALUES
-  (860034,860003,@staff,'PC','visit','已回访，住户满意',@ts - INTERVAL 4240 MINUTE);
 INSERT INTO tb_fee_bill (`id`,`community_id`,`house_id`,`cycle`,`item`,`amount`,`receipt_no`,`created_at`) VALUES
   (860001,1,@hid,DATE_FORMAT(CURRENT_DATE - INTERVAL 0 MONTH,'%Y-%m'),'【模拟】物业管理费',22400,NULL,DATE_FORMAT(CURRENT_DATE - INTERVAL 0 MONTH,'%Y-%m-01'));
 INSERT INTO tb_fee_bill (`id`,`community_id`,`house_id`,`cycle`,`item`,`amount`,`receipt_no`,`created_at`) VALUES

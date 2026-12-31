@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import AgencyApplications from './AgencyApplications.vue'
 import { ElMessage } from 'element-plus'
 import PageSearchCard from '@/components/business/PageSearchCard.vue'
 import PageTableCard from '@/components/business/PageTableCard.vue'
@@ -102,7 +103,7 @@ async function save() {
     return
   }
   if (priceYuan.value == null || !draft.minutes || !draft.capacity || draft.sortOrder == null) {
-    ElMessage.warning('请填写单价、时长、时段容量及排序')
+    ElMessage.warning('请填写单价、时长及排序')
     return
   }
   const options = draft.category === '助洁' ? extras.value : []
@@ -157,6 +158,7 @@ async function save() {
 
     <PageTableCard v-model:page="page" v-model:page-size="pageSize" :page-sizes="[10, 20, 50, 100]" title="服务项目列表" :total="total">
       <template #actions>
+        <AgencyApplications />
         <el-button @click="load">刷新列表</el-button>
         <el-button type="primary" @click="edit()">新增项目</el-button>
       </template>
@@ -178,7 +180,6 @@ async function save() {
           <template #default="{ row }">{{ row.price ? '¥' + (row.price / 100).toFixed(2) : '免费' }} / {{ row.unit }}</template>
         </el-table-column>
         <el-table-column label="时长" width="92" align="center"><template #default="{ row }">{{ row.minutes }} 分钟</template></el-table-column>
-        <el-table-column prop="capacity" label="时段容量" width="96" align="center" />
         <el-table-column prop="sortOrder" label="排序" width="72" align="center" />
         <el-table-column label="首页推荐" width="96" align="center">
           <template #default="{ row }"><el-tag v-if="row.recommended" size="small" type="success">推荐</el-tag><span v-else>—</span></template>
@@ -243,7 +244,6 @@ async function save() {
         <h3>预约规则</h3>
         <div class="pair">
           <el-form-item label="时长（分）"><el-input-number v-model="item.minutes" :min="1" :max="720" :precision="0" /></el-form-item>
-          <el-form-item label="时段容量"><el-input-number v-model="item.capacity" :min="1" :precision="0" /></el-form-item>
         </div>
         <template v-if="item.serviceType === 'ELDER'">
           <el-form-item label="适用等级" required>

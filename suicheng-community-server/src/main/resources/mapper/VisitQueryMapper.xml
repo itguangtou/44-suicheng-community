@@ -60,16 +60,100 @@
     </select>
 
     <select id="workers" resultType="com.itguangtou.mapper.VisitQueryMapper$WorkerRow">
-        select w.id, w.name, w.gender, w.skills, w.qualification,
+        select w.id, w.shop_id,w.work_days,w.start_hour,w.end_hour,(select a.shop from tb_shop_application a where a.id=w.shop_id and a.community_id=w.community_id) shop_name, w.name, w.gender, w.phone, coalesce(nullif(w.service_scope,''),'BOTH') service_scope,
+               w.skills, w.qualification, w.enabled, w.user_id,
                (select count(*) from tb_visit v where (v.staff_id=w.id or exists(select 1 from tb_visit_partner z where z.visit_id=v.id and z.staff_id=w.id)) and v.status in ('assigned','serving')) workload
-        from tb_care_staff w where w.community_id=#{community} and w.enabled=1
-        <if test="name != null">and locate(#{name},w.name)>0</if>
+        from tb_care_staff w where w.community_id=#{community}
+        <choose>
+            <when test="page == null">and w.enabled=1</when>
+            <when test="enabled != null">and w.enabled=#{enabled}</when>
+        </choose>
+        <if test="name != null">and (locate(#{name},w.name)>0 or locate(#{name},coalesce(w.phone,''))>0)</if>
         <if test="gender != null">and w.gender=#{gender}</if>
         <if test="skill != null">and locate(concat(',',#{skill},','),concat(',',w.skills,','))>0</if>
         <if test="qualification != null">and locate(#{qualification},w.qualification)>0</if>
+        <if test="serviceScope != null">and coalesce(nullif(w.service_scope,''),'BOTH')=#{serviceScope}</if>
+        <if test="bound != null">
+            <choose>
+                <when test="bound">and w.user_id is not null</when>
+                <otherwise>and w.user_id is null</otherwise>
+            </choose>
+        </if>
         <choose>
-            <when test="page != null">order by w.id desc</when>
+            <when test="page != null">order by w.enabled desc, w.id desc</when>
             <otherwise>order by workload,w.id</otherwise>
         </choose>
+    </select>
+
+    <sql id="workerVisitWhere">
+        where v.community_id=#{community}
+          and v.status not in ('unpaid','closed','cancelled') and (v.staff_id=#{staffId} or exists(select 1 from tb_visit_partner zp where zp.visit_id=v.id and zp.staff_id=#{staffId}))
+        <choose>
+            <when test="serviceScope == 'NORMAL'">and v.profile_id is null</when>
+            <when test="serviceScope == 'ELDER'">and v.profile_id is not null</when>
+        </choose>
+    </sql>
+
+    <select id="workerVisitSummary" resultType="com.itguangtou.mapper.VisitQueryMapper$WorkerVisitSummaryRow">
+        select coalesce(sum(case when v.status='assigned' then 1 else 0 end),0) assigned,
+               coalesce(sum(case when v.status='serving' then 1 else 0 end),0) serving,
+               coalesce(sum(case when v.status='delivered' then 1 else 0 end),0) delivered,
+               coalesce(sum(case when v.status='completed' and coalesce(v.confirmed_at,v.finished_at)>=date_format(current_date,'%Y-%m-01') then 1 else 0 end),0) month_completed
+        from tb_visit v
+        <include refid="workerVisitWhere"/>
+    </select>
+
+    <select id="workerVisitsPage" resultType="com.itguangtou.mapper.VisitQueryMapper$VisitsRow">
+        select v.*,
+               p.name person, p.ability, p.emergency_name, p.emergency_phone,
+               coalesce(nullif(v.room_snapshot,''),h.full_room) full_room,
+               case when helper.id is null then w.name else concat(w.name,'、',helper.name) end staff,
+               partner.staff_id partner_staff_id,
+               pack.pack_id, pack.position_no, pack.total,
+               bath.pair_required, bath.preferred_gender,
+               coalesce(nullif(v.cover_snapshot,''),s.cover_url) cover_url
+        from tb_visit v join tb_house h on v.house_id=h.id
+        left join tb_visit_service s on s.id=v.service_id and s.community_id=v.community_id
+        left join tb_care_profile p on v.profile_id=p.id
+        left join tb_care_staff w on w.id=v.staff_id
+        left join tb_visit_pack pack on pack.visit_id=v.id
+        left join tb_visit_bath bath on bath.visit_id=v.id
+        left join tb_visit_partner partner on partner.visit_id=v.id
+        left join tb_care_staff helper on helper.id=partner.staff_id
+        <include refid="workerVisitWhere"/>
+        <choose>
+            <when test="scope == 'NORMAL'">and v.profile_id is null</when>
+            <when test="scope == 'ELDER'">and v.profile_id is not null</when>
+        </choose>
+        <choose>
+            <when test="status == 'assigned'">and v.status='assigned'</when>
+            <when test="status == 'serving'">and v.status='serving'</when>
+            <when test="status == 'delivered'">and v.status='delivered'</when>
+            <when test="status == 'completed'">and v.status in ('completed','aborted')</when>
+        </choose>
+        order by case v.status when 'serving' then 0 when 'assigned' then 1 when 'delivered' then 2 else 3 end,
+                 v.scheduled_at asc, v.id desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="workerVisitDetail" resultType="com.itguangtou.mapper.VisitQueryMapper$VisitsRow">
+        select v.*,
+               p.name person, p.ability, p.emergency_name, p.emergency_phone,
+               coalesce(nullif(v.room_snapshot,''),h.full_room) full_room,
+               case when helper.id is null then w.name else concat(w.name,'、',helper.name) end staff,
+               partner.staff_id partner_staff_id,
+               pack.pack_id, pack.position_no, pack.total,
+               bath.pair_required, bath.preferred_gender,
+               coalesce(nullif(v.cover_snapshot,''),s.cover_url) cover_url
+        from tb_visit v join tb_house h on v.house_id=h.id
+        left join tb_visit_service s on s.id=v.service_id and s.community_id=v.community_id
+        left join tb_care_profile p on v.profile_id=p.id
+        left join tb_care_staff w on w.id=v.staff_id
+        left join tb_visit_pack pack on pack.visit_id=v.id
+        left join tb_visit_bath bath on bath.visit_id=v.id
+        left join tb_visit_partner partner on partner.visit_id=v.id
+        left join tb_care_staff helper on helper.id=partner.staff_id
+        <include refid="workerVisitWhere"/>
+        and v.id=#{visitId}
     </select>
 </mapper>

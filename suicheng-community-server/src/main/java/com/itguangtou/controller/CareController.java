@@ -9,6 +9,8 @@ import com.itguangtou.interceptor.RequireSysPerm;
 import com.itguangtou.service.CareService;
 import com.itguangtou.service.CareService.*;
 import com.itguangtou.service.VisitService;
+import com.itguangtou.mapper.VisitRosterMapper;
+import com.itguangtou.service.VisitRoster;
 import com.itguangtou.service.VisitService.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -111,6 +113,55 @@ public class CareController {
         return Result.ok();
     }
 
+    @PutMapping("/workers/{id}/status") @RequireSysPerm("elder")
+    public Result<Void> setWorkerEnabled(@PathVariable long id, @RequestParam boolean enabled) {
+        visits.setWorkerEnabled(staff(), id, enabled);
+        return Result.ok();
+    }
+
+    @GetMapping("/workers/wechat/search") @RequireSysPerm("elder")
+    public Result<PageResult<com.itguangtou.service.StaffWechatService.Candidate>> searchWorkerWechat(
+            @RequestParam String keyword, @RequestParam(defaultValue = "1") int page) {
+        return Result.ok(visits.searchWechatCandidates(staff(), keyword, page));
+    }
+
+    @PutMapping("/workers/{id}/wechat/{userId}") @RequireSysPerm("elder")
+    public Result<Void> bindWorkerWechat(@PathVariable long id, @PathVariable long userId) {
+        visits.bindWechat(staff(), requirePcUserId(), id, userId);
+        return Result.ok();
+    }
+
+    @DeleteMapping("/workers/{id}/wechat") @RequireSysPerm("elder")
+    public Result<Void> unbindWorkerWechat(@PathVariable long id) {
+        visits.unbindWechat(staff(), id);
+        return Result.ok();
+    }
+
+    /* -------- 小程序服务人员专属工作台接口（便民 / 养老） -------- */
+    @GetMapping("/worker/summary")
+    public Result<CareWorkerSummary> careWorkerSummary() {
+        return Result.ok(visits.careWorkerSummary(currentCommunityId(), requireMpUserId()));
+    }
+
+    @GetMapping("/worker/page")
+    public Result<CareWorkerPage> careWorkerPage(@RequestParam(defaultValue = "all") String scope,
+                                                 @RequestParam(defaultValue = "assigned") String status,
+                                                 @RequestParam(defaultValue = "1") int page,
+                                                 @RequestParam(defaultValue = "5") int size) {
+        return Result.ok(visits.careWorkerPage(currentCommunityId(), requireMpUserId(), scope, status, page, size));
+    }
+
+    @GetMapping("/worker/{id}")
+    public Result<CareWorkerVisit> careWorkerDetail(@PathVariable String id) {
+        return Result.ok(visits.careWorkerDetail(currentCommunityId(), requireMpUserId(), id));
+    }
+
+    @PostMapping("/worker/{id}")
+    public Result<Void> careWorkerAct(@PathVariable String id, @RequestBody Command command) {
+        visits.careWorkerAct(currentCommunityId(), requireMpUserId(), id, command);
+        return Result.ok();
+    }
+
     @GetMapping("/visits")
     public Result<List<Visit>> list(@RequestParam(required=false) String serviceType,@RequestParam(required=false) String state) {
         return filtered(visits.list(currentCommunityId(),requireMpUserId()),serviceType,state);
@@ -124,6 +175,60 @@ public class CareController {
     @GetMapping("/visits/{id}")
     public Result<Visit> detail(@PathVariable String id) {
         return Result.ok(visits.detail(currentCommunityId(),requireMpUserId(),id));
+    }
+
+    private final VisitRosterMapper roster;
+    private final com.itguangtou.service.SettlementCenter branches;
+
+    @GetMapping("/available-staff")
+    public Result<List<VisitRoster.Agency>> available(@RequestParam long itemId,@RequestParam java.time.LocalDateTime slot,
+            @RequestParam(required=false) Long profileId,@RequestParam(defaultValue="1") int days,
+            @RequestParam(defaultValue="1") int interval,@RequestParam(defaultValue="false") boolean pair,
+            @RequestParam(defaultValue="不限") String gender) {
+        return Result.ok(visits.choices(currentCommunityId(),requireMpUserId(),itemId,slot,profileId,days,interval,pair,gender));
+    }
+
+    @GetMapping("/agencies") @RequireSysPerm("elder")
+    public Result<List<VisitRosterMapper.Shop>> agencies() {
+        return Result.ok(roster.shops(staff()));
+    }
+
+    @GetMapping("/applications") @RequireSysPerm("elder")
+    public Result<List<VisitRosterMapper.Link>> applications() {
+        return Result.ok(roster.links(staff(),null));
+    }
+
+    public record Review(boolean approved,String reason) {}
+    @PutMapping("/applications/{service}/{shop}") @RequireSysPerm("settle")
+    public Result<Void> review(@PathVariable long service,@PathVariable long shop,@RequestBody Review review) {
+        var reason=review.approved()?"":java.util.Objects.toString(review.reason(),"").strip();
+        if(!review.approved() && (reason.isEmpty() || reason.length()>160)) throw new BusinessException("请填写驳回原因，最多160字");
+        if(roster.review(staff(),service,shop,requirePcUserId(),review.approved()?"approved":"rejected",reason)!=1)
+            throw new BusinessException("申请状态已变更，请刷新");
+        return Result.ok();
+    }
+
+    @GetMapping("/merchant/visits")
+    public Result<List<VisitRosterMapper.Appointment>> appointments(@RequestParam long branch) {
+        var shop=branches.resolve(branch,requireMpUserId(),currentCommunityId());
+        return Result.ok(roster.appointments(shop.communityId(),shop.shopId()));
+    }
+
+    @GetMapping("/merchant/projects")
+    public Result<List<VisitRosterMapper.Link>> projects(@RequestParam long branch) {
+        var shop=branches.resolve(branch,requireMpUserId(),currentCommunityId());
+        if(!roster.serviceShop(shop.shopId())) throw new BusinessException("请切换至服务机构");
+        return Result.ok(roster.links(shop.communityId(),shop.shopId()));
+    }
+
+    @PutMapping("/merchant/projects/{service}")
+    public Result<Void> apply(@PathVariable long service,@RequestParam long branch,@RequestParam(required=false) Boolean accepting) {
+        var shop=branches.resolve(branch,requireMpUserId(),currentCommunityId());
+        if(!roster.serviceShop(shop.shopId())) throw new BusinessException("请切换至服务机构");
+        int updates=accepting==null ? roster.apply(shop.communityId(),service,shop.shopId()) :
+                roster.toggle(service,shop.shopId(),accepting);
+        if(updates==0) throw new BusinessException("服务项目已变更，请刷新");
+        return Result.ok();
     }
 
     @GetMapping("/booking-options")

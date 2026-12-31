@@ -67,6 +67,17 @@
       <view class="field divider">要求双人上门<switch checked="{{pair}}" data-key="pair" bindchange="toggle" disabled="{{busy}}"/></view>
       <view class="field divider">已向家属说明服务风险<switch checked="{{informed}}" data-key="informed" bindchange="toggle" disabled="{{busy}}"/></view>
     </view>
+    <view class="panel">
+      <view wx:if="{{!hour}}" class="field muted">选择上门时间后，可查看机构和服务人员</view>
+      <view wx:elif="{{finding}}" class="field muted">正在查询可预约人员…</view>
+      <view wx:elif="{{lookupFailed}}" class="field date" bindtap="findPeople">查询失败，点击重试</view>
+      <view wx:elif="{{!agency}}" class="field muted">暂无符合条件的人员，请更换日期或时段</view>
+      <block wx:else>
+        <view class="field" data-kind="agency" bindtap="openChoice">服务机构<view class="value">{{agency.name}}<text class="arrow">›</text></view></view>
+        <view class="field divider" data-kind="person" bindtap="openChoice">服务人员<view class="value">{{person.name}}<text class="arrow">›</text></view></view>
+        <view wx:if="{{pair}}" class="field divider" data-kind="partner" bindtap="openChoice">协同人员<view class="value">{{partner.name}}<text class="arrow">›</text></view></view>
+      </block>
+    </view>
     <view class="panel remarks">
       <view class="between"><text class="title">服务备注</text><text class="muted">{{note.length}}/200</text></view>
       <textarea value="{{note}}" disabled="{{busy}}" maxlength="200" cursor-spacing="100" placeholder="{{item.category === '助餐' ? '请填写忌口、过敏食物或送餐要求（选填）' : '填写上门注意事项或特殊需求（选填）'}}" bindinput="note" />
@@ -87,12 +98,35 @@
           <text wx:else class="muted">当日无可用额度</text>
         </view>
         <view class="field divider"><text class="title">预计应付</text><text class="cost">¥{{payable}}</text></view>
-        <view wx:if="{{expectedPayable}}" class="warning">提交后在预约详情查看付款方式，付款前不派单，30 分钟未支付自动关闭。</view>
+        <view wx:if="{{expectedPayable}}" class="warning">提交后请在 30 分钟内付款，超时将释放预约时段。</view>
       </block>
     </view>
     <view class="footer">
       <view><view class="muted">{{hour ? date + ' ' + hour : '请选择上门时间'}}</view><view class="cost">{{expectedPayable ? '¥' + payable : '无需支付'}}</view></view>
-      <button class="confirm" disabled="{{busy || !hour}}" loading="{{busy}}" bindtap="submit">确认预约</button>
+      <button class="confirm" disabled="{{busy || !hour || finding || !person || (pair && !partner)}}" loading="{{busy}}" bindtap="submit">确认预约</button>
     </view>
+    <block wx:if="{{sheet && agency}}">
+      <view class="sheet-mask" bindtap="closeChoice"/>
+      <view class="sheet-panel choice-panel">
+        <view class="between choice-title">选择{{sheet==='agency'?'服务机构':sheet==='partner'?'协同人员':'服务人员'}}<view class="choice-close" bindtap="closeChoice" aria-label="关闭">×</view></view>
+        <view class="muted">{{date}} {{hour}} · {{item.name}}</view>
+        <view class="choice-list">
+          <block wx:if="{{sheet==='agency'}}">
+            <view wx:for="{{agencies}}" wx:key="id" class="choice-row divider {{agency.id===item.id?'picked':''}}" data-id="{{item.id}}" bindtap="selectChoice">
+              <view>{{item.name}}<view class="muted">{{item.people.length}} 人可预约</view></view>
+              <text wx:if="{{agency.id===item.id}}">✓</text>
+            </view>
+          </block>
+          <block wx:else>
+            <block wx:for="{{agency.people}}" wx:key="id">
+              <view wx:if="{{sheet!=='partner' || item.id!==person.id}}" class="choice-row divider {{item.id===(sheet==='partner'?partner.id:person.id)?'picked':''}}" data-id="{{item.id}}" bindtap="selectChoice">
+                <view>{{item.name}} · {{item.gender}}<view class="muted">已备案 · 已服务 {{item.completed}} 次{{item.score?' · '+item.score+' 分':''}}</view></view>
+                <text wx:if="{{item.id===(sheet==='partner'?partner.id:person.id)}}">✓</text>
+              </view>
+            </block>
+          </block>
+        </view>
+      </view>
+    </block>
   </block>
 </view>

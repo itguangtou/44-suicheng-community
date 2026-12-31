@@ -19,6 +19,7 @@
     <view class="hint" user-select>{{item.id}}</view>
     <view>{{item.detail}}</view>
     <view class="hint" style="white-space:pre-line">{{item.info}}</view>
+    <view class="link" wx:if="{{item.photos.length}}" bindtap="photos" data-id="{{item.id}}">查看评价图片（{{item.photos.length}}）</view>
     <view class="link" wx:if="{{item.image}}" bindtap="preview" data-url="{{item.image}}">查看营业执照</view>
     <view class="actions" wx:if="{{item.pending || (active==='review'&&!item.handled)}}">
       <text wx:if="{{active!=='review'}}" class="danger" bindtap="decide" data-id="{{item.id}}" data-approve="{{false}}">驳回</text>

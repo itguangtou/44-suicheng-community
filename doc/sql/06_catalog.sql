@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS tb_product (
  name VARCHAR(80) NOT NULL, category VARCHAR(32) NOT NULL, description VARCHAR(500) NOT NULL,
  price BIGINT NOT NULL, unit VARCHAR(16) NOT NULL, spec VARCHAR(60) NOT NULL,
  stock INT NOT NULL, sales INT NOT NULL DEFAULT 0, cover VARCHAR(255) NOT NULL,
+ extra_images VARCHAR(1024) NULL,
  status VARCHAR(12) NOT NULL DEFAULT 'pending', reason VARCHAR(200) NOT NULL DEFAULT '',
  submitted_at TIMESTAMP NULL, reviewer BIGINT, reviewed_at TIMESTAMP NULL,
  FOREIGN KEY(shop_id) REFERENCES tb_shop_application(id)

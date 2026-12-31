@@ -20,12 +20,13 @@ public class SettlementCenter {
     private final com.itguangtou.mapper.OverviewQueryMapper overview;
     private final ShopApplicationMapper shops;
 
-    public record Branch(String id,String shop,String location,boolean current,String payState) {}
+    private final com.itguangtou.mapper.VisitRosterMapper roster;
+    public record Branch(String id,String shop,String location,boolean current,String payState,boolean serviceStore) {}
     public List<Branch> branches(long user,long current) {
         return shops.selectList(Wrappers.<ShopApplication>lambdaQuery()
             .eq(ShopApplication::getUserId,user).eq(ShopApplication::getStatus,"approved")
             .orderByAsc(ShopApplication::getId)).stream()
-            .map(a -> new Branch(a.getId().toString(),a.getShop(),a.getLocation(),a.getCommunityId()==current,ShopCollectionService.visibleState(a.getPayState(), environment))).toList();
+            .map(a -> new Branch(a.getId().toString(),a.getShop(),a.getLocation(),a.getCommunityId()==current,ShopCollectionService.visibleState(a.getPayState(), environment),roster.serviceShop(a.getId()))).toList();
     }
 
     public record ShopScope(long communityId, long shopId) {}

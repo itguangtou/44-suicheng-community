@@ -96,8 +96,52 @@ public class OperationsController {
     }
 
     @PostMapping("/reviews")
-    public Result<Void> review(@RequestBody Review review) {
-        service.review(requireMpUserId(),review);
+    public Result<String> review(@RequestBody Submission review) {
+        return Result.ok(service.review(requireMpUserId(),review));
+    }
+
+    @PostMapping("/reviews/{id}/photos/{slot}")
+    public Result<?> upload(@PathVariable String id,@PathVariable int slot,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        String key=service.uploadReview(requireMpUserId(),id,slot,file);
+        return Result.ok(java.util.Map.of("filename",key));
+    }
+
+    @GetMapping("/reviews/mine")
+    public Result<List<Review>> mine(@RequestParam(required=false) String orderId) {
+        return Result.ok(service.mine(requireMpUserId(),orderId));
+    }
+
+    @GetMapping(value="/reviews/mine/{id}/photos/{index}",produces="image/jpeg")
+    public org.springframework.http.ResponseEntity<byte[]> ownerPhoto(@PathVariable String id,@PathVariable int index) {
+        return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(service.photo(id,null,requireMpUserId(),null,index));
+    }
+
+    @RequireSysPerm("mall") @GetMapping("/reviews/{id}/photos/{index}")
+    public Result<String> preview(@PathVariable String id,@PathVariable int index) {
+        byte[] image=service.photo(id,currentCommunityId(),null,null,index);
+        return Result.ok("data:image/jpeg;base64,"+java.util.Base64.getEncoder().encodeToString(image));
+    }
+
+    public record Report(String reason) {}
+    @PostMapping("/reviews/{media}/report")
+    public Result<Void> report(@PathVariable String media,@RequestBody Report body) {
+        service.report(currentCommunityId(),requireMpUserId(),media,body.reason());
+        return Result.ok();
+    }
+
+    @RequireSysPerm("mall") @PutMapping("/reviews/{id}/reports")
+    public Result<Void> resolveReports(@PathVariable String id,@RequestParam long through) {
+        service.resolveReports(currentCommunityId(),requirePcUserId(),id,through);
+        return Result.ok();
+    }
+
+    public record Moderation(boolean reply,int version,Boolean approve) {}
+    @RequireSysPerm("mall") @PutMapping("/reviews/{id}/visibility")
+    public Result<Void> moderate(@PathVariable String id,@RequestBody Moderation decision) {
+        if (decision.approve()==null) throw new com.itguangtou.exception.BusinessException("请选择审核结果");
+        service.moderate(currentCommunityId(),requirePcUserId(),id,decision.reply(),decision.version(),decision.approve());
         return Result.ok();
     }
 
@@ -108,13 +152,17 @@ public class OperationsController {
 
     @RequireSysPerm("mall") @PutMapping("/reviews/{id}")
     public Result<Void> handle(@PathVariable String id,@RequestBody ReviewReply body) {
-        service.reply(currentCommunityId(),null,id,body.note());
+        service.reply(currentCommunityId(),null,id,body.note(),requirePcUserId());
         return Result.ok();
     }
 
     @GetMapping("/storefront/{shop}")
-    public Result<List<StoreReview>> storefront(@PathVariable long shop) {
-        return Result.ok(service.storefront(currentCommunityId(),shop));
+    public Result<StorefrontReviews> storefront(@PathVariable long shop,
+                                                @RequestParam(required = false) Long productId,
+                                                @RequestParam(defaultValue = "all") String filter,
+                                                @RequestParam(defaultValue = "1") int page,
+                                                @RequestParam(defaultValue = "5") int size) {
+        return Result.ok(service.storefront(currentCommunityId(), shop, productId, filter, page, size));
     }
 
     @GetMapping("/shop/visit-refunds")
@@ -137,10 +185,9 @@ public class OperationsController {
     }
 
     @PutMapping("/shop/reviews/{id}")
-    public Result<Void> reply(@RequestParam(required=false) Long branch, @PathVariable String id,@RequestBody ReviewReply body) {
+    public Result<String> reply(@RequestParam(required=false) Long branch, @PathVariable String id,@RequestBody ReviewReply body) {
         var scope = merchantScope(branch);
-        service.reply(scope.communityId(),scope.shopId(),id,body.note());
-        return Result.ok();
+        return Result.ok(service.reply(scope.communityId(),scope.shopId(),id,body.note(),requireMpUserId()));
     }
 
     @GetMapping("/shop/branches")

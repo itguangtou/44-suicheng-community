@@ -131,7 +131,12 @@
 
 .tl-text {
   font-size: 26rpx;
-  color: $text-primary;
+  color: $text-secondary;
+
+  &.active {
+    font-weight: 600;
+    color: $text-primary;
+  }
 }
 
 .tl-time {

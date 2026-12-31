@@ -1,3 +1,79 @@
 @import '../../../assets/styles/personal.scss';
+@import '../../../assets/styles/variables.scss';
 
-@import '../../../assets/styles/account-page.scss';
+.empty-state { padding: 180rpx 24rpx; text-align: center; color: #718096; }
+.detail {
+  color: #17243a; word-break: break-all; font-size: 27rpx;
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+  background: linear-gradient(#e3f1ff, #ebf5ff 208rpx, $bg-page 390rpx);
+  &.with-bar { padding-bottom: calc(152rpx + env(safe-area-inset-bottom)); }
+}
+.hero { display: flex; align-items: center; padding: 16rpx 32rpx 6rpx 42rpx; gap: 10rpx; }
+.state { font-size: 42rpx; font-weight: 700; color: #183864; gap: 6rpx; }
+.subtitle { color: #446486; font-size: 25rpx; margin-top: 9rpx; }
+.parcel { width: 172rpx; height: 154rpx; flex-shrink: 0; }
+.panel {
+  margin: 0 22rpx 20rpx; padding: 28rpx; background: #fff; border-radius: 24rpx;
+  box-shadow: 0 4rpx 18rpx rgba(40,67,96,.035);
+}
+.strong { font-weight: 600; font-size: 29rpx; }
+.pickup-ticket {
+  padding: 22rpx 0 28rpx; margin-bottom: 24rpx; text-align: center;
+  color: #214977; border-bottom: 2rpx dashed #d6e4f3;
+}
+.pickup-code { color: #135ec9; font-size: 64rpx; letter-spacing: 10rpx; padding-left: 10rpx; font-weight: 700; }
+.pickup-note { font-size: 24rpx; color: #60718b; }
+.destination, .store { gap: 12rpx; }
+.destination { color: #176cde; }
+.place { margin-top: 14rpx; font-size: 32rpx; font-weight: 600; }
+.address, .contact, .secondary, .deadline { font-size: 25rpx; color: #60718b; margin-top: 9rpx; }
+.shop-progress, .copy { color: $owner-primary; font-size: 25rpx; }
+.branch { margin-top: 20rpx; padding: 18rpx 22rpx; background: #f5f8fc; border-radius: 16rpx; }
+.branch .strong, .branch .place { font-size: 26rpx; }
+.product { display: flex; gap: 20rpx; margin-top: 26rpx; }
+.product-image { width: 152rpx; height: 152rpx; border-radius: 16rpx; flex-shrink: 0; }
+.price { text-align: right; font-size: 29rpx; font-weight: 600; }
+.secondary { margin-top: 12rpx; font-weight: 400; }
+.deadline { margin-top: 18rpx; }
+.costs { border-top: 1rpx solid $border-light; margin-top: 26rpx; padding-top: 8rpx; }
+.totals .costs { border: 0; margin-top: 0; }
+.costs .between { margin-top: 14rpx; color: #52617a; }
+.costs .between text { color: #17243a; }
+.costs .between .discount, .due text { color: #df3034; }
+.sum, .subtotal { text-align: right; margin-top: 20rpx; font-weight: 600; }
+.sum text { font-size: 37rpx; margin-left: 14rpx; }
+.info { display: flex; align-items: baseline; margin-top: 18rpx; font-size: 26rpx; }
+.info > text { color: #71819a; width: 152rpx; flex-shrink: 0; }
+.copy { padding-left: 18rpx; }
+.branch-actions, .bar { display: flex; gap: 20rpx; justify-content: flex-end; align-items: center; }
+.branch-actions { margin-top: 20rpx; }
+.bar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; background: white;
+  border-top: 1rpx solid $border-color; padding: 16rpx 26rpx calc(16rpx + env(safe-area-inset-bottom));
+}
+.due text { font-size: 37rpx; font-weight: 600; }
+.pill {
+  margin: 0; border: 1rpx solid #d9e0e9; border-radius: $radius-full; padding: 0 40rpx;
+  font-size: 28rpx; line-height: 76rpx; background: #fff; color: #34435c; font-weight: 500;
+  &::after { border: none; }
+  &.blue { background: $owner-primary; border-color: $owner-primary; color: #fff; }
+  &[disabled] { opacity: .5; }
+}
+.branch-actions .pill { font-size: 26rpx; line-height: 64rpx; padding: 0 30rpx; }
+.timeline { background: white; border-radius: 30rpx 30rpx 0 0; padding: 0 30rpx env(safe-area-inset-bottom); }
+.title { font-size: 32rpx; font-weight: 600; height: 100rpx; border-bottom: 1rpx solid $border-light; }
+.close { padding: 16rpx; margin-right: -16rpx; color: #66758d; }
+.history { max-height: 58vh; }
+.history-shop { padding: 32rpx 0 0 14rpx; }
+.history-shop .strong { margin-bottom: 22rpx; }
+.event { position: relative; padding: 0 0 34rpx 32rpx; color: #63728a; }
+.event::before {
+  content: ''; position: absolute; top: 12rpx; left: -7rpx; width: 14rpx; height: 14rpx;
+  border-radius: 50%; background: #c7d2e0;
+}
+.event:not(:last-child)::after {
+  content: ''; position: absolute; top: 32rpx; bottom: -5rpx; left: -1rpx; width: 2rpx; background: #e5ebf3;
+}
+.latest { color: #146dea; font-weight: 600; }
+.latest::before { background: $owner-primary; box-shadow: 0 0 0 6rpx #e8f2ff; }
+.stamp { color: #8493aa; font-size: 23rpx; margin-top: 5rpx; font-weight: 400; }

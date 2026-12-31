@@ -21,11 +21,12 @@ public class Repair {
     private String description;
     private String expected;
     private String images;
+    private String finishImages;
     private String status;
     private Long workerId;
     private LocalDateTime createdAt;
     private LocalDateTime finishedAt;
     private Integer score;
-    private Boolean disputed;
-    private Boolean visited;
+    private Integer disputed;
+    private Integer visited;
 }

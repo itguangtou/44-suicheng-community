@@ -18,6 +18,8 @@ export interface ServerUserVo {
   staffRole?: string
   staffLabel?: string
   staffPermissions?: string[]
+  repairWorker?: { id: string; name: string; skill: string }
+  careStaff?: { id: string; name: string; serviceScope: 'NORMAL' | 'ELDER' | 'BOTH'; skills: string }
   verified?: boolean
   profileCompleted?: boolean
   currentHouseId?: number | string
@@ -73,6 +75,7 @@ export function mapServerUser(vo: ServerUserVo): UserProfile {
     role: vo.role || 'guest',
     roleLabel: vo.roleLabel,
     staffRole: vo.staffRole, staffLabel: vo.staffLabel, staffPermissions: vo.staffPermissions,
+    repairWorker: vo.repairWorker, careStaff: vo.careStaff,
     currentHouseId: vo.currentHouseId,
     points: vo.points || 0,
   }
@@ -109,15 +112,15 @@ async function resume(silent: boolean): Promise<UserProfile | null> {
 export const authApi = {
   async wxLogin(silent = false): Promise<UserProfile | null> {
     if (userStore.demo) return null
-    if (!userStore.hasAuthorized || (silent && (userStore.manualLoggedOut || !userStore.token))) return null
+    if (silent && (!userStore.hasAuthorized || userStore.manualLoggedOut || !userStore.token)) return null
     if (!loginFlight) {
       loginFlight = resume(silent).finally(() => { loginFlight = undefined })
     }
     return loginFlight
   },
 
-  // 首次登录的临时凭证只用于提交头像、昵称。保存成功后再写入登录态。
-  async finishOnboarding(nickname: string, avatarPath: string, agreedTerms: boolean): Promise<UserProfile> {
+  // 首次登录的临时凭证只用于提交头像、昵称（及选填手机号）。保存成功后再写入登录态。
+  async finishOnboarding(nickname: string, avatarPath: string, agreedTerms: boolean, phone?: string): Promise<UserProfile> {
     if (!agreedTerms || !nickname.trim() || !avatarPath) throw new Error('请完成授权')
     const version = userStore.sessionVersion
     const { token, mpUser } = await exchange(false, false)
@@ -125,7 +128,7 @@ export const authApi = {
     const avatar = await uploadFile('/common/upload', avatarPath, token)
     const vo = await request<ServerUserVo>({
       url: '/user/profile', method: 'PUT', onboardingToken: token, showLoading: true,
-      data: { nickname, avatarUrl: avatar.url, agreedTerms },
+      data: { nickname, avatarUrl: avatar.url, agreedTerms, ...(phone ? { phone } : {}) },
     })
     if (version !== userStore.sessionVersion || String(vo.id) !== String(mpUser.id)
         || !vo.agreedTerms || !vo.profileCompleted) throw new Error('资料未保存')
@@ -172,6 +175,17 @@ export const authApi = {
     const user = mapServerUser(vo)
     userStore.updateUserInfo(user)
     return user
+  },
+
+  /** 登录前仅解析微信授权手机号（回填表单，不落库） */
+  async resolveWxPhone(phoneCode: string): Promise<string> {
+    const res = await request<{ phone: string }>({
+      url: '/auth/wx-phone-resolve',
+      method: 'POST',
+      data: { phoneCode },
+      showLoading: true,
+    })
+    return res.phone || ''
   },
 
   /** 上传头像文件并返回服务端的相对路径 */

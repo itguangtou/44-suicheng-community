@@ -5,6 +5,7 @@ import type { GoodsItem } from '../../types/entity'
 
 export interface Product extends Omit<GoodsItem, 'status'> {
   status: 'pending' | 'rejected' | 'on' | 'off'
+  images?: string[]
   reason: string
   shop: string
 }
@@ -16,7 +17,7 @@ export const catalog = {
     this.rows = []
     const rows = await browse<Product[]>('/catalog/products')
     if (token !== userStore.token) return []
-    this.rows = rows.map(p => ({ ...p, cover: resolveMediaUrl(p.cover), icon: 'shop' }))
+    this.rows = rows.map(p => ({ ...p, cover: resolveMediaUrl(p.cover), images: p.images?.map(resolveMediaUrl), icon: 'shop' }))
     return this.rows
   },
   mine: () => request<Product[]>({ url: forShop('/catalog/mine') }),

@@ -1,3 +1,4 @@
+import { appointments } from '../visits'
 import dayjs from 'dayjs'
 import { trade } from '../../../api/modules/trade'
 import { operations, settlement, type Branch, type LedgerEntry } from '../../../api/modules/operations'
@@ -13,13 +14,13 @@ const reminders: Record<string,string[]> = {
 }
 const groups=[
   {name:'待接单',states:['pending']},
-  {name:'进行中',states:['accepted','delivering','delivered']},
+  {name:'进行中',states:['accepted','preparing','ready','delivering','delivered']},
   {name:'已完成',states:['completed']},
   {name:'售后',states:['refunding','arbitrating','refund_pending','refunded']},
 ]
 type Orders=Awaited<ReturnType<typeof trade.list>>
 Page({
-  data:{reminder:[] as string[],refunds:[] as Array<LedgerEntry & {yuan:string}>,shop:null as Branch|null,branches:[] as Branch[],index:0,failed:false,busy:false,score:'—',
+  data:{visits:[] as Awaited<ReturnType<typeof appointments>>,reminder:[] as string[],refunds:[] as Array<LedgerEntry & {yuan:string}>,shop:null as Branch|null,branches:[] as Branch[],index:0,failed:false,busy:false,score:'—',
     today:'',net:'',rate:'',active:0,counts:[] as number[],tabs:groups,rows:[] as Orders},
   orders:[] as Orders,
   requested:'',
@@ -40,6 +41,17 @@ Page({
   switchIdentity(){
     this.selectComponent('#identities')?.open()
   },
+  async onPullDownRefresh() {
+    try { if (!this.data.busy) await this.onShow() }
+    finally { wx.stopPullDownRefresh() }
+  },
+  verifyPickup(e: WechatMiniprogram.TouchEvent) {
+    if (this.data.busy) return
+    const row = this.data.rows.find(item => item.id === e.currentTarget.dataset.id)
+    if (row?.state === 'ready' && row.delivery === 'pickup') {
+      this.selectComponent('#pickupVerifier')?.open(row.id, row.shopId)
+    }
+  },
   async onShow() {
     this.orders=[]
     this.setData({shop:null,failed:false,busy:true,rows:[],counts:[],refunds:[]})
@@ -50,8 +62,11 @@ Page({
       const shop=branches.find(s=>s.id===this.requested)||branches.find(s=>s.id===currentBranch())||branches.find(s=>s.current)||branches[0]
       this.requested=''
       if(!shop)throw Error()
-      chooseBranch(shop.id,shop.shop)
-      const [orders,center,reviews,cases]=await Promise.all([trade.list('shop'),settlement.center(),operations.reviews(),operations.visitRefunds()])
+      chooseBranch(shop.id,shop.shop,shop.serviceStore)
+      const [orders,center,reviews,cases,visits]=await Promise.all([
+        shop.serviceStore ? [] : trade.list('shop'),settlement.center(),shop.serviceStore ? [] : operations.reviews(),
+        operations.visitRefunds(),shop.serviceStore ? appointments() : []])
+      const ratings=shop.serviceStore ? visits.filter(v=>v.stars) : reviews
       if(currentBranch()!==shop.id)return
       const today=dayjs().format('YYYY-MM-DD')
       const summary=model(center)
@@ -62,8 +77,8 @@ Page({
         shop,branches,index:branches.indexOf(shop),rate:rate(center.stores[0]?.rateBps??null),
         counts:groups.map(g=>orders.filter(o=>g.states.includes(o.state)).length),
         rows:orders.filter(o=>groups[this.data.active].states.includes(o.state)),
-        score:reviews.length?(reviews.reduce((s,r)=>s+r.stars,0)/reviews.length).toFixed(1):'—',
-        today:yuan(orders.filter(o=>o.created.startsWith(today)&&o.state!=='refunded').reduce((s,o)=>s+o.amount,0)),
+        visits,score:ratings.length?(ratings.reduce((s,r)=>s+r.stars,0)/ratings.length).toFixed(1):'—',
+        today:shop.serviceStore ? yuan(visits.filter(v=>v.paidAt?.startsWith(today)&&v.status!=='refunded').reduce((s,v)=>s+v.amount,0)) : yuan(orders.filter(o=>o.created.startsWith(today)&&o.state!=='refunded').reduce((s,o)=>s+o.amount,0)),
         net:summary.net,
       })
     }catch{this.setData({failed:true})}
@@ -72,7 +87,7 @@ Page({
   changeShop(e:WechatMiniprogram.PickerChange){
     const shop=this.data.branches[Number(e.detail.value)]
     if(!shop||this.data.busy||shop.id===currentBranch())return
-    chooseBranch(shop.id,shop.shop)
+    chooseBranch(shop.id,shop.shop,shop.serviceStore)
     this.setData({active:0,shop:null,rows:[]})
     return this.onShow()
   },
@@ -80,17 +95,20 @@ Page({
     const active=Number(e.currentTarget.dataset.index)
     this.setData({active,rows:this.orders.filter(o=>groups[active].states.includes(o.state))})
   },
-  async accept(e:WechatMiniprogram.TouchEvent){
+  async handleOrder(e:WechatMiniprogram.TouchEvent){
     if(this.data.busy)return
     const row=this.data.rows.find(o=>o.id===e.currentTarget.dataset.id)
-    if(!row||row.state!=='pending')return
+    if(!row)return
+    const ready=row.delivery==='pickup' && row.state==='preparing'
+    if(!ready && row.state!=='pending')return
     this.setData({busy:true})
     try{
-      const r=await wx.showModal({title:'确认接单',content:row.shop+' · ¥'+row.amountText})
-      if(!r.confirm)return
-      await trade.act('shop',row.id,'accept','')
+      const r=await wx.showModal({title:ready?'确认备货完成':'确认接单',
+        content:ready?'确认后，顾客可在订单详情查看取货码。':row.shop+' · ¥'+row.amountText})
+      if(!r.confirm || currentBranch()!==row.shopId)return
+      await trade.act('shop',row.id,ready?'ready':'accept','')
       this.setData({active:1})
-      wx.showToast({title:'接单成功'})
+      wx.showToast({title:ready?'备货完成':'接单成功'})
     }catch{/* 请求层提示 */}
     finally{await this.onShow()}
   },

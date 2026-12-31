@@ -1,0 +1,102 @@
+<app-navbar title="维修工单详情" back="{{true}}" theme="owner" fallbackUrl="/subpackages/worker_pkg/repair/repair" />
+
+<view class="dt-page" wx:if="{{repair}}">
+  <view class="dt-hero">
+    <view class="dt-status">{{repair.status === 'assigned' ? '待到场' : repair.statusText}}</view>
+    <view class="dt-sub">#{{repair.id}} · {{repair.areaText}} · {{repair.type}}</view>
+  </view>
+
+  <view class="dt-card">
+    <view class="dt-card-head">
+      <text class="dt-sec-title">报修信息</text>
+      <view wx:if="{{repair.ownerPhone}}" class="dt-call" bindtap="callOwner">
+        <t-icon name="call" size="26rpx" color="#1677ff" />
+        <text>拨打业主</text>
+      </view>
+    </view>
+    <view class="dt-kv"><text class="k">报修房号</text><text class="v">{{repair.room}}</text></view>
+    <view class="dt-kv"><text class="k">报修业主</text><text class="v">{{repair.ownerName || '业主'}}</text></view>
+    <view class="dt-kv"><text class="k">期望上门</text><text class="v tabular">{{repair.expect}}</text></view>
+    <view class="dt-kv"><text class="k">提交时间</text><text class="v tabular">{{repair.createTime}}</text></view>
+  </view>
+
+  <view class="dt-card">
+    <view class="dt-sec-title">故障描述与现场照片</view>
+    <view class="dt-desc">{{repair.desc}}</view>
+    <view class="dt-photos" wx:if="{{repair.photoUrls.length}}">
+      <image
+        wx:for="{{repair.photoUrls}}"
+        wx:key="*this"
+        class="dt-photo"
+        src="{{item}}"
+        mode="aspectFill"
+        data-src="{{item}}"
+        bindtap="previewOwnerPhoto"
+      />
+    </view>
+  </view>
+
+  <!-- 维修完工提交区（仅处理中可见） -->
+  <view class="dt-card" wx:if="{{repair.status === 'serving'}}">
+    <view class="dt-sec-title">填写维修完工记录</view>
+    <textarea
+      class="dt-textarea"
+      placeholder="请填写故障排查原因、更换配件及处理结果（必填）"
+      maxlength="200"
+      value="{{note}}"
+      bindinput="onNote"
+    />
+    <view class="dt-photo-head">
+      <text>完工照片（选填，最多 3 张）</text>
+      <text class="tabular">{{note.length}}/200</text>
+    </view>
+    <view class="dt-photo-row">
+      <view class="dt-thumb" wx:for="{{finishFiles}}" wx:key="*this">
+        <image src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewDraftPhoto" />
+        <view class="dt-del" data-index="{{index}}" catchtap="removeFinishPhoto">
+          <t-icon name="close" size="20rpx" color="#fff" />
+        </view>
+      </view>
+      <view class="dt-add" wx:if="{{finishFiles.length < 3}}" bindtap="addFinishPhoto">
+        <t-icon name="camera" size="38rpx" color="#59636e" />
+        <text>拍照/选图</text>
+      </view>
+    </view>
+    <view class="dt-submit {{submitting ? 'disabled' : ''}}" bindtap="submitFinish">{{submitting ? '正在提交…' : '提交完工'}}</view>
+  </view>
+
+  <!-- 已上传的完工照片 -->
+  <view class="dt-card" wx:if="{{repair.finishPhotos.length}}">
+    <view class="dt-sec-title">维修完工照片</view>
+    <view class="dt-photos">
+      <image
+        wx:for="{{repair.finishPhotos}}"
+        wx:key="*this"
+        class="dt-photo"
+        src="{{item}}"
+        mode="aspectFill"
+        data-src="{{item}}"
+        bindtap="previewFinishPhoto"
+      />
+    </view>
+  </view>
+
+  <!-- 处理进度（最新在最上方） -->
+  <view class="dt-card">
+    <view class="dt-sec-title">处理进度</view>
+    <view class="tl-item" wx:for="{{repair.timeline}}" wx:key="index">
+      <view class="tl-dot {{index === 0 ? 'active' : ''}}"></view>
+      <view class="tl-line" wx:if="{{index < repair.timeline.length - 1}}"></view>
+      <view class="tl-body">
+        <view class="tl-text {{index === 0 ? 'active' : ''}}">{{item.text}}</view>
+        <view class="tl-time tabular">{{item.time}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 待到场底部主操作 -->
+  <view class="dt-bar" wx:if="{{repair.status === 'assigned'}}">
+    <view class="dt-bar-btn {{submitting ? 'disabled' : ''}}" bindtap="arrive">确认到场开始维修</view>
+  </view>
+</view>
+<view wx:else class="dt-blank">{{loading ? '加载中…' : '工单不存在或已改派'}}</view>

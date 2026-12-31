@@ -20,6 +20,8 @@ export interface UserProfile {
   staffRole?: string
   staffLabel?: string
   staffPermissions?: string[]
+  repairWorker?: { id: string; name: string; skill: string }
+  careStaff?: { shopName?: string; id: string; name: string; serviceScope: 'NORMAL' | 'ELDER' | 'BOTH'; skills: string }
   currentHouseId?: number | string
   points: number
 }

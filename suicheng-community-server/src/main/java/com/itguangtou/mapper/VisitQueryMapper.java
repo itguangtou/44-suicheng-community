@@ -31,7 +31,33 @@ public interface VisitQueryMapper {
 
     List<WorkerRow> workers(@Param("page") com.baomidou.mybatisplus.extension.plugins.pagination.Page<WorkerRow> page,
             @Param("community") long community, @Param("name") String name, @Param("gender") String gender,
-            @Param("skill") String skill, @Param("qualification") String qualification);
+            @Param("skill") String skill, @Param("qualification") String qualification,
+            @Param("serviceScope") String serviceScope, @Param("bound") Boolean bound, @Param("enabled") Boolean enabled);
+
+    WorkerVisitSummaryRow workerVisitSummary(@Param("community") long community,
+                                             @Param("staffId") long staffId,
+                                             @Param("serviceScope") String serviceScope);
+
+    List<VisitsRow> workerVisitsPage(@Param("community") long community,
+                                     @Param("staffId") long staffId,
+                                     @Param("serviceScope") String serviceScope,
+                                     @Param("scope") String scope,
+                                     @Param("status") String status,
+                                     @Param("limit") int limit,
+                                     @Param("offset") int offset);
+
+    VisitsRow workerVisitDetail(@Param("community") long community,
+                                @Param("staffId") long staffId,
+                                @Param("serviceScope") String serviceScope,
+                                @Param("visitId") String visitId);
+
+    @lombok.Data
+    class WorkerVisitSummaryRow {
+        private long assigned;
+        private long serving;
+        private long delivered;
+        private long monthCompleted;
+    }
 
     @lombok.Data
     class HomesRow {
@@ -41,6 +67,8 @@ public interface VisitQueryMapper {
 
     @lombok.Data
     class VisitsRow {
+        private String providerShopId;
+        private String providerName;
         private String id;
         private String name;
         private String category;
@@ -74,7 +102,29 @@ public interface VisitQueryMapper {
         private String preferredGender;
         private LocalDateTime reviewedAt;
         private LocalDateTime finishedAt;
+        private String ability;
+        private String emergencyName;
+        private String emergencyPhone;
+        private Long staffId;
+        private Long partnerStaffId;
     }
 
-    record WorkerRow(String id, String name, String gender, String skills, String qualification, int workload) {}
+    @lombok.Data
+    class WorkerRow {
+        private String shopName;
+        private String shopId;
+        private String workDays;
+        private Integer startHour;
+        private Integer endHour;
+        private String id;
+        private String name;
+        private String gender;
+        private String phone;
+        private String serviceScope;
+        private String skills;
+        private String qualification;
+        private Boolean enabled;
+        private Long userId;
+        private int workload;
+    }
 }

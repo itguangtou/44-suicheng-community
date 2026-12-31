@@ -2,8 +2,8 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.itguangtou.mapper.OrderCenterQueryMapper">
     <select id="mallEntries" resultType="com.itguangtou.mapper.OrderCenterQueryMapper$MallEntriesRow">
-        select o.id,t.created_at,o.state,t.delivery,
-        exists(select 1 from tb_order_review r where r.order_id=o.id) reviewed
+        select o.id,t.created_at,o.state,o.delivery,
+        exists(select 1 from tb_order_review r where r.order_id=o.id and r.visibility!='rejected') reviewed
         from tb_shop_order o join tb_trade t on t.id=o.trade_id
         where t.user_id=#{user} and t.community_id=#{community}
     </select>
@@ -28,7 +28,7 @@
     </select>
 
     <select id="mallLines" resultType="com.itguangtou.mapper.OrderCenterQueryMapper$MallLinesRow">
-        select o.id,o.shop,o.trade_id,o.amount,l.name,l.cover,l.qty from tb_shop_order o
+        select o.id,o.shop,o.trade_id,o.amount,l.name,l.cover,l.qty,t.state trade_state from tb_shop_order o join tb_trade t on t.id=o.trade_id
         left join tb_trade_line l on l.order_id=o.id where o.id in (
         <foreach collection="ids" item="id" separator=",">#{id}</foreach>
         ) order by l.product_id

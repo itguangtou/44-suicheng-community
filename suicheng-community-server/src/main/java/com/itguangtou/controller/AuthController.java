@@ -48,6 +48,12 @@ public class AuthController {
         return Result.ok(authService.bindWxPhone(userId, dto));
     }
 
+    @PostMapping("/wx-phone-resolve")
+    public Result<java.util.Map<String, String>> resolveWxPhone(@RequestBody AuthDto dto) {
+        log.info("小程序登录弹窗解析微信手机号");
+        return Result.ok(java.util.Map.of("phone", authService.resolveWxPhone(dto)));
+    }
+
     @PostMapping("/admin-login")
     public Result<AuthVo> adminLogin(@RequestBody AuthDto dto) {
         log.info("PC后台登录请求, username={}", dto.getUsername());

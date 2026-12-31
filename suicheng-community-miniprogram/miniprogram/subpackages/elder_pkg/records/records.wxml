@@ -21,6 +21,7 @@
           <view class="hint">{{item.person || item.contact}}　{{item.room}}</view>
         </view>
       </view>
+      <view class="hint" wx:if="{{item.providerName}}">服务机构　{{item.providerName}}</view>
       <view class="hint" wx:if="{{detail}}">服务人员　{{item.staff || '未派单'}}</view>
       <view class="hint" wx:if="{{detail && item.phone}}">联系电话　{{item.phone}}</view>
       <view class="hint" wx:if="{{detail && item.remark}}">服务备注　{{item.remark}}</view>

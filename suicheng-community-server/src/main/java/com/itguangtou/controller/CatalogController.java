@@ -32,9 +32,9 @@ public class CatalogController {
     }
 
     public record ProductForm(String id, String name, String cat, String desc, long price,
-                              String spec, String unit, int stock, String cover) {
+                              String spec, String unit, int stock, String cover, List<String> images) {
         public Product product() {
-            return new Product(id, null, null, name, cat, desc, price, spec, unit, stock, 0, cover, null, null);
+            return new Product(id, null, null, name, cat, desc, price, spec, unit, stock, 0, cover, null, null, images);
         }
     }
 

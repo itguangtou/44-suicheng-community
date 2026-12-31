@@ -30,6 +30,8 @@ import static com.itguangtou.service.CareService.*;
 @Service
 @RequiredArgsConstructor
 public class VisitService {
+    private final VisitRoster roster;
+    private final com.itguangtou.mapper.VisitRosterMapper rosterMapper;
     private final CareProfileMapper careProfileMapper;
     private final CareStaffMapper careStaffMapper;
     private final HouseMapper houseMapper;
@@ -42,6 +44,7 @@ public class VisitService {
 
     private final CareService care;
     private final com.itguangtou.mapper.CareScheduleMapper schedule;
+    private final StaffWechatService wechatService;
     public record Item(String id,String category,String name,int price,int minutes,int capacity,String levels,boolean risky,boolean enabled,
                        String serviceType,String coverUrl,String recommendUrl,String description,String detail,String unit,
                        int sortOrder,boolean recommended,List<VisitExtra> extras) {
@@ -49,13 +52,22 @@ public class VisitService {
             this(id,category,name,price,minutes,capacity,levels,risky,enabled,null,"","","","","次",0,false,List.of());
         }
     }
-    public record Worker(String id,String name,String gender,String skills,String qualification,int workload) {}
+    public record Worker(String id,String name,String gender,String phone,String serviceScope,String skills,
+                         String qualification,int workload,Boolean enabled,String userId,String wechatLabel,String shopId,String shopName,String workDays,Integer startHour,Integer endHour) {
+        public Worker(String id,String name,String gender,String skills,String qualification,int workload) {
+            this(id,name,gender,"","BOTH",skills,qualification,workload,true,null,null,null,null,"1234567",8,21);
+        }
+    }
+    public record CareWorkerSummary(String staffId,String name,String serviceScope,String skills,
+                                    long assigned,long serving,long delivered,long monthCompleted) {}
+    public record CareWorkerVisit(Visit visit,String ability,String emergencyName,String emergencyPhone,boolean partner) {}
+    public record CareWorkerPage(CareWorkerSummary summary,List<CareWorkerVisit> rows,boolean hasMore) {}
     public record Bath(boolean informed,boolean pair,String gender) {}
     public record Booking(long itemId,Long profileId,Long houseId,LocalDateTime slot,String remark,boolean benefit,Integer expectedPayable,
-                          String contact,String phone,Long voucherId,List<VisitExtra> extras,Bath bath) {
+                          String contact,String phone,Long voucherId,List<VisitExtra> extras,Bath bath,Long shopId,Long workerId,Long partnerId) {
         public Booking(long itemId,Long profileId,Long houseId,LocalDateTime slot,String remark,boolean benefit,Integer expectedPayable,
                        String contact,String phone,Long voucherId) {
-            this(itemId,profileId,houseId,slot,remark,benefit,expectedPayable,contact,phone,voucherId,List.of(),null);
+            this(itemId,profileId,houseId,slot,remark,benefit,expectedPayable,contact,phone,voucherId,List.of(),null,null,null,null);
         }
         public Booking(long itemId,Long profileId,Long houseId,LocalDateTime slot,String remark,boolean benefit,Integer expectedPayable) {
             this(itemId,profileId,houseId,slot,remark,benefit,expectedPayable,null,null,null);
@@ -76,7 +88,7 @@ public class VisitService {
                         Integer stars,String complaint,String remark,List<Trace> events,
                         String serviceType,String coverUrl,int minutes,String contact,String phone,int discount,
                         boolean canCancel,boolean reviewDue,String packId,Integer positionNo,Integer total,
-                        Integer remaining,Long packDue,boolean followed,boolean pairRequired,String preferredGender,boolean canRefund) {}
+                        Integer remaining,Long packDue,boolean followed,boolean pairRequired,String preferredGender,String providerShopId,String providerName,boolean canRefund) {}
     public record Trace(String note,String time,String photo) {}
 
     private Item toItem(VisitItem row) {
@@ -94,7 +106,8 @@ public class VisitService {
     }
 
     public record ItemFilter(String keyword, String serviceType, String category, Boolean enabled, Boolean recommended) {}
-    public record WorkerFilter(String keyword, String gender, String skill, String qualification) {}
+    public record WorkerFilter(String keyword, String gender, String skill, String qualification,
+                               String serviceScope, Boolean bound, Boolean enabled) {}
 
     private static String trim(String value) {
         return value == null || value.isBlank() ? null : value.trim();
@@ -175,34 +188,213 @@ public class VisitService {
         check(value.length()<=500 && value.matches("/api/uploads/[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+[.](?i:jpg|jpeg|png|webp)"),"封面路径无效");
         return value;
     }
+    private static String normalizeScope(String scope) {
+        if (scope == null || scope.isBlank()) return "BOTH";
+        String upper = scope.trim().toUpperCase(Locale.ROOT);
+        check(Set.of("NORMAL", "ELDER", "BOTH").contains(upper), "服务分类无效");
+        return upper;
+    }
+
+    @Transactional
     public void worker(long community,Worker w) {
+        check(w.workDays!=null && w.workDays.matches("[1-7]{0,7}") && w.startHour!=null && w.endHour!=null
+                && w.startHour>=0 && w.startHour<w.endHour && w.endHour<=24,"请检查出勤日期和工作时间");
+        check(w.shopId==null || rosterMapper.shops(community).stream().anyMatch(a->a.id().equals(w.shopId)),"请选择本小区已通过审核的机构");
+        Long shop=w.shopId==null?null:Long.valueOf(w.shopId);
+        if(w.id!=null && !w.id.isBlank()) {
+            var current=roster.lock(community,Long.parseLong(w.id));
+            if(!Objects.equals(shop,current.getShopId()) || !Objects.equals(w.serviceScope,current.getServiceScope()))
+                check(rosterMapper.active(current.getId())==0,"请先处理在办预约，再变更机构或服务范围");
+        }
         check(valid(w.name,40)&&valid(w.gender,8)&&valid(w.skills,120)&&valid(w.qualification,80),"请填写人员和资质");
+        String phone = trim(w.phone);
+        if (phone != null) check(phone.matches("1[3-9][0-9]{9}"), "手机号格式有误");
+        String scope = normalizeScope(w.serviceScope);
         if (w.id == null || w.id.isBlank()) {
             careStaffMapper.insert(new CareStaff().setCommunityId(community).setName(w.name.trim())
-                    .setGender(w.gender).setSkills(w.skills).setQualification(w.qualification.trim()));
+                    .setGender(w.gender).setPhone(phone == null ? "" : phone).setServiceScope(scope)
+                    .setShopId(shop).setWorkDays(w.workDays).setStartHour(w.startHour).setEndHour(w.endHour)
+                    .setSkills(w.skills).setQualification(w.qualification.trim()).setEnabled(true));
         } else {
             check(careStaffMapper.update(Wrappers.<CareStaff>lambdaUpdate()
+                    .set(CareStaff::getShopId,shop).set(CareStaff::getWorkDays,w.workDays)
+                    .set(CareStaff::getStartHour,w.startHour).set(CareStaff::getEndHour,w.endHour)
                     .set(CareStaff::getName, w.name.trim()).set(CareStaff::getGender, w.gender)
+                    .set(CareStaff::getPhone, phone == null ? "" : phone).set(CareStaff::getServiceScope, scope)
                     .set(CareStaff::getSkills, w.skills).set(CareStaff::getQualification, w.qualification.trim())
-                    .eq(CareStaff::getCommunityId, community).eq(CareStaff::getId, w.id)
-                    .eq(CareStaff::getEnabled, 1))==1,"备案人员不存在");
+                    .eq(CareStaff::getCommunityId, community).eq(CareStaff::getId, w.id))==1,"备案人员不存在");
         }
     }
 
-    public List<Worker> workers(long community) {
-        return queries.workers(null, community, null, null, null, null).stream().map(this::toWorker).toList();
+    @Transactional
+    public void setWorkerEnabled(long community, long id, boolean enabled) {
+        roster.lock(community,id);
+        if (!enabled) check(rosterMapper.active(id)==0,"请先处理在办预约，再停用人员");
+        check(careStaffMapper.update(Wrappers.<CareStaff>lambdaUpdate()
+                .set(CareStaff::getEnabled, enabled)
+                .eq(CareStaff::getCommunityId, community).eq(CareStaff::getId, id)) == 1, "备案人员不存在");
     }
 
-    private Worker toWorker(VisitQueryMapper.WorkerRow row) {
-        return new Worker(row.id(), row.name(), row.gender(), row.skills(), row.qualification(), row.workload());
+    public PageResult<StaffWechatService.Candidate> searchWechatCandidates(long community, String keyword, int page) {
+        return wechatService.searchCommunityUsers(community, keyword, page, ids ->
+                careStaffMapper.selectList(Wrappers.<CareStaff>lambdaQuery()
+                                .eq(CareStaff::getCommunityId, community)
+                                .in(CareStaff::getUserId, ids))
+                        .stream().map(CareStaff::getUserId).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Transactional
+    public void bindWechat(long community, long pcStaffId, long staffId, long userId) {
+        var staff = careStaffMapper.selectOne(Wrappers.<CareStaff>lambdaQuery()
+                .eq(CareStaff::getId, staffId).eq(CareStaff::getCommunityId, community).last("FOR UPDATE"));
+        check(staff != null, "备案人员不存在");
+        check(Boolean.TRUE.equals(staff.getEnabled()), "请先启用该服务人员");
+        if(staff.getUserId()!=null && !staff.getUserId().equals(userId))
+            check(rosterMapper.active(staffId)==0,"请先处理在办预约，再换绑微信");
+        wechatService.requireValidWechatUser(community, userId);
+        boolean occupied = careStaffMapper.exists(Wrappers.<CareStaff>lambdaQuery()
+                .eq(CareStaff::getCommunityId, community)
+                .eq(CareStaff::getUserId, userId)
+                .ne(CareStaff::getId, staffId));
+        check(!occupied, "该微信已绑定其他服务人员，请先解绑");
+        careStaffMapper.update(Wrappers.<CareStaff>lambdaUpdate()
+                .set(CareStaff::getUserId, userId)
+                .set(CareStaff::getBoundBy, pcStaffId)
+                .set(CareStaff::getBoundAt, LocalDateTime.now())
+                .eq(CareStaff::getId, staffId)
+                .eq(CareStaff::getCommunityId, community));
+    }
+
+    @Transactional
+    public void unbindWechat(long community, long staffId) {
+        roster.lock(community,staffId);
+        check(rosterMapper.active(staffId)==0,"请先处理在办预约，再解绑微信");
+        check(careStaffMapper.update(Wrappers.<CareStaff>lambdaUpdate()
+                .set(CareStaff::getUserId, null)
+                .set(CareStaff::getBoundBy, null)
+                .set(CareStaff::getBoundAt, null)
+                .eq(CareStaff::getId, staffId)
+                .eq(CareStaff::getCommunityId, community)) == 1, "备案人员不存在");
+    }
+
+    public List<Worker> workers(long community) {
+        var rows = queries.workers(null, community, null, null, null, null, null, null, true);
+        var labels = wechatService.wechatLabels(rows.stream().map(VisitQueryMapper.WorkerRow::getUserId).toList());
+        return rows.stream().map(r -> toWorker(r, labels)).toList();
+    }
+
+    private Worker toWorker(VisitQueryMapper.WorkerRow row, Map<Long, String> labels) {
+        Long uid = row.getUserId();
+        return new Worker(row.getId(), row.getName(), row.getGender(),
+                Objects.toString(row.getPhone(), ""),
+                row.getServiceScope() == null || row.getServiceScope().isBlank() ? "BOTH" : row.getServiceScope(),
+                row.getSkills(), row.getQualification(), row.getWorkload(),
+                row.getEnabled(), uid == null ? null : uid.toString(),
+                uid == null ? null : labels.getOrDefault(uid, "用户已注销"),row.getShopId(),row.getShopName(),row.getWorkDays(),row.getStartHour(),row.getEndHour());
     }
 
     public PageResult<Worker> workerPage(long community, WorkerFilter query, int current, int size) {
         check(current >= 1 && size >= 1 && size <= 100, "分页参数无效");
         var page = new Page<VisitQueryMapper.WorkerRow>(current, size);
         var rows = queries.workers(page, community, trim(query.keyword), trim(query.gender),
-                trim(query.skill), trim(query.qualification));
-        return PageResult.of(page.getTotal(), (long) current, (long) size, rows.stream().map(this::toWorker).toList());
+                trim(query.skill), trim(query.qualification),
+                trim(query.serviceScope), query.bound, query.enabled);
+        var labels = wechatService.wechatLabels(rows.stream().map(VisitQueryMapper.WorkerRow::getUserId).toList());
+        return PageResult.of(page.getTotal(), (long) current, (long) size,
+                rows.stream().map(r -> toWorker(r, labels)).toList());
+    }
+
+    private CareStaff requireBoundStaff(long community, long mpUserId) {
+        var staff = careStaffMapper.selectOne(Wrappers.<CareStaff>lambdaQuery()
+                .eq(CareStaff::getCommunityId, community)
+                .eq(CareStaff::getUserId, mpUserId)
+                .eq(CareStaff::getEnabled, true)
+                .last("LIMIT 1"));
+        if (staff == null) throw new BusinessException(com.itguangtou.enums.ResultCodeEnum.FORBIDDEN);
+        return staff;
+    }
+
+    private boolean freeAssignment(VisitQueryMapper.VisitsRow r) {
+        return r.getProviderShopId()!=null && "assigned".equals(r.getStatus()) && r.getPrice()==r.getBenefit()+r.getDiscount();
+    }
+
+    private Visit toVisitView(VisitQueryMapper.VisitsRow r, Long user, boolean withEvents) {
+        String id = r.getId();
+        var events = withEvents ? visitEventMapper.selectList(Wrappers.<VisitEvent>lambdaQuery()
+                .select(VisitEvent::getNote, VisitEvent::getCreatedAt, VisitEvent::getPhoto)
+                .eq(VisitEvent::getVisitId, id).orderByAsc(VisitEvent::getId)).stream()
+                .map(e -> new Trace(e.getNote(), e.getCreatedAt().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")), e.getPhoto())).toList()
+                : List.<Trace>of();
+        return new Visit(id, r.getName(), r.getCategory(), r.getFullRoom(), r.getProfileId(),
+                r.getPerson(), r.getScheduledAt(), r.getStatus(), r.getStaff(),
+                r.getPrice(), r.getBenefit(), Boolean.TRUE.equals(r.getRisky()),
+                Boolean.TRUE.equals(r.getSelfOk()), Boolean.TRUE.equals(r.getContactOk()),
+                r.getStars(), r.getComplaint(), r.getRemark(), events,
+                r.getProfileId() == null ? "NORMAL" : "ELDER", r.getCoverUrl(), r.getDurationMinutes(),
+                r.getContactName(), r.getContactPhone(), r.getDiscount() == null ? 0 : r.getDiscount(),
+                user != null && r.getBookedBy() != null && user.longValue() == r.getBookedBy().longValue() && (Set.of("pending", "unpaid").contains(r.getStatus()) || freeAssignment(r)),
+                r.getProfileId() != null && "delivered".equals(r.getStatus()) && r.getReviewedAt() == null
+                        && r.getFinishedAt() != null && r.getFinishedAt().isBefore(LocalDateTime.now().minusHours(24)),
+                r.getPackId(), r.getPositionNo(), r.getTotal(), r.getRemaining(), r.getPackDue(),
+                Boolean.TRUE.equals(r.getFollowed()), Boolean.TRUE.equals(r.getPairRequired()), r.getPreferredGender(),r.getProviderShopId(),r.getProviderName(),
+                user != null && user.equals(r.getBookedBy()) && Set.of("assigned", "serving", "delivered").contains(r.getStatus())
+                        && Boolean.TRUE.equals(r.getSimPaid()));
+    }
+
+    public CareWorkerSummary careWorkerSummary(long community, long mpUserId) {
+        var staff = requireBoundStaff(community, mpUserId);
+        String scope = staff.getServiceScope() == null || staff.getServiceScope().isBlank() ? "BOTH" : staff.getServiceScope();
+        var stat = queries.workerVisitSummary(community, staff.getId(), scope);
+        return new CareWorkerSummary(
+                staff.getId().toString(), staff.getName(), scope, staff.getSkills(),
+                stat == null ? 0 : stat.getAssigned(),
+                stat == null ? 0 : stat.getServing(),
+                stat == null ? 0 : stat.getDelivered(),
+                stat == null ? 0 : stat.getMonthCompleted()
+        );
+    }
+
+    public CareWorkerPage careWorkerPage(long community, long mpUserId, String scope, String status, int page, int size) {
+        var staff = requireBoundStaff(community, mpUserId);
+        String myScope = staff.getServiceScope() == null || staff.getServiceScope().isBlank() ? "BOTH" : staff.getServiceScope();
+        String safeScope = "BOTH".equals(myScope) && scope != null && Set.of("NORMAL", "ELDER").contains(scope) ? scope : "all";
+        String safeStatus = status != null && Set.of("assigned", "serving", "delivered", "completed").contains(status) ? status : "assigned";
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(50, Math.max(1, size));
+        int offset = (safePage - 1) * safeSize;
+        var summary = careWorkerSummary(community, mpUserId);
+        var fetched = queries.workerVisitsPage(community, staff.getId(), myScope, safeScope, safeStatus, safeSize + 1, offset);
+        boolean hasMore = fetched.size() > safeSize;
+        var pageRows = hasMore ? fetched.subList(0, safeSize) : fetched;
+        var rows = pageRows.stream().map(r -> new CareWorkerVisit(
+                toVisitView(r, null, false), r.getAbility(), r.getEmergencyName(), r.getEmergencyPhone(),
+                r.getPartnerStaffId() != null && r.getPartnerStaffId().equals(staff.getId())
+        )).toList();
+        return new CareWorkerPage(summary, rows, hasMore);
+    }
+
+    public CareWorkerVisit careWorkerDetail(long community, long mpUserId, String visitId) {
+        var staff = requireBoundStaff(community, mpUserId);
+        String myScope = staff.getServiceScope() == null || staff.getServiceScope().isBlank() ? "BOTH" : staff.getServiceScope();
+        var row = queries.workerVisitDetail(community, staff.getId(), myScope, visitId);
+        check(row != null, "服务单不存在或未指派给您");
+        return new CareWorkerVisit(
+                toVisitView(row, null, true), row.getAbility(), row.getEmergencyName(), row.getEmergencyPhone(),
+                row.getPartnerStaffId() != null && row.getPartnerStaffId().equals(staff.getId())
+        );
+    }
+
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public void careWorkerAct(long community, long mpUserId, String visitId, Command cmd) {
+        var staff = requireBoundStaff(community, mpUserId);
+        String myScope = staff.getServiceScope() == null || staff.getServiceScope().isBlank() ? "BOTH" : staff.getServiceScope();
+        check(cmd != null && cmd.action != null && Set.of("start", "progress", "finish", "abort").contains(cmd.action),
+                "当前身份仅支持签到、过程记录、签退与异常中止");
+        visitOrderMapper.selectOne(Wrappers.<VisitOrder>lambdaQuery().select(VisitOrder::getId)
+                .eq(VisitOrder::getId,visitId).eq(VisitOrder::getCommunityId,community).last("FOR UPDATE"));
+        var row = queries.workerVisitDetail(community, staff.getId(), myScope, visitId);
+        check(row != null, "服务单不存在或未指派给您");
+        action(community, mpUserId, true, visitId, cmd);
     }
 
     private void event(String id,long actor,String action,String note,String photo) {
@@ -219,6 +411,17 @@ public class VisitService {
     }
 
     // 预览不创建工单、不占用时段。提交时重新校验授权、费用与容量。
+    public List<VisitRoster.Agency> choices(long community,long actor,long itemId,LocalDateTime slot,Long profileId,
+                                            int days,int interval,boolean pair,String gender) {
+        var options=options(community,actor,itemId,slot.toLocalDate(),profileId);
+        check(!options.recipients.isEmpty(),"请先选择可预约的服务对象");
+        if(!options.hours.contains(slot.toLocalTime().toString())) return List.of();
+        var item=options.item;
+        check(days==1 || Set.of("助餐","助洁").contains(item.category),"项目不支持服务包");
+        check((days==1 || days==7 || days==30) && (interval==1 || interval==7),"服务周期无效");
+        return roster.choices(community,item,slot,days,interval,gender,pair,item.price>0);
+    }
+
     public Options options(long community,long actor,long itemId,LocalDate date,Long profileId) {
         check(!date.isBefore(LocalDate.now()),"请选择今天或以后的日期");
         var item=items(community).stream()
@@ -252,41 +455,9 @@ public class VisitService {
             recipients.add(new Recipient(p.id(),p.name(),p.room(),self,subsidy(item,p,date)));
         }
         if (recipients.isEmpty()) return new Options(item,recipients,List.of(),reason);
-        var windows=occupied(item,date);
-        var hours=new ArrayList<String>();
-        var now=LocalDateTime.now();
-        for (int h=8;h<=18;h++) {
-            var slot=date.atTime(h,0);
-            if (slot.isAfter(now) && hasCapacity(windows,item,slot))
-                hours.add(slot.toLocalTime().toString());
-        }
-        return new Options(item,recipients,hours,"");
+        return new Options(item,recipients,roster.hours(community,item,date),"");
     }
 
-    private record Window(LocalDateTime start,LocalDateTime end) {}
-    private List<Window> occupied(Item item,LocalDate day) {
-        return visitOrderMapper.selectList(Wrappers.<VisitOrder>lambdaQuery()
-                .select(VisitOrder::getScheduledAt, VisitOrder::getDurationMinutes)
-                .eq(VisitOrder::getServiceId, Long.parseLong(item.id))
-                .notIn(VisitOrder::getStatus, "closed", "aborted", "cancelled", "refunded")
-                .ge(VisitOrder::getScheduledAt, day.minusDays(1).atStartOfDay())
-                .lt(VisitOrder::getScheduledAt, day.plusDays(2).atStartOfDay())).stream().map(r -> {
-                var start=r.getScheduledAt();
-                return new Window(start,start.plusMinutes(r.getDurationMinutes()));
-            }).toList();
-    }
-    private boolean hasCapacity(List<Window> windows,Item item,LocalDateTime slot) {
-        var end=slot.plusMinutes(item.minutes);
-        var points=new TreeMap<LocalDateTime,Integer>();
-        for (var w:windows) {
-            if (!w.start.isBefore(end) || !w.end.isAfter(slot)) continue;
-            points.merge(w.start.isBefore(slot)?slot:w.start,1,Integer::sum);
-            points.merge(w.end,-1,Integer::sum);
-        }
-        int active=0;
-        for (int change:points.values()) if ((active+=change)>=item.capacity) return false;
-        return true;
-    }
     private int discount(Booking b,long actor,long community,int price) {
         if (b.voucherId==null) return 0;
         check(b.profileId==null && price>0,"该服务不可用券");
@@ -326,7 +497,6 @@ public class VisitService {
         for(int d=0;d<request.days;d+=request.interval) {
             var slot=b.slot.plusDays(d);
             var date=slot.toLocalDate();
-            check(hasCapacity(occupied(item,date),item,slot),date+" 的服务时段已满");
             var month=date.withDayOfMonth(1);
             var budget=remaining.computeIfAbsent(month,m->Math.max(0L,p.monthLimit()-queries.subsidyUsed(b.profileId,m,m.plusMonths(1))));
             int benefit=!b.benefit || p.benefitUntil()==null || p.benefitUntil().isBefore(date) ? 0 :
@@ -339,7 +509,7 @@ public class VisitService {
         checkCeiling(p,actor,gross-sub);
         return new Quote(amounts.size(),gross,sub,gross-sub,amounts);
     }
-    @Transactional
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public String pack(long community,long actor,Pack request) {
         Quote q=quote(community,actor,request);
         check(request.total!=null && request.total==q.net,"报价已变动，请重新确认");
@@ -348,14 +518,14 @@ public class VisitService {
         String first=null;
         for(int i=0;i<q.count;i++) {
             String id=book(community,actor,new Booking(b.itemId,b.profileId,null,b.slot.plusDays((long)i*request.interval),
-                b.remark,b.benefit,q.amounts.get(i),null,null,null,b.extras,null));
+                b.remark,b.benefit,q.amounts.get(i),null,null,null,b.extras,null,b.shopId,b.workerId,null));
             schedule.link(id,pack,i+1,q.count);
             if(first==null || q.amounts.get(i)>0) first=id;
         }
         return first;
     }
 
-    @Transactional
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public String book(long community,long actor,Booking b) {
         check(b.slot!=null && b.slot.isAfter(LocalDateTime.now()) && b.slot.getMinute()==0 && b.slot.getSecond()==0
             && b.slot.getNano()==0 && b.slot.getHour()>=8 && b.slot.getHour()<=18,"请选择未来有效的整点时段");
@@ -393,9 +563,9 @@ public class VisitService {
         check(!bookingOnly || payable==0,"请先由档案本人授权养老代订代付");
         check(b.expectedPayable==null || b.expectedPayable==payable,"费用已变化，请重新核对后预约");
         check(queries.duplicates(b.itemId, house, b.slot, regular?0L:b.profileId)==0,"该服务已预约，请勿重复提交");
-        check(hasCapacity(occupied(item,b.slot.toLocalDate()),item,b.slot),"预约时段已满");
         String id=UUID.randomUUID().toString().replace("-","");
-        String state=payable>0?"unpaid":"pending";
+        var agency=roster.reserve(community,item,b,payable>0);
+        String state=payable>0?"unpaid":"assigned";
         String room=houseMapper.selectOne(Wrappers.<House>lambdaQuery().select(House::getFullRoom)
                 .eq(House::getId, house).eq(House::getCommunityId, community)).getFullRoom();
         if (b.voucherId!=null) check(userVoucherMapper.update(Wrappers.<UserVoucher>lambdaUpdate()
@@ -403,6 +573,7 @@ public class VisitService {
                 .eq(UserVoucher::getId, b.voucherId).eq(UserVoucher::getUserId, actor)
                 .eq(UserVoucher::getState, "usable"))==1,"优惠券已使用");
         visitOrderMapper.insert(new VisitOrder().setId(id).setCommunityId(community)
+                .setProviderShopId(b.shopId).setProviderName(agency.name()).setStaffId(b.workerId)
                 .setProfileId(b.profileId).setHouseId(house).setBookedBy(actor).setServiceId(b.itemId)
                 .setCategory(item.category).setName(item.name).setScheduledAt(b.slot)
                 .setDurationMinutes(item.minutes).setPrice(price).setBenefit(benefit).setRisky(item.risky)
@@ -411,11 +582,12 @@ public class VisitService {
                 .setVoucherId(b.voucherId).setDiscount(discount));
         if(b.bath!=null) {
             schedule.bath(id,b.bath.pair,b.bath.gender);
+            if (b.bath.pair) schedule.partner(id,b.partnerId);
             event(id,actor,"bath","预约人已确认家属知情 · "+(b.bath.pair?"双人上门":"单人上门")+" · 人员偏好 "+b.bath.gender,null);
         }
         if(b.extras!=null) for(var extra:b.extras)
             event(id,actor,"extra","加选 "+extra.name()+" ¥"+java.math.BigDecimal.valueOf(extra.price(),2),null);
-        event(id,actor,"book",state.equals("pending")?"已预约，等待调度":"订单待付款，30 分钟后自动关闭",null);
+        event(id,actor,"book",state.equals("assigned")?"已预约，等待上门":"订单待付款，30 分钟后自动关闭",null);
         return id;
     }
 
@@ -455,16 +627,16 @@ public class VisitService {
                 r.getStars(),r.getComplaint(),r.getRemark(),events,
                 r.getProfileId()==null?"NORMAL":"ELDER",r.getCoverUrl(),r.getDurationMinutes(),
                 r.getContactName(),r.getContactPhone(),r.getDiscount(),
-                user!=null && user==r.getBookedBy().longValue() && Set.of("pending","unpaid").contains(r.getStatus()),
+                user!=null && user==r.getBookedBy().longValue() && (Set.of("pending","unpaid").contains(r.getStatus()) || freeAssignment(r)),
                 r.getProfileId()!=null && "delivered".equals(r.getStatus()) && r.getReviewedAt()==null
                 && r.getFinishedAt()!=null && r.getFinishedAt().isBefore(LocalDateTime.now().minusHours(24)),
-                r.getPackId(),r.getPositionNo(),r.getTotal(),r.getRemaining(),r.getPackDue(),r.getFollowed(),Boolean.TRUE.equals(r.getPairRequired()),r.getPreferredGender(),
-                user!=null && user.equals(r.getBookedBy()) && Set.of("serving","delivered").contains(r.getStatus())
+                r.getPackId(),r.getPositionNo(),r.getTotal(),r.getRemaining(),r.getPackDue(),r.getFollowed(),Boolean.TRUE.equals(r.getPairRequired()),r.getPreferredGender(),r.getProviderShopId(),r.getProviderName(),
+                user!=null && user.equals(r.getBookedBy()) && Set.of("assigned","serving","delivered").contains(r.getStatus())
                     && Boolean.TRUE.equals(r.getSimPaid()));
         }).toList();
     }
 
-    @Transactional
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public void action(long community,long actor,boolean staff,String id,Command cmd) {
         check(!visitOrderMapper.selectList(Wrappers.<VisitOrder>lambdaQuery().select(VisitOrder::getId)
                 .eq(VisitOrder::getId, id).eq(VisitOrder::getCommunityId, community).last("FOR UPDATE")).isEmpty(),"工单不存在");
@@ -497,31 +669,26 @@ public class VisitService {
             workers.add(cmd.workerId);
             if(cmd.partnerId!=null) workers.add(cmd.partnerId);
             if(v.pairRequired) check(workers.size()==2,"此单要求双人上门");
+            var order=visitOrderMapper.selectById(id);
             var names=new ArrayList<String>();
             for(Long worker:workers) {
-                check(!careStaffMapper.selectList(Wrappers.<CareStaff>lambdaQuery().select(CareStaff::getId)
-                        .eq(CareStaff::getId, worker).eq(CareStaff::getCommunityId, community)
-                        .eq(CareStaff::getEnabled, 1).last("FOR UPDATE")).isEmpty(),"请指定工作人员");
-                var w=workers(community).stream().filter(row->row.id.equals(String.valueOf(worker))).findFirst().orElseThrow();
-                check(Arrays.asList(w.skills.split(",")).contains(v.category),"人员不具备对应资质");
-                var time=visitOrderMapper.selectOne(Wrappers.<VisitOrder>lambdaQuery()
-                        .select(VisitOrder::getScheduledAt).eq(VisitOrder::getId, id)).getScheduledAt();
-                var end=time.plusMinutes(visitOrderMapper.selectOne(Wrappers.<VisitOrder>lambdaQuery()
-                        .select(VisitOrder::getDurationMinutes).eq(VisitOrder::getId, id)).getDurationMinutes());
-                var busy=visitOrderMapper.selectList(Wrappers.<VisitOrder>lambdaQuery()
-                        .select(VisitOrder::getScheduledAt, VisitOrder::getDurationMinutes)
-                        .eq(VisitOrder::getStaffId, worker).ne(VisitOrder::getId, id)
-                        .in(VisitOrder::getStatus, "assigned", "serving").lt(VisitOrder::getScheduledAt, end)).stream().map(r -> r.getScheduledAt().plusMinutes(r.getDurationMinutes())).toList();
-                check(schedule.busy(worker,id,end).stream().noneMatch(x->x.start().plusMinutes(x.minutes()).isAfter(time)),"协同人员排班冲突");
-                check(busy.stream().noneMatch(t->t.isAfter(time)),"人员排班冲突");
-                names.add(w.name);
+                var w=roster.lock(community,worker);
+                check(Boolean.TRUE.equals(w.getEnabled()) && valid(w.getQualification(),80),"请选择已启用的备案人员");
+                if(order.getProviderShopId()!=null) {
+                    check(order.getProviderShopId().equals(w.getShopId()) && w.getUserId()!=null,"请在原机构内改派已绑定微信的人员");
+                    check(v.preferredGender==null || "不限".equals(v.preferredGender) || v.preferredGender.equals(w.getGender()),"不符合人员偏好");
+                }
+                check("BOTH".equals(w.getServiceScope()) || v.serviceType.equals(w.getServiceScope()),"服务范围不符");
+                check(Arrays.asList(w.getSkills().split(",")).contains(v.category),"人员不具备对应资质");
+                roster.checkFree(community,w,order.getScheduledAt(),order.getDurationMinutes(),id);
+                names.add(w.getName());
             }
             schedule.removePartner(id);
             if(cmd.partnerId!=null) schedule.partner(id,cmd.partnerId);
             visitOrderMapper.update(Wrappers.<VisitOrder>lambdaUpdate()
                     .set(VisitOrder::getStaffId, cmd.workerId).set(VisitOrder::getStatus, "assigned")
                     .eq(VisitOrder::getId, id));
-            text="已派给"+String.join("、",names);
+            text=("assigned".equals(v.state)?"已改派给":"已派给")+String.join("、",names);
         } else if (staff && "start".equals(a) && v.state.equals("assigned")) {
             visitOrderMapper.update(Wrappers.<VisitOrder>lambdaUpdate()
                     .set(VisitOrder::getStartedAt, LocalDateTime.now()).set(VisitOrder::getStatus, "serving")

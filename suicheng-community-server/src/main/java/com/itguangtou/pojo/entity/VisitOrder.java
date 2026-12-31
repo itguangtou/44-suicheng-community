@@ -34,6 +34,8 @@ public class VisitOrder {
     private Boolean risky;
     private String remark;
     private String status;
+    private Long providerShopId;
+    private String providerName;
     private Long staffId;
     private LocalDateTime startedAt;
     private LocalDateTime finishedAt;

@@ -8,7 +8,7 @@ const tabs = [
   { key: 'settle', name: '结算中心' },{ key: 'review', name: '评价治理' },
 ] as const
 type Tab = typeof tabs[number]['key']
-interface Row {id:string;shop:string;label:string;detail:string;image?:string;info?:string;pending:boolean;handled?:boolean}
+interface Row {id:string;shop:string;label:string;detail:string;image?:string;photos?:string[];info?:string;pending:boolean;handled?:boolean}
 const money=(v:number)=>(v/100).toFixed(2)
 async function fetchRows(tab:Tab):Promise<Row[]> {
   switch(tab) {
@@ -32,7 +32,7 @@ async function fetchRows(tab:Tab):Promise<Row[]> {
     }))
     case 'settle': return []
     case 'review': return (await governance.review()).map(r=>({
-      id:r.orderId,shop:r.shop,label:r.stars+' 星',info:[r.time,r.tags].filter(Boolean).join(' · '),detail:[r.content,r.reply&&'商家回复 '+r.reply,r.handling&&'物业跟进 '+r.handling].filter(Boolean).join(' · '),handled:!!r.handling,pending:r.stars<=3&&!r.handling,
+      id:r.orderId,shop:r.shop,photos:(r.images||[]).map(resolveMediaUrl),label:r.stars+' 星'+(r.visibility==='checking'?' · 图片检测中':r.visibility==='rejected'?' · 需修改':r.visibility==='pending'?' · 待复核':r.visibility==='hidden'?' · 已隐藏':''),info:[r.time,r.tags].filter(Boolean).join(' · '),detail:[r.content,r.reply&&'商家回复 '+r.reply,r.handling&&'物业跟进 '+r.handling].filter(Boolean).join(' · '),handled:!!r.handling||r.visibility!=='approved',pending:r.visibility==='approved'&&r.stars<=3&&!r.handling,
     }))
   }
 }
@@ -43,6 +43,10 @@ Page({
     this.setData({ onlyPending:options.pending==="1", tabs: allowed, active: allowed.find(t=>t.key===options.tab)?.key || allowed[0]?.key || 'merchant' })
   },
   onShow() { this.load() },
+  photos(e:WechatMiniprogram.TouchEvent) {
+    const urls=this.data.rows.find(row=>row.id===e.currentTarget.dataset.id)?.photos
+    if(urls?.length)wx.previewImage({urls,current:urls[0]})
+  },
   filter(){this.setData({onlyPending:!this.data.onlyPending})},
   change(e:WechatMiniprogram.TouchEvent) { this.setData({active:e.currentTarget.dataset.tab,onlyPending:false}); this.load() },
   async load() {

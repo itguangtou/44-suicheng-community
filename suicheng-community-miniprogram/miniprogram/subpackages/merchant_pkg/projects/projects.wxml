@@ -1,0 +1,31 @@
+<app-navbar title="{{ratings?'服务评价':'服务项目'}}" fallbackUrl="/subpackages/merchant_pkg/home/home"/>
+<view class="tab-safe">
+  <view class="title">{{shop}}</view>
+  <view wx:if="{{!ratings}}" class="tabs">
+    <text class="{{!available?'selected':''}}" bindtap="switchList">我的服务</text>
+    <text class="{{available?'selected':''}}" data-tab="open" bindtap="switchList">可申请服务</text>
+  </view>
+  <view wx:if="{{failed}}" class="card" bindtap="onShow">加载失败，点击重试</view>
+  <block wx:elif="{{ratings}}">
+    <view class="card" wx:for="{{reviews}}" wx:key="id">
+      <view class="between">{{item.name}}<text class="score">{{item.stars}} 星</text></view>
+      <view class="note">{{item.time}} · {{item.people}}</view>
+    </view>
+    <view wx:if="{{!reviews.length && !busy}}" class="card">暂无服务评价</view>
+  </block>
+  <view wx:else class="projects">
+    <block wx:for="{{rows}}" wx:key="serviceId">
+      <view wx:if="{{available === (item.state==='available' || item.state==='rejected')}}" class="card">
+        <view class="between">{{item.project}}<text class="score">¥{{item.yuan}}</text></view>
+        <view class="note">{{item.scope==='NORMAL'?'便民上门':'居家养老'}} · {{item.minutes}} 分钟</view>
+        <view class="note" wx:if="{{item.reason}}">驳回原因 · {{item.reason}}</view>
+        <view class="between">
+          <text>{{item.state==='approved'?(item.accepting?'接单中':'已暂停'):item.state==='pending'?'待物业审核':''}}</text>
+          <view wx:if="{{item.state!=='pending'}}" bindtap="act" data-id="{{item.serviceId}}" class="btn-mini btn-merchant">{{item.state==='approved'?(item.accepting?'暂停接单':'恢复接单'):item.state==='rejected'?'重新申请':'申请承接'}}</view>
+        </view>
+      </view>
+    </block>
+    <view class="card empty" wx:if="{{!busy}}">{{available?'暂无可申请的项目':'暂无服务，去「可申请服务」选择项目'}}</view>
+  </view>
+</view>
+<role-tabbar role="merchant" active="{{ratings?'reviews':'goods'}}"/>

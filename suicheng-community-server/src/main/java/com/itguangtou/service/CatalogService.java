@@ -14,10 +14,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.time.LocalDateTime;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 @RequiredArgsConstructor
 public class CatalogService {
+    private static final JsonMapper JSON = JsonMapper.builder().build();
     private final org.springframework.core.env.Environment environment;
     private final ShopApplicationMapper shopApplicationMapper;
     private final ShopProductMapper shopProductMapper;
@@ -25,13 +27,32 @@ public class CatalogService {
     private final CatalogQueryMapper queries;
 
     public record Product(String id,String merchantId,String shop,String name,String cat,String desc,long price,
-                          String spec,String unit,int stock,int sales,String cover,String status,String reason) {}
+                          String spec,String unit,int stock,int sales,String cover,String status,String reason,List<String> images) {
+        public Product(String id,String merchantId,String shop,String name,String cat,String desc,long price,
+                       String spec,String unit,int stock,int sales,String cover,String status,String reason) {
+            this(id,merchantId,shop,name,cat,desc,price,spec,unit,stock,sales,cover,status,reason,null);
+        }
+    }
+
+    private static List<String> gallery(String cover, String extraImages) {
+        List<String> images = new ArrayList<>();
+        images.add(cover);
+        if (extraImages != null) Collections.addAll(images, JSON.readValue(extraImages, String[].class));
+        return images;
+    }
+
+    private static String imagePath(String value) {
+        String path = value == null ? "" : value.replaceFirst("^/assets/images/goods_", "/api/uploads/goods/goods_");
+        if (path.length() > 255 || !path.matches("(/api/uploads/goods/goods_[a-z_]+[.]jpg|/api/uploads/[0-9]{8}/[a-fA-F0-9]{32}[.](png|jpg|jpeg|webp))"))
+            throw new BusinessException("商品图片无效，请重新上传");
+        return path;
+    }
 
     public List<Product> products(long community, Long shopId, boolean published) {
         return queries.products(community, shopId, published, ShopCollectionService.simulation(environment)).stream().map(r -> new Product(r.getId(),r.getShopId(),r.getShop(),r.getName(),
                 r.getCategory(),r.getDescription(),r.getPrice().longValue(),r.getSpec(),
                 r.getUnit(),r.getStock(),r.getSales(),r.getCover(),r.getStatus(),
-                published ? "" : r.getReason())).toList();
+                published ? "" : r.getReason(),gallery(r.getCover(),r.getExtraImages()))).toList();
     }
 
     private long shop(long community,long owner,long shopId) {
@@ -44,19 +65,26 @@ public class CatalogService {
     @Transactional
     public void save(long community,long user,long shopId,Product p) {
         long shop = shop(community,user,shopId);
-        // 兼容旧版小程序的预设封面，库中只保存相对接口路径。
-        String cover = p.cover == null ? "" : p.cover.replaceFirst("^/assets/images/goods_", "/api/uploads/goods/goods_");
+        // 旧客户端仅提交 cover，编辑时保留已有附图。新客户端传一张图即可清空附图。
+        String cover = imagePath(p.cover);
+        String extras = null;
+        if (p.images != null) {
+            if (p.images.isEmpty() || p.images.size() > 5) throw new BusinessException("请上传1至5张商品图片");
+            var images = p.images.stream().map(CatalogService::imagePath).toList();
+            if (!cover.equals(images.get(0))) throw new BusinessException("请将主图放在第一张");
+            extras = JSON.writeValueAsString(images.subList(1, images.size()));
+            if (extras.length() > 1024) throw new BusinessException("商品图片路径过长");
+        }
         if (p.name==null || p.name.isBlank() || p.name.length()>80 || p.stock<0 || p.price<1 || p.price>100000000 ||
             p.unit==null || p.unit.isBlank() || p.unit.length()>16 || p.spec==null || p.spec.length()>60 ||
-            p.desc==null || p.desc.length()>500 || p.cat==null || !Set.of("熟食热菜","生鲜蔬果","时令水果","粮油调味","日用百货").contains(p.cat) ||
-            !cover.matches("(/api/uploads/goods/goods_[a-z_]+[.]jpg|/api/uploads/[0-9]{8}/[a-fA-F0-9]{32}[.](png|jpg|jpeg|webp))"))
+            p.desc==null || p.desc.length()>500 || p.cat==null || !Set.of("熟食热菜","生鲜蔬果","时令水果","粮油调味","日用百货").contains(p.cat))
             throw new BusinessException("请检查商品名称、图片、分类、价格和库存");
         long id;
         int prev=0;
         if (p.id==null || p.id.isBlank()) {
             var product = new ShopProduct().setSubmittedAt(LocalDateTime.now()).setShopId(shop).setName(p.name.strip())
                     .setCategory(p.cat).setDescription(p.desc).setPrice(p.price).setSpec(p.spec)
-                    .setUnit(p.unit).setStock(p.stock).setCover(cover);
+                    .setUnit(p.unit).setStock(p.stock).setCover(cover).setExtraImages(extras);
             shopProductMapper.insert(product);
             id = product.getId();
         } else {
@@ -69,6 +97,7 @@ public class CatalogService {
                     .set(ShopProduct::getDescription, p.desc).set(ShopProduct::getPrice, p.price)
                     .set(ShopProduct::getSpec, p.spec).set(ShopProduct::getUnit, p.unit)
                     .set(ShopProduct::getStock, p.stock).set(ShopProduct::getCover, cover)
+                    .set(extras != null, ShopProduct::getExtraImages, extras)
                     .set(ShopProduct::getStatus, "pending").set(ShopProduct::getReviewer, null)
                     .set(ShopProduct::getSubmittedAt, LocalDateTime.now())
                     .set(ShopProduct::getReviewedAt, null).set(ShopProduct::getReason, "")

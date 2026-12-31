@@ -1,0 +1,25 @@
+.mask {
+  position: fixed; inset: 0; z-index: 12000; background: rgba(18, 24, 34, .48);
+  display: flex; justify-content: center; align-items: center;
+}
+.dialog {
+  width: 550rpx; padding: 38rpx 32rpx 32rpx; margin-bottom: 110rpx;
+  background: white; border-radius: 32rpx; text-align: center; color: #202b3b;
+}
+.title { font-size: 34rpx; font-weight: 600; }
+.hint, .error { margin-top: 14rpx; font-size: 25rpx; color: #637086; }
+.error { color: #c53826; }
+.digits, .buttons { display: flex; gap: 12rpx; margin-top: 34rpx; position: relative; }
+.slot {
+  flex: 1; height: 94rpx; line-height: 94rpx; border: 2rpx solid #e3e8f0;
+  border-radius: 15rpx; font-size: 44rpx; font-weight: 600;
+  &.active { border-color: #f46b20; background: #fff9f5; }
+}
+input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+button {
+  flex: 1; padding: 0; border-radius: 44rpx; font-size: 29rpx; line-height: 82rpx;
+  color: #43516a; background: #f2f4f7;
+  &::after { border: none; }
+  &.confirm { background: #d94c09; color: #fff; }
+  &.confirm[disabled] { opacity: .45; }
+}

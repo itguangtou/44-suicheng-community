@@ -6,7 +6,7 @@
         <image class="ob-brand-logo" src="/assets/images/logo.webp" mode="aspectFit" webp="{{true}}" />
         <view class="ob-head-text">
           <view class="ob-title">{{loggingIn ? '微信登录' : '个人资料'}}</view>
-          <view class="ob-sub">{{loggingIn ? '首次登录请选择头像并填写昵称' : '修改头像和昵称'}}</view>
+          <view class="ob-sub">{{loggingIn ? '完善基础信息，开启社区生活服务' : '管理头像、昵称与联系方式'}}</view>
         </view>
       </view>
       <view class="ob-close" bindtap="onClose">
@@ -14,7 +14,7 @@
       </view>
     </view>
 
-    <!-- 头像与昵称两行列表 -->
+    <!-- 头像、昵称与手机号列表 -->
     <view class="ob-list">
       <view class="ob-row">
         <text class="ob-row-label">头像</text>
@@ -26,7 +26,7 @@
             </view>
           </view>
           <view class="ob-avatar-action">
-            <text class="ob-avatar-hint">{{avatarUrl ? '更换' : '点击选择'}}</text>
+            <text class="ob-avatar-hint">{{avatarUrl ? '更换' : '选择头像'}}</text>
             <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
           </view>
         </button>
@@ -41,9 +41,34 @@
           maxlength="20"
           bindinput="onNickInput"
           bindchange="onNickInput"
-          placeholder="请输入或选择微信昵称"
+          placeholder="点击选择或输入昵称"
           placeholder-class="ph"
         />
+      </view>
+
+      <view class="ob-row">
+        <text class="ob-row-label">手机号</text>
+        <view class="ob-phone-field">
+          <input
+            class="ob-phone-input"
+            type="number"
+            value="{{phone}}"
+            maxlength="11"
+            bindinput="onPhoneInput"
+            placeholder="请输入手机号（选填）"
+            placeholder-class="ph"
+          />
+          <button
+            wx:if="{{!demo}}"
+            class="ob-wx-phone"
+            open-type="getPhoneNumber"
+            bindgetphonenumber="onGetWxPhone"
+            disabled="{{bindingPhone || submitting}}"
+          >
+            <text class="ob-avatar-hint">{{bindingPhone ? '获取中…' : (phone ? '重新获取' : '一键填入')}}</text>
+            <t-icon name="chevron-right" size="28rpx" color="#9ca3af" />
+          </button>
+        </view>
       </view>
     </view>
 

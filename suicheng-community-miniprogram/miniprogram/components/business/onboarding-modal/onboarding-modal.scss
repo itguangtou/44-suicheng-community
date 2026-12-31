@@ -87,7 +87,7 @@
 }
 
 .ob-row-label {
-  width: 88rpx;
+  width: 96rpx;
   font-size: 28rpx;
   font-weight: 500;
   color: #181c20;
@@ -165,6 +165,47 @@
   text-align: center;
   font-size: 28rpx;
   color: #181c20;
+}
+
+.ob-phone-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.ob-phone-input {
+  flex: 1;
+  min-width: 0;
+  height: 80rpx;
+  padding-right: 108rpx;
+  text-align: center;
+  font-size: 28rpx;
+  color: #181c20;
+}
+
+.ob-wx-phone {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 8rpx 0 !important;
+  background: transparent !important;
+  border: none !important;
+  line-height: normal;
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+
+  &::after {
+    border: none;
+  }
 }
 
 .ob-agree {

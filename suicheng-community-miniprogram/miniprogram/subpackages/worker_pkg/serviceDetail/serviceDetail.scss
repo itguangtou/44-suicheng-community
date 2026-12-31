@@ -1,0 +1,272 @@
+.sd-page {
+  min-height: 100vh;
+  background: #f5f6f8;
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+}
+
+.sd-hero {
+  background: linear-gradient(135deg, #0f766e, #0d9488);
+  color: #fff;
+  padding: 28rpx 32rpx 34rpx;
+}
+
+.sd-status {
+  font-size: 38rpx;
+  font-weight: 700;
+}
+
+.sd-sub {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  opacity: 0.9;
+}
+
+.sd-card {
+  background: #fff;
+  margin: 20rpx 22rpx 0;
+  border-radius: 22rpx;
+  padding: 26rpx 28rpx;
+}
+
+.sd-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14rpx;
+}
+
+.sd-sec-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #18263b;
+  margin-bottom: 14rpx;
+}
+
+.sd-card-head .sd-sec-title {
+  margin-bottom: 0;
+}
+
+.sd-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: #e6f7f5;
+  color: #0f766e;
+  font-size: 23rpx;
+  font-weight: 500;
+}
+
+.sd-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 10rpx 0;
+  font-size: 26rpx;
+
+  .k {
+    color: #7c889b;
+    flex-shrink: 0;
+  }
+
+  .v {
+    color: #1f2937;
+    text-align: right;
+  }
+}
+
+.sd-remark {
+  margin-top: 14rpx;
+  padding: 16rpx 18rpx;
+  border-radius: 12rpx;
+  background: #f8fafc;
+  font-size: 24rpx;
+  color: #374151;
+  line-height: 1.55;
+
+  .r-lbl {
+    font-weight: 600;
+    color: #18263b;
+  }
+}
+
+.sd-warn {
+  margin-top: 14rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 23rpx;
+  line-height: 1.5;
+}
+
+.sd-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  height: 160rpx;
+  padding: 18rpx 20rpx;
+  border-radius: 14rpx;
+  background: #f6f8fa;
+  font-size: 26rpx;
+  color: #1f2937;
+}
+
+.sd-photo-row {
+  margin-top: 18rpx;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.sd-thumb {
+  position: relative;
+  width: 136rpx;
+  height: 136rpx;
+  border-radius: 12rpx;
+  overflow: hidden;
+  flex-shrink: 0;
+
+  image {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.sd-del {
+  position: absolute;
+  top: 4rpx;
+  right: 4rpx;
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sd-add {
+  width: 136rpx;
+  height: 136rpx;
+  border-radius: 12rpx;
+  border: 1rpx dashed #b8c2cc;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  font-size: 21rpx;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.sd-photo-tip {
+  flex: 1;
+  font-size: 22rpx;
+  color: #7c889b;
+  line-height: 1.5;
+}
+
+.sd-btn-group {
+  margin-top: 24rpx;
+  display: flex;
+  gap: 14rpx;
+}
+
+.sd-btn {
+  flex: 1;
+  height: 80rpx;
+  line-height: 80rpx;
+  text-align: center;
+  border-radius: 14rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+
+  &.primary {
+    background: #0f766e;
+    color: #fff;
+  }
+
+  &.ghost {
+    border: 1rpx solid #0f766e;
+    color: #0f766e;
+    background: #fff;
+  }
+
+  &.danger-line {
+    border: 1rpx solid #fca5a5;
+    color: #dc2626;
+    background: #fff;
+  }
+
+  &.disabled {
+    opacity: 0.6;
+  }
+}
+
+.tl-item {
+  position: relative;
+  padding-left: 34rpx;
+  padding-bottom: 22rpx;
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+.tl-dot {
+  position: absolute;
+  left: 0;
+  top: 10rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #d1d5db;
+
+  &.active {
+    background: #0f766e;
+    box-shadow: 0 0 0 6rpx #e6f7f5;
+  }
+}
+
+.tl-line {
+  position: absolute;
+  left: 6rpx;
+  top: 28rpx;
+  bottom: 0;
+  width: 2rpx;
+  background: #e5e7eb;
+}
+
+.tl-text {
+  font-size: 26rpx;
+  color: #64748b;
+
+  &.active {
+    font-weight: 600;
+    color: #18263b;
+  }
+}
+
+.tl-time {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #94a3b8;
+}
+
+.tl-photo {
+  margin-top: 10rpx;
+  width: 150rpx;
+  height: 150rpx;
+  border-radius: 12rpx;
+  background: #f3f5f8;
+}
+
+.sd-blank {
+  text-align: center;
+  padding: 160rpx 32rpx;
+  font-size: 26rpx;
+  color: #7c889b;
+}

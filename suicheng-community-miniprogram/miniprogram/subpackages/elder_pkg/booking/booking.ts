@@ -3,7 +3,7 @@ import { resolveMediaUrl } from '../../../utils/media'
 import { marketing } from '../../../api/modules/marketing'
 import type { MyCouponItem } from '../../../types/entity'
 import dayjs from 'dayjs'
-import { care, type Item, type Recipient, type BookingOptions } from '../../../api/modules/care'
+import { care, type Item, type Recipient, type BookingOptions, type Agency, type AvailablePerson } from '../../../api/modules/care'
 import { redirectTo } from '../../../utils/router'
 import { explainBooking } from '../../../utils/elderBooking'
 import { serviceCover, elderCards } from '../../../utils/serviceCover'
@@ -16,6 +16,8 @@ function totals(price: number, profile: Recipient, benefit: boolean) {
 
 Page({
   data: {
+    agencies: [] as Agency[], agency:null as Agency|null, person:null as AvailablePerson|null,
+    partner:null as AvailablePerson|null, finding:false, lookupFailed:false, sheet:'',
     term: 0, terms: ['单次','周包 · 7 天','月包 · 30 天'], everyWeek: false,
     diet:'', meal:0, meals:['普通餐','低盐餐','低糖餐'],
     options:[] as Array<{name:string;price:number;yuan:string;selected:boolean}>, extraFee:0,
@@ -28,7 +30,7 @@ Page({
     cover: '', description: '', today: '', date: '', note: '', benefit: true,
     price: '', discount: '', payable: '', expectedPayable: 0,
   },
-  itemId: '', requested: '', preferredHouse: '', version: 0,
+  lookupVersion: 0, itemId: '', requested: '', preferredHouse: '', version: 0,
   onLoad(query: Record<string,string | undefined>) {
     this.itemId = query.id || ''
     this.requested = query.profile || ''
@@ -38,11 +40,12 @@ Page({
       today: dayjs().format('YYYY-MM-DD'), date: dayjs().add(1,'day').format('YYYY-MM-DD') })
     return this.loadBooking()
   },
-  onUnload() { this.version++ },
+  onUnload() { this.version++; this.lookupVersion++ },
   async loadBooking() {
     const version = ++this.version
     const { date, profile, benefit } = this.data
-    this.setData({ loading: true, failed: false, hour: '' })
+    this.lookupVersion++
+    this.setData({ loading: true, failed: false, hour: '', finding:false, lookupFailed:false, agencies:[], agency:null, person:null, partner:null, sheet:'' })
     try {
       const { item, recipients, reason, hours } = await care.bookingOptions(this.itemId, date, this.requested)
       const normal = item.serviceType === 'NORMAL'
@@ -92,6 +95,7 @@ Page({
     if (this.data.normal) this.setData({profileIndex:index, profile})
     else this.setData({ profileIndex: index, profile, diet:'', informed:false, pair:false, gender:0, meal:0, term:0, everyWeek:false,
       options:this.data.options.map(e=>({...e,selected:false})),extraFee:0, hospital:'', department:'', note: '', benefit: true, ...totals(item.price, profile, true) })
+    return this.findPeople()
   },
   dateChange(e: WechatMiniprogram.PickerChange) {
     if (this.data.busy || this.data.date === e.detail.value) return
@@ -99,7 +103,53 @@ Page({
     return this.loadBooking()
   },
   chooseHour(e: WechatMiniprogram.TouchEvent) {
-    if (!this.data.busy) this.setData({ hour: e.currentTarget.dataset.hour })
+    if (this.data.busy) return
+    this.setData({ hour: e.currentTarget.dataset.hour })
+    return this.findPeople()
+  },
+  async findPeople() {
+    const d=this.data
+    const version=++this.lookupVersion
+    const {agency,person,partner,item,profile,hour,date,pair}=d
+    if (!hour || !item || !profile) return
+    this.setData({finding:true,lookupFailed:false,agencies:[],agency:null,person:null,partner:null,sheet:''})
+    try {
+      const agencies=await care.availableStaff({
+        itemId:item.id,slot:date+'T'+hour+':00',...(d.normal?{}:{profileId:profile.id}),
+        days:d.term===1?7:d.term===2?30:1,interval:d.everyWeek?7:1,pair,gender:d.genders[d.gender],
+      })
+      if (version!==this.lookupVersion) return
+      const selected=agencies.find(a=>a.id===agency?.id)||agencies[0]
+      const first=selected?.people.find(p=>p.id===person?.id)||selected?.people[0]
+      const others=selected?.people.filter(p=>p.id!==first?.id)||[]
+      this.setData({agencies,agency:selected||null,person:first||null,
+        partner:pair ? others.find(p=>p.id===partner?.id)||others[0]||null : null})
+    } catch {
+      if (version===this.lookupVersion) this.setData({lookupFailed:true})
+    } finally {
+      if (version===this.lookupVersion) this.setData({finding:false})
+    }
+  },
+  openChoice(e:WechatMiniprogram.TouchEvent) {
+    if (this.data.agency && !this.data.busy) this.setData({sheet:e.currentTarget.dataset.kind})
+  },
+  closeChoice() {this.setData({sheet:''})},
+  selectChoice(e:WechatMiniprogram.TouchEvent) {
+    const {agency,agencies,person,partner,sheet,pair}=this.data
+    const id=e.currentTarget.dataset.id
+    if (!agency || !sheet || this.data.busy) return
+    if (sheet==='agency') {
+      const next=agencies.find(a=>a.id===id)
+      if(next && next.id!==agency.id) this.setData({agency:next,person:next.people[0],partner:pair?next.people[1]:null})
+    } else {
+      const next=agency.people.find(p=>p.id===id)
+      if(!next) return
+      if(sheet==='partner') {
+        if (next.id===person?.id) return
+        this.setData({partner:next})
+      } else this.setData({person:next,partner:next.id===partner?.id?person:partner})
+    }
+    this.closeChoice()
   },
   note(e: WechatMiniprogram.Input) { this.setData({ note: e.detail.value }) },
   benefit(e: WechatMiniprogram.SwitchChange) {
@@ -110,7 +160,9 @@ Page({
   },
   toggle(e: WechatMiniprogram.SwitchChange) {
     const key = e.currentTarget.dataset.key
-    if (!this.data.busy && ['everyWeek','informed','pair'].includes(key)) this.setData({[key]:e.detail.value})
+    if (this.data.busy || !['everyWeek','informed','pair'].includes(key)) return
+    this.setData({[key]:e.detail.value})
+    if(key!=='informed') return this.findPeople()
   },
   extra(e: WechatMiniprogram.SwitchChange) {
     const { item, profile, benefit, busy } = this.data
@@ -121,12 +173,15 @@ Page({
   },
   option(e: WechatMiniprogram.PickerChange) {
     const key = e.currentTarget.dataset.key
-    if (!this.data.busy && ['term','meal','gender'].includes(key)) this.setData({[key]:Number(e.detail.value)})
+    if (this.data.busy || !['term','meal','gender'].includes(key)) return
+    this.setData({[key]:Number(e.detail.value)})
+    if(key!=='meal') return this.findPeople()
   },
   async submit() {
     const { item, profile, hours, hour, date, benefit, note, busy, loading, failed, expectedPayable, payable } = this.data
     if (!item || !profile || busy || loading || failed || !hours.includes(hour)) return
-    const { normal, coupons, couponIndex } = this.data
+    const { normal, coupons, couponIndex, agency,person,partner,pair,finding } = this.data
+    if(finding || !agency || !person || (pair && !partner)) return
     const contact = this.data.contact.trim()
     const phone = this.data.phone.trim()
     if (normal && (!contact || !/^1[3-9]\d{9}$/.test(phone))) {
@@ -150,13 +205,16 @@ Page({
       const remark=[extra,note.trim()].filter(Boolean).join('；')
       if (remark.length>200) return void wx.showToast({title:'请缩短备注',icon:'none'})
       const booking={
+        shopId:agency.id,workerId:person.id,...(partner?{partnerId:partner.id}:{}),
         itemId: item.id, ...(normal ? {houseId:profile.id,contact,phone,voucherId:coupons[couponIndex-1]?.id} : {profileId:profile.id}), slot: date + 'T' + hour + ':00',
         benefit: !normal && !!item.price && benefit, remark, expectedPayable, extras,
         ...(item.category==='助浴'?{bath:{informed:d.informed,pair:d.pair,gender:d.genders[d.gender]}}:{}),
       }
       const info=[item.name + ' · ' + (normal ? contact : profile.name), profile.room, date + ' ' + hour]
+      info.push(agency.name+' · '+person.name+(partner?'、'+partner.name:''))
       if(extras.length) info.push('每次加选 '+extras.map(o=>o.name+' ¥'+money(o.price)).join('、'))
       if(item.category==='助浴') info.push(extra)
+      let orderId:string
       if (!normal && d.term && ['助餐','助洁'].includes(item.category)) {
         const pack={booking, days:d.term===1?7:30, interval:d.everyWeek?7:1}
         const quote=await care.quote(pack)
@@ -164,15 +222,15 @@ Page({
           '原价 ¥'+money(quote.gross)+'，补贴 ¥'+money(quote.subsidy)+'，应付 ¥'+money(quote.net),
           '按次核销，未付款工单 30 分钟后关闭。')
         if (!(await wx.showModal({title:'确认服务包',content:info.join('\n'),confirmText:'确认预约'})).confirm) return
-        await care.write('packs',{...pack,total:quote.net},'POST')
+        orderId=await care.book('packs',{...pack,total:quote.net})
       } else {
         info.push(expectedPayable ? '应付 ¥' + payable + '，未支付订单 30 分钟后关闭。' : '无需支付')
         if (!(await wx.showModal({ title: '确认预约', content:info.join('\n'), confirmText: '提交预约' })).confirm) return
-        await care.write('visits',booking,'POST')
+        orderId=await care.book('visits',booking)
       }
-      redirectTo('/subpackages/mall_pkg/orders/orders?module=' + (normal ? 'normal' : 'elder'))
+      redirectTo('/subpackages/elder_pkg/records/records?id='+orderId)
     } catch {
-      await this.loadBooking()
+      await this.findPeople()
     } finally { this.setData({ busy: false }) }
   },
 })

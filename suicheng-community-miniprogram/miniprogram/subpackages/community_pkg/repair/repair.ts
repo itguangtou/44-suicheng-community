@@ -15,7 +15,8 @@ Page({
   async onShow() {
     try {
       const list = await repairsApi.list('mine')
-      this.setData({ repair: list.find(r => r.id === this.repairId) || null })
+      const found = list.find(r => r.id === this.repairId) || null
+      this.setData({ repair: found ? { ...found, timeline: [...(found.timeline || [])].reverse() } : null })
     } catch { this.setData({ repair: null }) }
   },
 
@@ -27,13 +28,21 @@ Page({
     }
   },
 
+  previewFinishPhoto(e: WechatMiniprogram.BaseEvent) {
+    const src = String(e.currentTarget.dataset.src || '')
+    const urls = this.data.repair?.finishPhotos || []
+    if (src && urls.length) {
+      wx.previewImage({ current: src, urls })
+    }
+  },
+
   callWorker() {
     const phoneNumber = this.data.repair?.phone
     if (userStore.demo) { wx.showToast({title:'演示模式不拨打电话',icon:'none'}); return }
     if (phoneNumber) wx.makePhoneCall({ phoneNumber }).catch(() => {})
   },
 
-  async act(action: string, data: object = {}) {
+  async act(action: 'urge' | 'rate', data: {score?: number} = {}) {
     try {
       await repairsApi.act('mine',this.repairId,action,data)
       await this.onShow()
@@ -45,12 +54,6 @@ Page({
     wx.showActionSheet({
       itemList: ['5 星','4 星','3 星','2 星','1 星'],
       success: res => this.act('rate', { score: 5 - res.tapIndex }),
-    })
-  },
-  dispute() {
-    wx.showModal({
-      title: '提交争议', editable: true, placeholderText: '请描述需要跟进的问题',
-      success: res => { if (res.confirm && res.content?.trim()) this.act('dispute', { note: res.content }) },
     })
   },
 })

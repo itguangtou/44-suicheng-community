@@ -64,7 +64,7 @@
           <view class="section-head">{{stage===1?'身份及账户验证':'审核通过，请完成签约'}}</view>
           <view class="entry">经营主体<text class="value">{{subject==='company'?'企业':'个体工商户'}}</text></view>
           <view class="entry">超级管理员<text class="value">{{admin}}</text></view>
-          <view wx:if="{{status.accountTail}}" class="entry">结算账户<text class="value">**** {{status.accountTail}}</text></view>
+          <view wx:if="{{fields.account || status.accountTail}}" class="entry">结算账户<text class="value">{{fields.account || ('尾号 ' + status.accountTail)}}</text></view>
           <view class="hint">{{stage===1?'请核对资料，验证后将进入审核。':'请由超级管理员确认当前门店及结算账户。'}}</view>
           <view wx:if="{{stage===1}}" class="actions verify-actions">
             <button class="submit secondary" disabled="{{busy}}" bindtap="revise">返回修改</button>

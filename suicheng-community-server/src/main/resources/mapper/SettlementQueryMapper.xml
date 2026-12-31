@@ -3,7 +3,7 @@
 <mapper namespace="com.itguangtou.mapper.SettlementQueryMapper">
     <sql id="overdueCount">
         select count(*) from tb_order_review r join tb_shop_order o on o.id=r.order_id
-        where r.stars &lt;= 3 and r.created_at &lt;= #{before} and (r.handling is null or r.handling='')
+        where r.visibility='approved' and r.stars &lt;= 3 and r.created_at &lt;= #{before} and (r.handling is null or r.handling='')
     </sql>
     <select id="overdue" resultType="long">
         <include refid="overdueCount"/> and o.shop_id=#{shop}
@@ -14,7 +14,7 @@
                (select count(*) from tb_product g where g.shop_id=a.id and g.status='on') products,
                (select count(*) from tb_shop_order o join tb_trade t on t.id=o.trade_id
                   where o.shop_id=a.id and t.state='paid') orders,
-               (select avg(r.stars) from tb_order_review r join tb_shop_order o on o.id=r.order_id where o.shop_id=a.id) score,
+               (select avg(r.stars) from tb_order_review r join tb_shop_order o on o.id=r.order_id where o.shop_id=a.id and r.visibility='approved') score,
                (<include refid="overdueCount"/> and o.shop_id=a.id) overdue
         from tb_shop_application a left join tb_shop_contract c on c.shop_id=a.id
         left join tb_shop_profile p on p.shop_id=a.id

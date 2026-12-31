@@ -20,13 +20,18 @@ public class OrderCenter {
     public record Line(String name,String cover,int qty) {}
     public record FeeLine(String billId,String room,String cycle,String item,long amount) {}
     public record Card(String module,String id,String tradeId,String shop,String state,long amount,
-                       String scheduled,String person,int benefit,String staff,List<Line> lines,List<FeeLine> bills) {}
+                       String scheduled,String person,int benefit,String staff,List<Line> lines,List<FeeLine> bills,List<String> actions) {
+        Card(String module,String id,String tradeId,String shop,String state,long amount,String scheduled,
+             String person,int benefit,String staff,List<Line> lines,List<FeeLine> bills) {
+            this(module,id,tradeId,shop,state,amount,scheduled,person,benefit,staff,lines,bills,List.of());
+        }
+    }
     public record Page(List<Card> rows,boolean more) {}
     private record Entry(String module,String id,LocalDateTime created,String state,boolean reviewed,boolean due) {
         boolean matches(String filter) {
             return switch(filter) {
                 case "all" -> true;
-                case "serving" -> Set.of("pending","accepted","delivering","preparing","assigned","serving").contains(state);
+                case "serving" -> Set.of("pending","accepted","delivering","preparing","ready","assigned","serving").contains(state);
                 case "inService" -> state.equals("serving");
                 case "confirm" -> state.equals("delivered");
                 case "review" -> state.equals("completed") && !reviewed;
@@ -44,8 +49,7 @@ public class OrderCenter {
         var rows=new ArrayList<Entry>();
         if (module.equals("all") || module.equals("mall")) {
             rows.addAll(queries.mallEntries(user, community).stream().map(r -> new Entry("mall",r.getId(),r.getCreatedAt(),
-                    "pickup".equals(r.getDelivery()) && "delivering".equals(r.getState())
-                        ? "preparing":r.getState(),r.getReviewed(),false)).toList());
+                    TradeService.fulfillmentState(r.getDelivery(),r.getState()),r.getReviewed(),false)).toList());
         }
         if (module.equals("all") || module.equals("fee")) {
             // 未缴按账单，已缴按收据。先过滤权限，再在可见范围内选代表账单。
@@ -84,10 +88,12 @@ public class OrderCenter {
         var fees=selected.stream().filter(e->e.module.equals("fee")).map(Entry::id).toList();
         var visits=selected.stream().filter(e->e.module.equals("normal") || e.module.equals("elder")).map(Entry::id).toList();
         var cards=new HashMap<String,Card>();
+        var tradeStates=new HashMap<String,String>();
         if (!mall.isEmpty()) {
             queries.mallLines(mall).forEach(r -> {
                 String id=r.getId();
                 String key="mall"+id;
+                tradeStates.put(id,r.getTradeState());
                 if (!cards.containsKey(key)) cards.put(key,new Card("mall",id,r.getTradeId(),r.getShop(),
                     "",r.getAmount().longValue(),"","",0,"",new ArrayList<>(),List.of()));
                 if (r.getName()!=null) cards.get(key).lines.add(new Line(r.getName(),r.getCover(),r.getQty()));
@@ -118,7 +124,8 @@ public class OrderCenter {
         for (Entry e:selected) {
             Card c=cards.get(e.module+e.id);
             if (c!=null) rows.add(new Card(c.module,c.id,c.tradeId,c.shop,e.due?"inspect":e.state,c.amount,c.scheduled,
-                c.person,c.benefit,c.staff,c.lines,c.bills));
+                c.person,c.benefit,c.staff,c.lines,c.bills,
+                e.module.equals("mall") ? TradeService.buyerActions(e.state,e.reviewed,tradeStates.get(e.id)) : List.of()));
         }
         return new Page(rows,batch.size()>SIZE);
     }

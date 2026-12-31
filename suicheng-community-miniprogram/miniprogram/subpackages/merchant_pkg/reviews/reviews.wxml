@@ -1,37 +1,50 @@
-<app-navbar title="{{viewMode?'门店评价':'评价管理'}}" back="{{true}}" theme="{{viewMode?'light':'merchant'}}" fallbackUrl="/pages/profile/profile"/>
-<view class="rv-page tab-safe">
-  <view wx:if="{{shopName}}" class="rv-store">{{shopName}}</view>
-  <view class="card rv-head"><view class="rv-score"><view class="rv-score-num">{{score}}</view><view class="rv-score-label">综合评分</view></view><view class="flex1">
-    <view class="rv-bar" wx:for="{{bars}}" wx:key="stars">
-      <text class="rv-star">{{item.stars}} 星</text><view class="rv-track"><view class="rv-fill" style="width:{{item.width}}%"></view></view><text class="rv-num">{{item.count}}</text>
-    </view>
-  </view></view>
-  <view class="card">
-    <view class="between rv-totals">共 {{rows.length}} 条评价<text>好评率 {{good}}</text><text wx:if="{{!viewMode}}">服务费 {{rate}}</text></view>
-    <view class="note-box" wx:if="{{!viewMode}}">4 星及以上计为好评。3 星及以下评价请及时回复并联系物业跟进，超过 24 小时未跟进将暂缓结算。</view>
-  </view>
-  <view wx:if="{{!rows.length}}" class="card" bindtap="onShow">{{busy?'加载中…':failed?'点击重试':'暂无评价'}}</view>
-  <view class="card" wx:for="{{rows}}" wx:key="index">
-    <block wx:if="{{viewMode}}">
-    <view class="between"><text>{{item.stars}} 星 · 已购业主</text>{{item.time}}</view>
-    <view class="note-box">{{item.tags}}</view>
-    <view>{{item.content}}</view>
-    </block>
-    <block wx:else>
-    <view class="between rv-meta">
-      <view class="rv-stars" aria-label="{{item.stars}} 星">
-        <t-icon wx:for="{{[1,2,3,4,5]}}" wx:for-item="n" wx:key="*this" name="star-filled" color="{{n<=item.stars?'#e88520':'#dfe5ed'}}" size="29rpx"/>
+<app-navbar title="{{viewMode ? (productMode ? '商品评价' : '门店评价') : '评价管理'}}" back="{{true}}" theme="{{viewMode ? 'light' : 'merchant'}}" fallbackUrl="/pages/profile/profile" />
+<view class="rv-page {{viewMode ? 'public' : 'tab-safe'}}">
+  <view class="summary" wx:if="{{viewMode && !failed && (shopName || filters.length)}}">
+    <view class="store-title" wx:if="{{shopName}}">{{shopName}}</view>
+    <view class="public-score">
+      <text class="num tabular">{{score}}</text>
+      <view class="rating">
+        <view class="row"><t-icon wx:for="{{[1, 2, 3, 4, 5]}}" wx:key="*this" name="star-filled" size="31rpx" color="{{item <= rounded ? '#f59018' : '#dfe5ed'}}" /></view>
+        共 {{filters[0] ? filters[0].count : 0}} 条评价
       </view>
-      <text>{{item.time}}</text>
+      <view class="rate tabular">{{good}}<view>好评率</view></view>
     </view>
-    <view class="rv-buyer">
-      <text>已购业主 · {{item.stars}} 星</text>
-      <text wx:for="{{item.tagList}}" wx:for-item="tag" wx:key="*this" class="rv-tag">{{tag}}</text>
+    <view class="choices" wx:if="{{filters.length}}">
+      <text wx:for="{{filters}}" wx:key="title" data-index="{{index}}" bindtap="select" class="{{active === index ? 'active' : ''}}">{{item.title}} {{item.count}}</text>
     </view>
-    <view class="rv-content">{{item.content}}</view>
-    </block>
-    <view wx:if="{{item.reply}}" class="note-box">商家回复　{{item.reply}}</view>
-    <view wx:if="{{!viewMode}}" bindtap="reply" data-id="{{item.orderId}}" class="btn-mini btn-line rv-reply">{{item.reply?'修改回复':'回复评价'}}</view>
+  </view>
+
+  <block wx:if="{{!viewMode}}">
+    <view wx:if="{{shopName}}" class="rv-store">{{shopName}}</view>
+    <view class="card rv-head">
+      <view class="rv-score">
+        <view class="rv-score-num">{{score}}</view>
+        <view class="rv-score-label">综合评分</view>
+      </view>
+      <view class="flex1">
+        <view class="rv-bar" wx:for="{{bars}}" wx:key="stars">
+          <text class="rv-star">{{item.stars}} 星</text>
+          <view class="rv-track"><view class="rv-fill" style="width:{{item.width}}%"></view></view>
+          <text class="rv-num">{{item.count}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="card">
+      <view class="between rv-totals">共 {{rows.length}} 条评价<text>好评率 {{good}}</text><text>服务费 {{rate}}</text></view>
+      <view class="note-box">4 星及以上计为好评。3 星及以下评价请及时回复并联系物业跟进，超过 24 小时未跟进将暂缓结算。</view>
+    </view>
+  </block>
+
+  <view wx:if="{{!rows.length}}" class="blank" bindtap="retry">{{busy ? '加载中…' : failed ? '加载失败，点击重试' : active ? '暂无此类评价' : '暂无评价'}}</view>
+  <review-card wx:for="{{rows}}" wx:key="index" entry="{{item}}" merchant="{{!viewMode}}">
+    <view wx:if="{{!viewMode}}" bindtap="reply" data-id="{{item.orderId}}" class="btn-mini btn-line rv-reply">{{item.reply ? '修改回复' : '回复评价'}}</view>
+  </review-card>
+
+  <view class="list-foot" wx:if="{{viewMode && rows.length}}">
+    <text wx:if="{{loadingMore}}">正在加载更多…</text>
+    <text wx:elif="{{hasMore}}">上拉加载更多</text>
+    <text wx:else>已展示全部评价</text>
   </view>
 </view>
-<role-tabbar wx:if="{{!viewMode}}" role="merchant" active="reviews"/>
+<role-tabbar wx:if="{{!viewMode}}" role="merchant" active="reviews" />

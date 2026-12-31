@@ -6,7 +6,6 @@ import { orderCenter } from '../../api/modules/orderCenter'
 import { authApi } from '../../api/modules/auth'
 import { settlement } from '../../api/modules/operations'
 import { myResidence } from '../../utils/residence'
-import { communityStore } from '../../store/communityStore'
 import { userStore } from '../../store/userStore'
 import { navigateTo } from '../../utils/router'
 
@@ -94,6 +93,8 @@ Page({
           }
         : { name: '点击微信登录', phone: '', avatarText: '客', avatarUrl: '' },
       canAdmin: !!realUser?.staffRole,
+      canRepairWorker: !!realUser?.repairWorker,
+      canCareStaff: !!realUser?.careStaff,
       roleBadgeText,
       needCompleteProfile: userStore.needCompleteProfile,
     })
@@ -125,7 +126,16 @@ Page({
       this.setData({ showAuthModal: true })
       return
     }
-    await this.ensureAuth()
+    try {
+      if (!await authApi.ensureLogin()) {
+        this.setData({ showAuthModal: true })
+        return
+      }
+      wx.showToast({ title: '登录成功', icon: 'success' })
+      await this.onShow()
+    } catch {
+      wx.showToast({ title: '登录失败，请重试', icon: 'none' })
+    }
   },
 
   onAuthClose() {
@@ -148,7 +158,6 @@ Page({
       confirmColor: '#c83232',
       success: (res) => {
         if (res.confirm) {
-          communityStore.logoutMerchant()
           userStore.logout()
           this.setData({ showAuthModal: false })
           this.refresh()
@@ -159,18 +168,9 @@ Page({
   },
 
   async ensureAuth(): Promise<boolean> {
-    const wasLoggedIn = userStore.isLoggedIn
-    try {
-      if (!await authApi.ensureLogin()) {
-        this.setData({ showAuthModal: true })
-        return false
-      }
-      if (!wasLoggedIn) await this.onShow()
-      return true
-    } catch {
-      wx.showToast({ title: '登录失败，请重试', icon: 'none' })
-      return false
-    }
+    if (userStore.isLoggedIn && !userStore.needCompleteProfile) return true
+    wx.showToast({ title: '请先点击顶部微信登录', icon: 'none' })
+    return false
   },
 
   async goOrders(e: WechatMiniprogram.TouchEvent) {

@@ -12,15 +12,15 @@
   overflow: hidden;
 }
 
-.hero-img {
+.hero-slider, .hero-img {
   width: 100%;
   height: 100%;
   display: block;
 }
 
-.hero-cat {
+.hero-cat, .hero-counter {
   position: absolute;
-  left: 24rpx;
+  pointer-events: none;
   bottom: 20rpx;
   padding: 6rpx 18rpx;
   border-radius: $radius-full;
@@ -28,6 +28,9 @@
   font-size: 22rpx;
   color: #ffffff;
 }
+
+.hero-cat { left: 24rpx; }
+.hero-counter { right: 24rpx; }
 
 .price-card {
   margin-top: 20rpx;
@@ -160,6 +163,37 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10rpx;
+}
+
+.review-head {
+  align-items: center;
+}
+
+.review-head-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10rpx;
+  flex-wrap: wrap;
+}
+
+.review-count {
+  font-size: 25rpx;
+  color: $text-secondary;
+  font-weight: 500;
+}
+
+.review-rate {
+  font-size: 23rpx;
+  color: #d97706;
+  font-weight: 500;
+  margin-left: 6rpx;
+}
+
+.review-empty {
+  text-align: center;
+  padding: 36rpx 24rpx;
+  font-size: 25rpx;
+  color: $text-muted;
 }
 
 .bar-cart {

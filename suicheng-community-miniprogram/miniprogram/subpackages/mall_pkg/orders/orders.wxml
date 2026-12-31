@@ -33,6 +33,7 @@
       <view class="info flex1">
         <view>预约时间　{{item.scheduled}}</view>
         <view wx:if="{{item.person}}">服务对象　{{item.person}}</view>
+      <view class="hint" wx:if="{{item.providerName}}">服务机构　{{item.providerName}}</view>
         <view wx:if="{{item.staff}}">服务人员　{{item.staff}}</view>
         <view wx:if="{{item.benefit}}" class="benefit">养老补贴 ¥{{item.benefitText}}</view>
       </view>
@@ -43,6 +44,10 @@
         <text class="detail secondary">查看明细</text>
         <text wx:if="{{item.unpaid}}" class="detail" catchtap="goPay" data-id="{{item.id}}">去缴费</text>
         <text wx:else class="detail" catchtap="open" data-url="{{item.url}}&receipt=1">电子收据</text>
+      </view>
+      <view wx:elif="{{item.mall && item.buttons.length}}" class="bill-actions mall-actions">
+        <text wx:if="{{item.buttons.length===1 && item.buttons[0].key!=='refund'}}" class="detail secondary">查看详情</text>
+        <text class="detail {{button.key==='refund' && item.buttons.length>1?'secondary':''}}" wx:for="{{item.buttons}}" wx:for-item="button" wx:key="key" data-id="{{item.id}}" data-action="{{button.key}}" catchtap="orderAction">{{button.title}}</text>
       </view>
       <text wx:else class="detail">查看详情</text>
     </view>

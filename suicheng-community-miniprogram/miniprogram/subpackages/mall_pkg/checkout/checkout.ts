@@ -7,6 +7,7 @@ import { communityStore, yuan } from '../../../store/communityStore'
 import { userStore } from '../../../store/userStore'
 import { storage } from '../../../utils/storage'
 import { redirectTo } from '../../../utils/router'
+import { checkoutPayment, detailUrl, resultUrl } from '../payment'
 import type { MyCouponItem } from '../../../types/entity'
 
 type Contact = Pick<Address, 'recipient' | 'phone'>
@@ -61,7 +62,8 @@ Page({
   submission: { fingerprint: '', key: '' },
 
   onLoad(query: Record<string, string | undefined>) { this.goodsId = query.goodsId || '' },
-  onUnload() { this.version++; this.addressVersion++ },
+  disposed: false,
+  onUnload() { this.disposed = true; this.version++; this.addressVersion++ },
   sameAccount() { return !!this.scope && this.scope === account() },
   closeLogin() {
     this.setData({ showAuthModal: false })
@@ -88,7 +90,12 @@ Page({
       })
     }
     if (!this.scope) {
-      this.setData({ showAuthModal: true, loginCommunity: userStore.communityName })
+      wx.switchTab({
+        url: '/pages/profile/profile',
+        complete: () => {
+          wx.showToast({ title: '请先登录', icon: 'none' })
+        },
+      })
       return
     }
     if (!this.data.ready) void this.load()
@@ -408,7 +415,9 @@ Page({
         else storage.set(this.scope + ':address', this.data.addressRow?.id)
       } catch { /* 缓存失败不影响已创建的订单 */ }
       if (!this.goodsId) checked.forEach(i => communityStore.setCartQty(i.goodsId, 0))
-      redirectTo('/subpackages/mall_pkg/trade/trade?id=' + id)
+      if (this.disposed) return
+      const verify = await checkoutPayment(id, data.amount, this.data.shopTotals.map(shop => shop.name))
+      if (this.sameAccount() && !this.disposed) redirectTo(verify ? resultUrl(id) : detailUrl(id))
     } catch { /* 失败时保留勾选和请求编号 */ }
     finally { this.setData({ paying: false }) }
   },

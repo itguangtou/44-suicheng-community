@@ -103,12 +103,27 @@ public class TradeService {
     public record Rule(String shopId,long fee) {}
     public record ShopDeliveryConfig(String shopId,String shop,String location,boolean deliveryEnabled,boolean pickupEnabled,long fee,String eta) {}
     public record ShopDeliveryUpdate(boolean deliveryEnabled,boolean pickupEnabled,long fee,String eta) {}
-    public record Line(String id,String name,long price,int qty,String cover) {}
+    public record Line(String id,String name,long price,int qty,String cover,String spec) {}
     public record Order(String id,String tradeId,String shopId,String shop,long amount,long fee,String state,
                         String deadline,String created,String expires,long total,String delivery,String shopLocation,String recipient,
-                        String phone,String address,String remark,boolean reviewed,List<Line> lines,List<Event> events) {}
-    public record Event(String text,String time) {}
-    private record Product(long shopId,String shop,String name,long price,int stock,String cover) {}
+                        String phone,String address,String remark,boolean reviewed,List<Line> lines,List<Event> events,
+                        String tradeState,long remainingSeconds,String pickupCode,List<String> actions) {}
+
+    static List<String> buyerActions(String state,boolean reviewed,String tradeState) {
+        if ("paying".equals(tradeState)) return List.of("refresh");
+        if ("unpaid".equals(tradeState)) return List.of("pay");
+        if (!"paid".equals(tradeState)) return List.of();
+        return switch(state) {
+            case "completed" -> List.of(reviewed ? "viewReview" : "review");
+            case "ready" -> List.of("refund","pickup");
+            case "preparing","delivering" -> List.of("refund");
+            case "delivered" -> List.of("refund","confirm");
+            case "refunding","arbitrating","refund_pending" -> List.of("progress");
+            default -> List.of();
+        };
+    }
+    public record Event(String text,String time,String action) {}
+    private record Product(long shopId,String shop,String name,long price,int stock,String cover,String spec) {}
 
     private static String id() { return UUID.randomUUID().toString().replace("-",""); }
     private LocalDateTime now() { return LocalDateTime.now(clock).withNano(0); }
@@ -266,10 +281,10 @@ public class TradeService {
         for (var entry:selected.entrySet()) {
             long product=entry.getKey();
             int qty=entry.getValue();
-            var row=queries.lockProduct(product, community, ShopCollectionService.simulation(environment)).stream().map(r -> new Product(r.getShopId().longValue(),r.getShop(),r.getName(),r.getPrice().longValue(),r.getStock(),r.getCover())).findFirst().orElseThrow(()->new BusinessException("商品已下架、门店未开通收款或超出服务范围"));
+            var row=queries.lockProduct(product, community, ShopCollectionService.simulation(environment)).stream().map(r -> new Product(r.getShopId().longValue(),r.getShop(),r.getName(),r.getPrice().longValue(),r.getStock(),r.getCover(),r.getSpec())).findFirst().orElseThrow(()->new BusinessException("商品已下架、门店未开通收款或超出服务范围"));
             check(row.stock>=qty,"库存不足："+row.name);
             shops.put(row.shopId,row.shop);
-            groups.computeIfAbsent(row.shopId,k->new ArrayList<>()).add(new Line(String.valueOf(product),row.name,row.price,qty,row.cover));
+            groups.computeIfAbsent(row.shopId,k->new ArrayList<>()).add(new Line(String.valueOf(product),row.name,row.price,qty,row.cover,row.spec));
             total+=row.price*qty;
         }
         long goodsTotal=total;
@@ -370,7 +385,7 @@ public class TradeService {
                     .setShop(shops.get(entry.getKey())).setAmount(amount).setFee(fee).setDelivery(mode).setState("unpaid"));
             for (var line:entry.getValue()) {
                 tradeLineMapper.insert(new TradeLine().setOrderId(order).setProductId(Long.valueOf(line.id))
-                        .setName(line.name).setPrice(line.price).setQty(line.qty).setCover(line.cover));
+                        .setName(line.name).setPrice(line.price).setQty(line.qty).setCover(line.cover).setSpec(line.spec));
                 adjust(line.id,-line.qty,order);
             }
             if(campaign!=null) {
@@ -427,48 +442,118 @@ public class TradeService {
 
     private List<Line> lines(String order) {
         return tradeLineMapper.selectList(Wrappers.<TradeLine>lambdaQuery().eq(TradeLine::getOrderId, order)
-                .orderByAsc(TradeLine::getProductId)).stream().map(r -> new Line(r.getProductId().toString(),r.getName(),r.getPrice().longValue(),r.getQty(),r.getCover())).toList();
+                .orderByAsc(TradeLine::getProductId)).stream().map(r -> new Line(r.getProductId().toString(),r.getName(),r.getPrice().longValue(),r.getQty(),r.getCover(),r.getSpec())).toList();
     }
 
     public List<Order> list(long user, Long merchantShopId) {
+        return list(user,merchantShopId,null);
+    }
+
+    public List<Order> list(long user, Long merchantShopId, String tradeId) {
         boolean owner=merchantShopId==null;
-        return queries.orders(user, merchantShopId).stream().map(r -> {
+        var time = now();
+        var format = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        return queries.orders(user, merchantShopId, tradeId).stream().map(r -> {
             String order=r.getId();
             List<Event> events=tradeEventMapper.selectList(Wrappers.<TradeEvent>lambdaQuery()
-                    .select(TradeEvent::getNote, TradeEvent::getCreatedAt).eq(TradeEvent::getOrderId, order)
-                    .orderByAsc(TradeEvent::getId)).stream().map(e -> new Event(e.getNote(),e.getCreatedAt().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))).toList();
+                    .select(TradeEvent::getNote, TradeEvent::getCreatedAt, TradeEvent::getActionName).eq(TradeEvent::getOrderId, order)
+                    .orderByAsc(TradeEvent::getId)).stream().map(e -> new Event(e.getNote(),e.getCreatedAt().format(format),e.getActionName())).toList();
+            String state=fulfillmentState(r.getDelivery(), r.getState());
             return new Order(order,r.getTradeId(),r.getShopId(),r.getShop(),
-                r.getAmount().longValue(),r.getFee().longValue(),r.getState(),r.getDeadline(),
-                r.getCreatedAt(),r.getExpiresAt(),owner?r.getTotal().longValue():r.getAmount().longValue(),
+                r.getAmount().longValue(),r.getFee().longValue(),state,"preparing".equals(state) ? null : r.getDeadline(),
+                r.getCreatedAt(),r.getExpiresAt().format(format),owner?r.getTotal().longValue():r.getAmount().longValue(),
                 r.getDelivery(),StrUtil.blankToDefault(r.getShopLocation(), ""),r.getRecipient(),r.getPhone(),r.getAddress(),
-                r.getRemark(),r.getReviewed(),lines(order),events);
+                r.getRemark(),r.getReviewed(),lines(order),events,r.getTradeState(),
+                "unpaid".equals(r.getTradeState()) ? Math.max(0,Duration.between(time,r.getExpiresAt()).getSeconds()) : 0,
+                owner && tradeId != null ? r.getPickupCode() : null,
+                owner ? buyerActions(state,r.getReviewed(),r.getTradeState()) : List.of());
         }).toList();
     }
 
-    @Transactional
+    // 历史自提单没有交接凭证，保留待处理状态，由商家备妥后再核销。
+    static String fulfillmentState(String delivery, String state) {
+        return "pickup".equals(delivery) && Set.of("accepted","delivering","delivered").contains(state)
+                ? "preparing" : state;
+    }
+
+    private static final java.security.SecureRandom PICKUP_RANDOM = new java.security.SecureRandom();
+    private static final int MAX_FAILURES = 5;
+
+    private static final class WrongPickupCode extends BusinessException {
+        WrongPickupCode(String message) { super(message); }
+    }
+
+    private void preparePickup(String order) {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            String code = Integer.toString(100000 + PICKUP_RANDOM.nextInt(900000));
+            try {
+                shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate()
+                        .set(ShopOrder::getState, "ready").set(ShopOrder::getDeadline, null)
+                        .set(ShopOrder::getPickupCode, code).set(ShopOrder::getPickupFailures, 0)
+                        .set(ShopOrder::getPickupLockedUntil, null).eq(ShopOrder::getId, order));
+                return;
+            } catch (org.springframework.dao.DuplicateKeyException collision) {
+                // 其他门店正在使用该码，重新分配。
+            }
+        }
+        throw new BusinessException("取货码分配失败，请重试");
+    }
+
+    private void verifyPickup(ShopOrder row, String code) {
+        var time = now();
+        var lockedUntil = row.getPickupLockedUntil();
+        check(lockedUntil == null || !time.isBefore(lockedUntil), "核销暂时锁定，请稍后再试");
+        check(code != null && code.matches("[0-9]{6}"), "请输入六位取货码");
+        if (!code.equals(row.getPickupCode())) {
+            int failures = lockedUntil == null ? row.getPickupFailures() + 1 : 1;
+            boolean lock = failures >= MAX_FAILURES;
+            shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate()
+                    .set(ShopOrder::getPickupFailures, failures)
+                    .set(ShopOrder::getPickupLockedUntil, lock ? time.plusMinutes(5) : null)
+                    .eq(ShopOrder::getId, row.getId()));
+            throw new WrongPickupCode(lock ? "连续输错五次，请五分钟后重试" : "取货码不正确，请核对后重试");
+        }
+        check(shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate()
+                .set(ShopOrder::getState, "completed").set(ShopOrder::getCompletedAt, time)
+                .set(ShopOrder::getPickupCode, null).set(ShopOrder::getPickupFailures, 0)
+                .set(ShopOrder::getPickupLockedUntil, null).set(ShopOrder::getDeadline, null)
+                .eq(ShopOrder::getId, row.getId()).eq(ShopOrder::getDelivery, "pickup")
+                .eq(ShopOrder::getState, "ready")) == 1, "订单状态已变化，请刷新");
+        event(row.getId(), "verifyPickup", "门店已核销，取货完成");
+    }
+
+    // 仅输错取货码时提交错误次数，其他异常照常回滚。
+    @Transactional(noRollbackFor = WrongPickupCode.class)
     public void act(String order,long user,Long merchantShopId,String action,String note) {
         boolean owner=merchantShopId==null;
         var current=queries.lockOrder(order, user, merchantShopId);
         check(!current.isEmpty(),"订单不存在");
-        String state=current.get(0);
+        var row=current.get(0);
+        boolean pickup="pickup".equals(row.getDelivery());
+        String state=fulfillmentState(row.getDelivery(), row.getState());
         if (!owner && "accept".equals(action) && state.equals("pending")) {
-            shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate().set(ShopOrder::getState, "accepted")
+            shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate().set(ShopOrder::getState, pickup ? "preparing" : "accepted")
                     .eq(ShopOrder::getId, order));
-            event(order,action,"商家已接单");
-        } else if (!owner && "start".equals(action) && state.equals("accepted")) {
+            event(order,action,pickup ? "商家已接单，正在备货" : "商家已接单");
+        } else if (!owner && pickup && "ready".equals(action) && state.equals("preparing")) {
+            preparePickup(order);
+            event(order,action,"商品已备好，请到店出示取货码");
+        } else if (!owner && pickup && "verifyPickup".equals(action) && state.equals("ready")) {
+            verifyPickup(row, note);
+        } else if (!owner && !pickup && "start".equals(action) && state.equals("accepted")) {
             shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate()
                     .set(ShopOrder::getState, "delivering").eq(ShopOrder::getId, order));
-            event(order,action,"备货或配送中");
-        } else if (!owner && "deliver".equals(action) && state.equals("delivering")) {
+            event(order,action,"商家已开始配送");
+        } else if (!owner && !pickup && "deliver".equals(action) && state.equals("delivering")) {
             shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate().set(ShopOrder::getState, "delivered")
                     .set(ShopOrder::getDeadline, now().plusHours(24)).eq(ShopOrder::getId, order));
             event(order,action,"商家已交付，请在 24 小时内确认");
-        } else if (owner && "confirm".equals(action) && state.equals("delivered")) {
+        } else if (owner && !pickup && "confirm".equals(action) && state.equals("delivered")) {
             complete(order,false);
-        } else if (owner && "refund".equals(action) && Set.of("delivering","delivered").contains(state)) {
+        } else if (owner && "refund".equals(action) &&
+                (pickup ? Set.of("preparing","ready") : Set.of("delivering","delivered")).contains(state)) {
             check(note!=null && !note.isBlank() && note.length()<=200,"请填写售后原因");
-            var deadline=shopOrderMapper.selectOne(Wrappers.<ShopOrder>lambdaQuery().select(ShopOrder::getId, ShopOrder::getDeadline)
-                    .eq(ShopOrder::getId, order)).getDeadline();
+            var deadline=pickup ? null : row.getDeadline();
             Long remaining=deadline==null ? null : Math.max(0,Duration.between(now(),deadline).getSeconds());
             shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate().set(ShopOrder::getPriorState, state)
                     .set(ShopOrder::getState, "refunding").set(ShopOrder::getRemainingSeconds, remaining)
@@ -477,6 +562,7 @@ public class TradeService {
         } else if (!owner && "agree".equals(action) && state.equals("refunding")) {
             shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate()
                     .set(ShopOrder::getState, "refund_pending").set(ShopOrder::getDeadline, null)
+                    .set(ShopOrder::getPickupCode, null)
                     .eq(ShopOrder::getId, order));
             event(order,action,sim.refundSimulated(order)?"商家同意，模拟款已退回付款人":"商家同意，等待原路退款");
         } else throw new BusinessException("当前状态不允许此操作");
@@ -485,6 +571,7 @@ public class TradeService {
     private void complete(String order,boolean automatic) {
         if (shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate().set(ShopOrder::getState, "completed")
                 .set(ShopOrder::getCompletedAt, now()).set(ShopOrder::getDeadline, null)
+                .eq(ShopOrder::getDelivery, "delivery")
                 .eq(ShopOrder::getId, order).eq(ShopOrder::getState, "delivered"))==1) event(order,"completed",automatic?"送达满 24 小时自动确认":"业主已确认完成");
     }
 
@@ -509,7 +596,9 @@ public class TradeService {
             }
         }
         for (String order:shopOrderMapper.selectList(Wrappers.<ShopOrder>lambdaQuery().select(ShopOrder::getId)
-                .in(ShopOrder::getState, "delivered", "refunding").le(ShopOrder::getDeadline, time)
+                .and(w -> w.eq(ShopOrder::getState, "refunding")
+                        .or(d -> d.eq(ShopOrder::getState, "delivered").eq(ShopOrder::getDelivery, "delivery")))
+                .le(ShopOrder::getDeadline, time)
                 .orderByAsc(ShopOrder::getId).last("LIMIT 100 FOR UPDATE")).stream().map(ShopOrder::getId).toList()) {
             if (shopOrderMapper.update(Wrappers.<ShopOrder>lambdaUpdate()
                     .set(ShopOrder::getState, "arbitrating").set(ShopOrder::getDeadline, null)

@@ -1,0 +1,102 @@
+<app-navbar title="维修工作台" back="{{true}}" theme="owner" fallbackUrl="/pages/profile/profile" />
+
+<view class="wk-page">
+  <!-- 顶部身份与统计概览 -->
+  <view class="wk-hero">
+    <view class="wk-head">
+      <view class="wk-who">
+        <view class="wk-name">{{summary.name || '工程维修师傅'}}</view>
+        <view class="wk-sub">{{summary.skill || '工程维修班组'}}</view>
+      </view>
+      <view class="wk-switch" bindtap="openIdentity" hover-class="pressed">
+        <t-icon name="swap" size="26rpx" color="#fff" />
+        <text>切换身份</text>
+      </view>
+    </view>
+    <view class="wk-stats">
+      <view class="wk-stat">
+        <view class="wk-num tabular">{{summary.assigned}}</view>
+        <view class="wk-lbl">待到场</view>
+      </view>
+      <view class="wk-stat">
+        <view class="wk-num tabular">{{summary.serving}}</view>
+        <view class="wk-lbl">处理中</view>
+      </view>
+      <view class="wk-stat">
+        <view class="wk-num tabular">{{summary.monthCompleted}}</view>
+        <view class="wk-lbl">本月完工</view>
+      </view>
+      <view class="wk-stat">
+        <view class="wk-num tabular">{{summary.avgScore}}</view>
+        <view class="wk-lbl">综合评分</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 状态切换 Tab -->
+  <view class="wk-tabs">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="wk-tab {{active === item.key ? 'on' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="switchTab"
+    >
+      <text>{{item.label}}</text>
+      <text wx:if="{{item.key === 'assigned' && summary.assigned > 0}}" class="wk-badge tabular">{{summary.assigned}}</text>
+      <text wx:elif="{{item.key === 'serving' && summary.serving > 0}}" class="wk-badge tabular">{{summary.serving}}</text>
+    </view>
+  </view>
+
+  <!-- 工单列表 -->
+  <view class="wk-list">
+    <view wx:if="{{failed}}" class="wk-empty link" bindtap="retry">加载失败，点击重试</view>
+    <view wx:elif="{{!rows.length}}" class="wk-empty">{{loading ? '正在加载工单…' : '当前状态暂无派给您的工单'}}</view>
+
+    <view class="wk-card" wx:for="{{rows}}" wx:key="id" data-id="{{item.id}}" bindtap="openDetail">
+      <view class="wk-card-top">
+        <view class="wk-title ellipsis">#{{item.id}} · {{item.areaText}} · {{item.type}}</view>
+        <text class="wk-status {{item.status}}">{{item.status === 'assigned' ? '待到场' : item.statusText}}</text>
+      </view>
+
+      <view class="wk-room">
+        <t-icon name="location" size="26rpx" color="#1677ff" />
+        <text class="ellipsis">{{item.room}}</text>
+      </view>
+      <view class="wk-meta tabular">期望上门：{{item.expect}}</view>
+      <view class="wk-desc ellipsis2">{{item.desc}}</view>
+
+      <view class="wk-photos" wx:if="{{item.photoUrls.length}}">
+        <image
+          wx:for="{{item.photoUrls}}"
+          wx:for-item="img"
+          wx:key="*this"
+          class="wk-photo"
+          src="{{img}}"
+          mode="aspectFill"
+          data-id="{{item.id}}"
+          data-src="{{img}}"
+          catchtap="previewPhoto"
+        />
+      </view>
+
+      <view class="wk-card-foot">
+        <text class="wk-time tabular">{{item.createTime}}</text>
+        <view class="wk-actions">
+          <view wx:if="{{item.ownerPhone}}" class="wk-btn ghost" data-phone="{{item.ownerPhone}}" catchtap="callOwner">联系业主</view>
+          <view wx:if="{{item.status === 'assigned'}}" class="wk-btn primary" data-id="{{item.id}}" catchtap="arrive">确认到场</view>
+          <view wx:elif="{{item.status === 'serving'}}" class="wk-btn primary" data-id="{{item.id}}" catchtap="openDetail">去提交完工</view>
+          <view wx:else class="wk-btn ghost" data-id="{{item.id}}" catchtap="openDetail">查看详情</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="wk-foot" wx:if="{{rows.length}}">
+      <text wx:if="{{loadingMore}}">正在加载更多…</text>
+      <text wx:elif="{{hasMore}}">上拉加载更多</text>
+      <text wx:else>已展示全部工单</text>
+    </view>
+  </view>
+</view>
+
+<identity-sheet id="identities" current="repair" />

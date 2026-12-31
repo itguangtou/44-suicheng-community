@@ -55,8 +55,21 @@
 }
 .row + .row { margin-top: 16rpx; }
 .owner.active { background: #eef6ff; border-color: #92c4ff; color: #1169dd; }
+.repair.active { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+.service.active { background: #f0fdfa; border-color: #5eead4; color: #0f766e; }
 .merchant.active { background: #fff5eb; border-color: #ffbf8e; color: #bc490d; }
 .admin.active { background: #ecfaf7; border-color: #83d6c6; color: #087868; }
+.icon-badge {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.repair-badge { background: #dbeafe; }
+.service-badge { background: #ccfbf1; }
 .pressed { opacity: .72; }
 .icon { width: 84rpx; height: 84rpx; flex: none; }
 .info { flex: 1; min-width: 0; color: #172336; font-size: 31rpx; line-height: 44rpx; font-weight: 600; }

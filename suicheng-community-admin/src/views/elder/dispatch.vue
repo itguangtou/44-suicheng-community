@@ -7,12 +7,13 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { http } from '@/utils/http'
 
 interface WorkOrder {
+  providerShopId?:string; providerName?:string
   id:string; serviceType:string; category:string; name:string; room:string; person:string; phone:string
   contact:string; scheduled:string; minutes:number; staff:string; state:string; remark:string; complaint:string
   preferredGender?:string; pairRequired:boolean; followed:boolean; risky:boolean; reviewDue:boolean; price:number; benefit:number; discount:number
   events:Array<{time:string; note:string; photo:string}>
 }
-interface Worker {gender:string; id:string; name:string; skills:string; workload:number; qualification:string}
+interface Worker {shopId?:string; userId?:string; gender:string; id:string; name:string; serviceScope?:string; skills:string; workload:number; qualification:string}
 const orders=ref<WorkOrder[]>([]), workers=ref<Worker[]>([])
 const busy = ref(false)
 const partnerId=ref('')
@@ -27,8 +28,15 @@ const { query, applyFilters, resetFilters, page, pageSize, total, list } = useFi
       .some(value => value?.includes(keyword.trim()))
   }),
 )
-const candidates=computed(()=>workers.value.filter(w=>w.skills.split(',').includes(current.value?.category||''))
-  .sort((a,b)=>Number(b.gender===current.value?.preferredGender)-Number(a.gender===current.value?.preferredGender)))
+const candidates=computed(()=>workers.value.filter(w=>{
+  const row=current.value
+  if(row?.providerShopId && (row.providerShopId!==w.shopId || !w.userId ||
+    (row.preferredGender && row.preferredGender!=='不限' && row.preferredGender!==w.gender))) return false
+  const scope = w.serviceScope || 'BOTH'
+  const type = current.value?.serviceType || ''
+  if (type && scope !== 'BOTH' && scope !== type) return false
+  return w.skills.split(',').includes(current.value?.category||'')
+}).sort((a,b)=>Number(b.gender===current.value?.preferredGender)-Number(a.gender===current.value?.preferredGender)))
 async function load(){
   busy.value=true
   try {
@@ -98,6 +106,7 @@ onMounted(load)
         <el-table-column prop="scheduled" label="预约时间" width="200"/>
         <el-table-column prop="room" label="地址" min-width="150"/>
         <el-table-column label="服务对象"><template #default="{row}">{{row.person||row.contact||'—'}}</template></el-table-column>
+        <el-table-column prop="providerName" label="服务机构" min-width="145" />
         <el-table-column prop="staff" label="服务人员"/>
         <el-table-column label="状态"><template #default="{row}">{{row.reviewDue?'待复核':states[row.state]}}</template></el-table-column>
         <el-table-column fixed="right" width="100" label="操作"><template #default="{row}"><el-button link type="primary" @click="open(row as WorkOrder)">{{row.state==='pending'?'派单':'查看'}}</el-button></template></el-table-column>
@@ -106,6 +115,7 @@ onMounted(load)
     <el-drawer :model-value="!!current" title="预约详情" size="480px" @close="current=undefined">
       <template v-if="current">
         <h3>{{current.name}} · {{states[current.state]}}</h3>
+        <p v-if="current.providerName">{{current.providerName}} · {{current.staff}}</p>
         <p>{{current.scheduled}}　{{current.minutes}} 分钟</p>
         <p>{{current.room}}　{{current.person||current.contact}}　{{current.phone}}</p>
         <p>应付 ¥{{((current.price-current.benefit-current.discount)/100).toFixed(2)}}</p>

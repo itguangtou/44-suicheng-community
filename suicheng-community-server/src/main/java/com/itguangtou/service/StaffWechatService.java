@@ -50,6 +50,14 @@ public class StaffWechatService {
 
     public PageResult<Candidate> search(String keyword, int page) {
         long community = scope();
+        return searchCommunityUsers(community, keyword, page, ids -> links.selectList(Wrappers.<StaffWechat>lambdaQuery()
+                .eq(StaffWechat::getCommunityId, community).eq(StaffWechat::getActive, 1)
+                .in(StaffWechat::getUserId, ids))
+                .stream().map(StaffWechat::getUserId).collect(Collectors.toSet()));
+    }
+
+    public PageResult<Candidate> searchCommunityUsers(long community, String keyword, int page,
+                                                      Function<List<Long>, Set<Long>> boundLoader) {
         String key = StrUtil.trimToEmpty(keyword);
         if (key.isEmpty() || key.length() > 64 || key.matches(".*[%_\\\\].*") || page < 1 || page > 1000)
             throw new BusinessException("请输入有效的手机号、姓名或昵称");
@@ -61,13 +69,34 @@ public class StaffWechatService {
         else query.and(w -> w.like(User::getRealName, key).or().like(User::getNickname, key));
         var result = users.selectPage(new Page<>(page, 8), query.orderByAsc(User::getId));
         var rows = result.getRecords();
-        Set<Long> bound = rows.isEmpty() ? Set.of() : links.selectList(Wrappers.<StaffWechat>lambdaQuery()
-                .eq(StaffWechat::getCommunityId, community).eq(StaffWechat::getActive, 1)
-                .in(StaffWechat::getUserId, rows.stream().map(User::getId).toList()))
-                .stream().map(StaffWechat::getUserId).collect(Collectors.toSet());
+        Set<Long> bound = rows.isEmpty() ? Set.of() : boundLoader.apply(rows.stream().map(User::getId).toList());
         return PageResult.of(result.getTotal(), result.getCurrent(), result.getSize(), rows.stream()
                 .map(u -> new Candidate(u.getId().toString(), u.getNickname(), u.getRealName(),
                         masked(u.getPhone()), bound.contains(u.getId()))).toList());
+    }
+
+    public User requireValidWechatUser(long community, long userId) {
+        var user = users.selectOne(Wrappers.<User>lambdaQuery()
+                .select(User::getId, User::getNickname, User::getOpenid, User::getPhone)
+                .eq(User::getId, userId)
+                .eq(User::getCommunityId, community)
+                .eq(User::getStatus, EnableStatusEnum.ENABLED)
+                .eq(User::getAgreedTerms, true).last("FOR UPDATE"));
+        if (user == null || StrUtil.hasBlank(user.getOpenid(), user.getNickname()))
+            throw new BusinessException("请选择本小区已登录的有效微信用户");
+        return user;
+    }
+
+    public Map<Long, String> wechatLabels(Collection<Long> userIds) {
+        List<Long> ids = userIds == null ? List.of() : userIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return Map.of();
+        return users.selectList(Wrappers.<User>lambdaQuery()
+                        .select(User::getId, User::getNickname, User::getPhone)
+                        .in(User::getId, ids)).stream()
+                .collect(Collectors.toMap(User::getId, u -> {
+                    String m = masked(u.getPhone());
+                    return m.isEmpty() ? u.getNickname() : u.getNickname() + " " + m;
+                }));
     }
 
     private String masked(String phone) {

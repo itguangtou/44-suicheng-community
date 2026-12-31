@@ -26,14 +26,17 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         demo.ifAvailable(access -> registry.addInterceptor(access).order(-10));
-        registry.addInterceptor(logInterceptor).addPathPatterns("/**");
+        registry.addInterceptor(logInterceptor).addPathPatterns("/**")
+                .excludePathPatterns("/public/review-check/**");
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns(
                         "/",
                         "/auth/wx-login",
+                        "/auth/wx-phone-resolve",
+                        "/public/review-check/callback", "/public/review-check/{ticket}.jpg",
                         "/public/catalog/products", "/public/care/items",
-                        "/public/operations/storefront/{shop}", "/public/notices",
+                        "/public/operations/storefront/{shop}", "/public/review-images/{media}/{index}", "/public/notices",
                         "/auth/admin-login",
                         "/uploads/**",
                         "/error"

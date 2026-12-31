@@ -15,7 +15,7 @@
         <view class="p-phone ellipsis">{{!isLoggedIn ? '点击微信登录' : (needCompleteProfile ? '点击授权头像与昵称' : user.phone)}}</view>
         <view wx:if="{{isLoggedIn}}" class="p-phone ellipsis">{{communityName ? communityName + ' · ' : ''}}{{house.name}}</view>
       </view>
-      <view wx:if="{{canAdmin || canMerchant}}" class="identity-link" bindtap="openIdentity" hover-class="pressed">
+      <view wx:if="{{canAdmin || canMerchant || canRepairWorker || canCareStaff}}" class="identity-link" bindtap="openIdentity" hover-class="pressed">
         <t-icon name="swap" size="28rpx" color="#fff"/>切换身份
       </view>
       <view class="p-settings" bindtap="settings" aria-label="设置" hover-class="pressed">

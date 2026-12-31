@@ -23,6 +23,7 @@ public class ShopProduct {
     private Integer stock;
     private Integer sales;
     private String cover;
+    private String extraImages;
     private String status;
     private String reason;
     private Long reviewer;

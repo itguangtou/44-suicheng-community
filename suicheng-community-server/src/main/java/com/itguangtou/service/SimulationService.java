@@ -81,16 +81,19 @@ public class SimulationService {
         var v=visits.selectOne(Wrappers.<VisitOrder>lambdaQuery().eq(VisitOrder::getId,p.id)
             .eq(VisitOrder::getCommunityId,community).eq(VisitOrder::getBookedBy,user).last("FOR UPDATE"));
         check(v!=null && p.amount>0 && v.getPrice()-v.getBenefit()-v.getDiscount()==p.amount,"仅预约人可按核定金额付款");
-        if("pending".equals(v.getStatus()) && p.expectedShop!=null && p.expectedShop.equals(sim.paid(p.id,user,p.amount))) return;
+        if(("pending".equals(v.getStatus()) || "assigned".equals(v.getStatus())) && p.expectedShop!=null && p.expectedShop.equals(sim.paid(p.id,user,p.amount))) return;
         check("unpaid".equals(v.getStatus()) && v.getCreatedAt().plusMinutes(30).isAfter(LocalDateTime.now()),"预约已过期或已处理");
         checkLimit(v,user,p.amount);
-        Long shop=sim.provider(v.getServiceId(),community);
+        boolean selected=v.getProviderShopId()!=null;
+        Long shop=selected ? sim.selectedShop(community,v.getServiceId(),v.getProviderShopId(),v.getStaffId(),p.id)
+                : sim.provider(v.getServiceId(),community);
+        if(selected) check(shop!=null,"机构或服务人员已停用，请取消后重新预约");
         check(shop!=null,"请联系物业在结算中心设置该项目的收款商家");
         check(shop.equals(p.expectedShop),"收款方已变动，请重新确认后支付");
         sim.pay(p.id,user,shop,p.amount);
         if(v.getVoucherId()!=null) check(sim.consume(p.id)==1,"服务券状态异常");
-        visits.update(Wrappers.<VisitOrder>lambdaUpdate().eq(VisitOrder::getId,p.id).set(VisitOrder::getStatus,"pending"));
-        sim.event(p.id,user);
+        visits.update(Wrappers.<VisitOrder>lambdaUpdate().eq(VisitOrder::getId,p.id).set(VisitOrder::getStatus,selected?"assigned":"pending"));
+        sim.event(p.id,user,selected?"付款成功，等待上门":"付款成功，等待派单");
     }
     @Transactional
     public void bind(long community,long staff,long service,long shop) {

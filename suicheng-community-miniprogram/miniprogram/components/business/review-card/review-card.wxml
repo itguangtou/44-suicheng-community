@@ -1,0 +1,68 @@
+<view class="sheet" wx:if="{{entry && entry.stars}}">
+  <view class="header">
+    <view class="identity">
+      <t-icon name="{{mine ? 'store' : 'user'}}" size="30rpx" color="#687989" />
+      <text class="name">{{mine ? entry.shop : entry.anonymous ? '匿名用户' : '已购用户'}}</text>
+    </view>
+    <view class="header-right">
+      <text class="date tabular">{{date}}</text>
+      <view
+        wx:if="{{!mine && !merchant && entry.reviewId}}"
+        class="more-btn"
+        bindtap="openActions"
+        aria-role="button"
+        aria-label="更多操作"
+      >
+        <t-icon name="ellipsis" size="34rpx" color="#8c96a6" />
+      </view>
+    </view>
+  </view>
+
+  <view class="score" aria-label="{{entry.stars}}星">
+    <t-icon
+      wx:for="{{[1, 2, 3, 4, 5]}}"
+      wx:key="*this"
+      name="star-filled"
+      size="28rpx"
+      color="{{item <= entry.stars ? '#f59018' : '#dfe5ed'}}"
+    />
+    <text class="flag" wx:if="{{mine && entry.visibility !== 'approved'}}">{{entry.visibility === 'checking' ? '图片检测中' : entry.visibility === 'pending' ? '待复核' : entry.visibility === 'rejected' ? '图片未通过，请修改' : '未公开'}}</text>
+  </view>
+
+  <view class="body-wrap" wx:if="{{entry.content}}">
+    <view class="body {{expanded ? '' : 'body-clamped'}}">{{entry.content}}</view>
+    <view class="body body-measure" aria-hidden="true">{{entry.content}}</view>
+    <view wx:if="{{canExpand}}" class="expand-btn" bindtap="toggleExpand">{{expanded ? '收起' : '展开'}}</view>
+  </view>
+
+  <view class="photos layout-{{photoLayout}}" wx:if="{{visiblePhotos.length}}">
+    <view
+      class="photo-item"
+      wx:for="{{visiblePhotos}}"
+      wx:key="*this"
+      data-src="{{item}}"
+      bindtap="preview"
+    >
+      <image mode="aspectFill" src="{{item}}" lazy-load />
+      <view wx:if="{{moreCount > 0 && index === 2}}" class="photo-more">+{{moreCount}}</view>
+    </view>
+  </view>
+  <view class="date retry-photo" wx:if="{{failed}}" bindtap="fetchPhotos">图片加载失败，点击重试</view>
+
+  <view wx:if="{{tags.length}}" class="tags">
+    <text wx:for="{{tags}}" wx:key="index">{{item}}</text>
+  </view>
+
+  <view class="goods" wx:if="{{goods}}">已购 · {{goods}}</view>
+
+  <view class="reply" wx:if="{{entry.reply}}">
+    <text class="reply-title">商家回复{{merchant && entry.replyVisibility !== 'approved' ? (entry.replyVisibility === 'pending' ? '（审核中）' : '（未公开）') : ''}}　</text>{{entry.reply}}
+  </view>
+
+  <view class="foot" wx:if="{{mine || merchant}}">
+    <text wx:if="{{mine}}" class="date">{{entry.anonymous ? '匿名评价' : '已购用户评价'}}</text>
+    <navigator wx:if="{{mine && !detail && entry.visibility === 'rejected'}}" url="/subpackages/mall_pkg/review/review?id={{entry.orderId}}" class="order">修改评价</navigator>
+    <navigator wx:elif="{{mine && !detail}}" url="/subpackages/mall_pkg/trade/trade?id={{entry.tradeId}}&order={{entry.orderId}}" class="order">查看订单</navigator>
+    <slot />
+  </view>
+</view>

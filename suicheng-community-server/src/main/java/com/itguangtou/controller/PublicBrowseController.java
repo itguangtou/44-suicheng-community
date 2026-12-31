@@ -42,8 +42,19 @@ public class PublicBrowseController {
     }
 
     @GetMapping("/operations/storefront/{shop}")
-    public Result<List<OperationsService.StoreReview>> reviews(@RequestParam long communityId, @PathVariable long shop) {
-        return Result.ok(operations.storefront(enabled(communityId), shop));
+    public Result<OperationsService.StorefrontReviews> reviews(@RequestParam long communityId,
+                                                               @PathVariable long shop,
+                                                               @RequestParam(required = false) Long productId,
+                                                               @RequestParam(defaultValue = "all") String filter,
+                                                               @RequestParam(defaultValue = "1") int page,
+                                                               @RequestParam(defaultValue = "5") int size) {
+        return Result.ok(operations.storefront(enabled(communityId), shop, productId, filter, page, size));
+    }
+
+    @GetMapping(value="/review-images/{media}/{index}",produces="image/jpeg")
+    public org.springframework.http.ResponseEntity<byte[]> photo(@PathVariable String media,@PathVariable int index) {
+        return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(operations.photo(null,null,null,media,index));
     }
 
     @GetMapping("/notices")

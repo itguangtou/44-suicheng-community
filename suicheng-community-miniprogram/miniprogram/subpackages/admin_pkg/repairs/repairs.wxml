@@ -46,14 +46,13 @@
 
       <view class="a-rp-ops">
         <view class="btn-mini btn-line" data-id="{{item.id}}" bindtap="showDetail">处理记录</view>
-        <view class="btn-mini btn-admin" wx:if="{{item.status !== 'completed'}}" data-id="{{item.id}}" bindtap="onDispatch">{{item.worker ? '改派' : '派单'}}</view>
-        <view class="btn-mini btn-line" wx:if="{{item.status !== 'completed'}}" data-id="{{item.id}}" data-action="urge" data-title="确认催办？" bindtap="process">催办</view>
-        <view class="btn-mini btn-admin" wx:if="{{item.statusText === '已派单'}}" data-id="{{item.id}}" data-action="arrive" data-title="确认已到场？" bindtap="process">到场</view>
-        <view class="btn-mini btn-admin" wx:if="{{item.statusText === '处理中'}}" data-id="{{item.id}}" data-action="finish" data-title="完工说明" bindtap="process">完工</view>
-        <view class="btn-mini btn-admin" wx:if="{{item.status === 'completed'}}" data-id="{{item.id}}" data-action="visit" data-title="回访记录" bindtap="process">回访</view>
-        <view class="btn-mini btn-line" wx:if="{{item.disputed}}" data-id="{{item.id}}" data-action="resolve" data-title="争议处理结果" bindtap="process">处理争议</view>
+        <view class="btn-mini btn-admin" wx:if="{{item.status === 'pending'}}" data-id="{{item.id}}" bindtap="onDispatch">派单</view>
+        <block wx:if="{{item.status === 'serving'}}">
+          <view class="btn-mini btn-line" data-id="{{item.id}}" data-action="urge" data-title="确认催办？" bindtap="process">催办</view>
+          <view class="btn-mini btn-admin" data-id="{{item.id}}" data-action="finish" data-title="确认标记完工？" bindtap="process">标记完工</view>
+        </block>
       </view>
-      <block wx:if="{{dispatchId === item.id}}">
+      <block wx:if="{{item.status === 'pending' && dispatchId === item.id}}">
         <view class="a-rp-last" wx:for="{{workers}}" wx:for-item="w" wx:key="id" data-worker="{{w.id}}" data-id="{{item.id}}" bindtap="pick">{{w.name}} · {{w.skill}} · 在办 {{w.load}} 单</view>
       </block>
     </view>

@@ -1,1 +1,7 @@
-{}
+{
+  "usingComponents": {
+    "t-popup": "tdesign-miniprogram/popup/popup",
+    "pickup-verifier": "/components/business/pickup-verifier/pickup-verifier"
+  },
+  "enablePullDownRefresh": true
+}

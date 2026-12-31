@@ -1,0 +1,117 @@
+<app-navbar title="{{pageTitle}}" back="{{true}}" theme="elder" fallbackUrl="/pages/profile/profile" />
+
+<view class="sv-page">
+  <!-- 顶部身份与概览 -->
+  <view class="sv-hero">
+    <view class="sv-head">
+      <view>
+        <view class="sv-name">{{summary.name || '上门服务人员'}}</view>
+        <view class="sv-sub">{{agency ? agency+' · ' : ''}}{{summary.skills || '专业社区上门服务'}}</view>
+      </view>
+      <view class="sv-switch" bindtap="openIdentity" hover-class="pressed">
+        <t-icon name="swap" size="26rpx" color="#fff" />
+        <text>切换身份</text>
+      </view>
+    </view>
+    <view class="sv-stats">
+      <view class="sv-stat">
+        <view class="sv-num tabular">{{summary.assigned}}</view>
+        <view class="sv-lbl">待上门</view>
+      </view>
+      <view class="sv-stat">
+        <view class="sv-num tabular">{{summary.serving}}</view>
+        <view class="sv-lbl">服务中</view>
+      </view>
+      <view class="sv-stat">
+        <view class="sv-num tabular">{{summary.delivered}}</view>
+        <view class="sv-lbl">待确认</view>
+      </view>
+      <view class="sv-stat">
+        <view class="sv-num tabular">{{summary.monthCompleted}}</view>
+        <view class="sv-lbl">本月完成</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 兼任人员显示业务分组切换 -->
+  <view class="sv-scopes" wx:if="{{summary.serviceScope === 'BOTH'}}">
+    <view
+      wx:for="{{scopes}}"
+      wx:key="key"
+      class="sv-scope {{scope === item.key ? 'on' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="switchScope"
+    >{{item.label}}</view>
+  </view>
+
+  <!-- 状态切换 Tab -->
+  <view class="sv-tabs">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="sv-tab {{active === item.key ? 'on' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="switchTab"
+    >
+      <text>{{item.label}}</text>
+      <text wx:if="{{item.key === 'assigned' && summary.assigned > 0}}" class="sv-badge tabular">{{summary.assigned}}</text>
+      <text wx:elif="{{item.key === 'serving' && summary.serving > 0}}" class="sv-badge tabular">{{summary.serving}}</text>
+      <text wx:elif="{{item.key === 'delivered' && summary.delivered > 0}}" class="sv-badge tabular">{{summary.delivered}}</text>
+    </view>
+  </view>
+
+  <!-- 服务单列表 -->
+  <view class="sv-list">
+    <view wx:if="{{failed}}" class="sv-empty link" bindtap="retry">加载失败，点击重试</view>
+    <view wx:elif="{{!rows.length}}" class="sv-empty">{{loading ? '正在加载服务单…' : '当前状态暂无派给您的服务单'}}</view>
+
+    <view class="sv-card" wx:for="{{rows}}" wx:key="index" data-id="{{item.visit.id}}" bindtap="openDetail">
+      <view class="sv-card-top">
+        <view class="sv-tags">
+          <text class="sv-type {{item.visit.serviceType === 'ELDER' ? 'elder' : 'normal'}}">
+            {{item.visit.serviceType === 'ELDER' ? '居家养老' : '便民服务'}}
+          </text>
+          <text wx:if="{{item.visit.risky}}" class="sv-tag-risk">高风险</text>
+          <text wx:if="{{item.visit.pairRequired}}" class="sv-tag-pair">双人协同</text>
+          <text wx:if="{{item.partner}}" class="sv-tag-pair">协同人</text>
+        </view>
+        <text class="sv-status {{item.visit.state}}">{{item.stateText}}</text>
+      </view>
+
+      <view class="sv-title">{{item.visit.name}}（{{item.visit.category}} · {{item.visit.minutes}}分钟）</view>
+
+      <view class="sv-room">
+        <t-icon name="location" size="26rpx" color="#0f766e" />
+        <text class="ellipsis">{{item.visit.room}}</text>
+      </view>
+      <view class="sv-meta tabular">预约时间：{{item.visit.scheduled}}</view>
+
+      <!-- 居家养老专属提醒 -->
+      <view class="sv-elder-box" wx:if="{{item.visit.serviceType === 'ELDER'}}">
+        <text>服务对象：{{item.visit.person || '长者'}}{{item.ability ? '（' + item.ability + '）' : ''}}</text>
+        <text wx:if="{{item.visit.remark}}"> · 备注：{{item.visit.remark}}</text>
+      </view>
+      <view class="sv-remark" wx:elif="{{item.visit.remark}}">备注：{{item.visit.remark}}</view>
+
+      <view class="sv-card-foot">
+        <text class="sv-staff ellipsis">执行人：{{item.visit.staff || summary.name}}</text>
+        <view class="sv-actions">
+          <view wx:if="{{item.contactPhoneShow}}" class="sv-btn ghost" data-phone="{{item.contactPhoneShow}}" catchtap="callContact">
+            {{item.visit.serviceType === 'ELDER' ? '联系家属' : '联系业主'}}
+          </view>
+          <view wx:if="{{item.visit.state === 'assigned'}}" class="sv-btn primary" data-id="{{item.visit.id}}" catchtap="openDetail">去签到</view>
+          <view wx:elif="{{item.visit.state === 'serving'}}" class="sv-btn primary" data-id="{{item.visit.id}}" catchtap="openDetail">记录/签退</view>
+          <view wx:else class="sv-btn ghost" data-id="{{item.visit.id}}" catchtap="openDetail">查看详情</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="sv-foot" wx:if="{{rows.length}}">
+      <text wx:if="{{loadingMore}}">正在加载更多…</text>
+      <text wx:elif="{{hasMore}}">上拉加载更多</text>
+      <text wx:else>已展示全部服务单</text>
+    </view>
+  </view>
+</view>
+
+<identity-sheet id="identities" current="service" />
